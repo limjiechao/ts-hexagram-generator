@@ -1,4 +1,4 @@
-import type { CompleteCasting } from '@hexagram/oracle/casting'
+import type { Casting, CompleteCasting } from '@hexagram/oracle/casting'
 import type { LinePosition } from '@hexagram/oracle/line-position'
 import { ledgerOf } from '@hexagram/presentation/ledger'
 
@@ -71,4 +71,24 @@ export function playbackFollowRow(roundsShown: number): number {
   const followed = Math.max(1, Math.floor(roundsShown / 3))
   // A Line's first Round is its third row, below its third and second.
   return headRows + (6 - followed) * rowsPerLine + 2
+}
+
+/**
+ * The Casting tab's text while the user makes Virtual Division's
+ * Divisions (CLI manual, section 6.4): the Rounds taken so far shown, Line
+ * 1's first at the bottom, every other still to come with `·` in each
+ * cell, a Line's Line Value once its third Round is taken, and the
+ * Division Method line reading Virtual, with the finished Readout's
+ * widths, as `castingPlaybackSection` draws Automatic Division's. Without
+ * a Casting, at the Query box, every Round is to come. The Casting tab
+ * follows `playbackFollowRow` of the Rounds taken.
+ *
+ * The ledger of a partial Casting, its Line Values included, comes from
+ * `@hexagram/presentation`, whose `ledgerOf` takes a complete Casting only.
+ */
+export function virtualDividingSection(
+  casting: Casting | undefined,
+  palette: Palette,
+): string {
+  throw new Error('not built', { cause: { casting, palette } })
 }

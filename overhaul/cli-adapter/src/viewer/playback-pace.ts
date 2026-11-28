@@ -53,3 +53,35 @@ export function timerSafePace(pace: PlaybackPace): PlaybackPace {
     settledHoldMs: Math.min(pace.settledHoldMs, longestTimerMs),
   }
 }
+
+/**
+ * The pace of Virtual Division (CLI manual, sections 7 and 8): the user
+ * sets the pace of each Division, so only the slider's sweep and the
+ * while a Pick is shown are kept, each in milliseconds.
+ */
+export interface VirtualPace {
+  /**
+   * One end-to-end sweep of the slider (`--slider-sweep-ms`); each step is
+   * `sliderStepMs` of it, as in Automatic Division.
+   */
+  readonly sliderSweepMs: number
+  /**
+   * How long the slider shows the heaps of the Pick just made before the
+   * next Round awaits; no option sets it, and a test passes 0.
+   */
+  readonly pickShownMs: number
+}
+
+/** The manual's defaults: a 1.8 s sweep, each Pick shown for about 1 s. */
+export const defaultVirtualPace: VirtualPace = {
+  sliderSweepMs: 1800,
+  pickShownMs: 1000,
+}
+
+/**
+ * The Virtual pace with every time held to the longest delay Node's timers
+ * keep, as `timerSafePace` holds the Automatic one, by the same clamp.
+ */
+export function timerSafeVirtualPace(pace: VirtualPace): VirtualPace {
+  throw new Error('not built', { cause: { pace } })
+}

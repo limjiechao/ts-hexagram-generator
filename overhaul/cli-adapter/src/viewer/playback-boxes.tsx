@@ -13,6 +13,7 @@ import {
   typedRevealRound,
   typedRevealSkip,
 } from '#src/viewer/viewer-wording.js'
+import type { RoundAwaited } from '#src/viewer/virtual-flow.js'
 
 /*
  * The boxes the Viewer draws for the Query and below the tabs while
@@ -399,3 +400,98 @@ export function TypedReveal(props: TypedRevealProps): ReactElement {
 
 /** The rows the typed reveal takes: its three and its border's two. */
 export const typedRevealRows: number = 3 + borderRows
+
+/*
+ * The boxes below the tabs while the user makes Virtual Division's
+ * Divisions (CLI manual, section 6.4). The sweeping slider shares the
+ * settling slider's bar, sweep, turning glyphs and heaps row, the same
+ * drawing of a Round; only who stops the cursor differs.
+ */
+
+export interface SweepingSliderProps {
+  readonly round: RoundAwaited
+  /** The time of one step, from `sliderStepMs`. */
+  readonly stepMs: number
+  /**
+   * The Pick `Space` made, once made: the cursor stays on it and the heaps
+   * show it. Undefined while the cursor sweeps.
+   */
+  readonly pick: number | undefined
+  /** How long the Pick's heaps stay before `onShown`. */
+  readonly pickShownMs: number
+  readonly innerColumns: number
+  /** The box's pan, which `<` and `>` move on a narrow terminal. */
+  readonly pan: number
+  readonly colour: boolean
+  /**
+   * False while a confirmation is open: the cursor stops, or the Pick's
+   * while stops, and the box hears nothing.
+   */
+  readonly active: boolean
+  /** `Space` while the cursor sweeps, with the Pick it stands on as drawn. */
+  readonly onPick: (pick: number) => void
+  /** The Pick has been shown for its while. */
+  readonly onShown: () => void
+  readonly onReady?: () => void
+}
+
+/**
+ * The sweeping slider: a bar of the Round's valid Picks with a cursor that
+ * sweeps it end to end, from the lowest, one step at a time, turning back
+ * at each end, showing no number while it moves. `Space` makes the
+ * Division where the cursor stands as drawn; the cursor then stays and the
+ * heaps appear under it for `pickShownMs`, a second `Space` doing nothing.
+ * Stopped by a confirmation and started again, the cursor goes on from
+ * where it stood, and the Pick's while starts again in full. A box wider
+ * than the terminal pans.
+ */
+export function SweepingSlider(props: SweepingSliderProps): ReactElement {
+  throw new Error('not built', { cause: { props } })
+}
+
+/**
+ * The rows and the whole width the sweeping slider takes for a Round, its
+ * border included, as `settlingSliderSize` measures, with its own title.
+ */
+export function sweepingSliderSize(round: RoundAwaited): {
+  readonly rows: number
+  readonly columns: number
+} {
+  throw new Error('not built', { cause: { round } })
+}
+
+export interface TypedPickProps {
+  readonly round: RoundAwaited
+  /** The Pick typed so far. */
+  readonly typed: string
+  /** Whether the last `Enter` refused it, until the next key. */
+  readonly refused: boolean
+  readonly innerColumns: number
+  readonly colour: boolean
+  /** False while a confirmation is open: the box hears nothing. */
+  readonly active: boolean
+  /**
+   * Called with an edit of the Pick typed after a digit or `Backspace`,
+   * for the caller to apply to its latest, so keys read together each meet
+   * what the one before left. Any other key types nothing.
+   */
+  readonly onTyped: (edit: (typed: string) => string) => void
+  /** `Enter`; the caller checks the Pick by plain casting's rule. */
+  readonly onEnter: () => void
+  readonly onReady?: () => void
+}
+
+/**
+ * The typed Pick box, with typed input in place of the slider (CLI
+ * manual, section 6.4): three rows, the Round's heading, plain casting's
+ * Pick prompt with the Pick typed and a cursor, and, after a refused Pick
+ * until the next key, plain casting's invalid-Pick line, bold, and red
+ * unless without colour; its row is kept empty otherwise, so the tabs
+ * never jump. Nothing moves (ADR-0010, ADR-0044).
+ */
+export function TypedPick(props: TypedPickProps): ReactElement {
+  throw new Error('not built', { cause: { props } })
+}
+
+/** The rows the typed Pick box takes: its three and its border's two. */
+export const typedPickRows: number = 3 + borderRows
