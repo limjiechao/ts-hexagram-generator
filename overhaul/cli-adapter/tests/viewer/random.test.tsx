@@ -1393,3 +1393,146 @@ describe('a Viewer that fails as it is drawn', () => {
     },
   )
 })
+
+/**
+ * Makes the run's Viewer fail as it is drawn: drawn again with a SIGINT
+ * source whose `on` throws, an effect error its boundary reports as
+ * `threw`.
+ */
+function crashViewer(viewer: MountedScreen, error: Error): void {
+  viewer.rerenderWith({
+    signals: {
+      on: () => {
+        throw error
+      },
+      off: () => {},
+    },
+  })
+}
+
+describe('a Viewer that fails after a stream ended the run', () => {
+  const ending = streamEndings.filter(
+    (each) => each.stream !== 'stdin cannot be read',
+  )
+
+  it.each(ending)(
+    '$stream while the keep runs, then the Viewer fails: the keep completes, the kept line and its line, then the drawing error thrown',
+    { timeout: 15_000 },
+    async ({ act, expected }) => {
+      const crash = new Error('an invented failure drawing the Viewer')
+      const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+      try {
+        const journalFolder = await temporaryJournal()
+        const held = withKeepHeld(portsOver({ journalFolder }, []))
+        const run = await start({ ports: held.ports })
+        await castAndSkip(run.viewer)
+        await held.started
+        act(run.terminal)
+        await yieldMacrotask()
+        crashViewer(run.viewer, crash)
+        await yieldMacrotask()
+        expect(run.terminal.stderr()).toBe('')
+        held.release()
+
+        const outcome = await run.ended()
+        expect(outcome.status === 'rejected' && outcome.reason).toBe(crash)
+        expect(run.terminal.stderr()).toBe(keptLine(journalFolder) + expected)
+        expectWrittenBelowTheScreen(run.terminal)
+        await expectKept(journalFolder)
+      } finally {
+        quiet.mockRestore()
+      }
+    },
+  )
+
+  it.each(ending)(
+    'the Catalogue failed, $stream during the keep, then the Viewer fails: the Catalogue line, the kept line, its line, then the drawing error thrown',
+    { timeout: 15_000 },
+    async ({ act, expected }) => {
+      const crash = new Error('an invented failure drawing the Viewer')
+      const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+      try {
+        const journalFolder = await temporaryJournal()
+        const held = withKeepHeld(
+          portsOver(
+            {
+              journalFolder,
+              scriptureCatalogue: {
+                ...bundledScriptureCatalogue,
+                passageTexts: () =>
+                  Promise.reject(new Error('the Catalogue failed')),
+              },
+            },
+            [],
+          ),
+        )
+        const run = await start({ ports: held.ports })
+        await castAndSkip(run.viewer)
+        await held.started
+        act(run.terminal)
+        await yieldMacrotask()
+        crashViewer(run.viewer, crash)
+        await yieldMacrotask()
+        held.release()
+
+        const outcome = await run.ended()
+        expect(outcome.status === 'rejected' && outcome.reason).toBe(crash)
+        expect(run.terminal.stderr()).toBe(
+          catalogueFailed + keptLine(journalFolder) + expected,
+        )
+        expectWrittenBelowTheScreen(run.terminal)
+        await expectKept(journalFolder)
+      } finally {
+        quiet.mockRestore()
+      }
+    },
+  )
+
+  it(
+    'stdin ends, then a step’s error and then the Viewer’s failure: the step’s error, recorded first, is thrown',
+    { timeout: 15_000 },
+    async () => {
+      const bug = new Error('an invented bug in building the Readout')
+      const crash = new Error('an invented failure drawing the Viewer')
+      const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+      try {
+        const names = deferred()
+        const journalFolder = await temporaryJournal()
+        const held = withKeepHeld(
+          portsOver(
+            {
+              journalFolder,
+              scriptureCatalogue: {
+                ...bundledScriptureCatalogue,
+                trigramNames: async () => {
+                  await names.promise
+                  return throwingList(bug)
+                },
+              },
+            },
+            [],
+          ),
+        )
+        const run = await start({ ports: held.ports })
+        await castAndSkip(run.viewer)
+        await waitFor(() => expect(run.viewer.plain()).toContain(keepingLine))
+        run.terminal.endStdin()
+        await yieldMacrotask()
+        names.settle()
+        // The step's error is met; the keep it owes begins, held.
+        await held.started
+        crashViewer(run.viewer, crash)
+        await yieldMacrotask()
+        held.release()
+
+        const outcome = await run.ended()
+        expect(outcome.status === 'rejected' && outcome.reason).toBe(bug)
+        expect(run.terminal.stderr()).toBe(keptLine(journalFolder) + stdinLine)
+        expectWrittenBelowTheScreen(run.terminal)
+        await expectKept(journalFolder)
+      } finally {
+        quiet.mockRestore()
+      }
+    },
+  )
+})

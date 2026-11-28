@@ -23,6 +23,11 @@ export interface MountedScreen {
   /** The last frame as drawn, escape codes and all. */
   readonly frame: () => string
   readonly resizeTo: (columns: number, rows: number) => void
+  /**
+   * Draws the Viewer again with these props over the command's own, as a
+   * parent's re-render would, so a row can make the drawn Viewer fail.
+   */
+  readonly rerenderWith: (props: object) => void
   readonly onReady: ReturnType<typeof vi.fn>
   readonly onRoundReady: ReturnType<typeof vi.fn>
   readonly onConfirmationReady: ReturnType<typeof vi.fn>
@@ -83,6 +88,10 @@ export function recordingMount(
       frame: () => instance.lastFrame() ?? '',
       resizeTo: (columns, rows) => {
         resize(instance.stdout, columns, rows)
+      },
+      rerenderWith: (props) => {
+        const merged = { ...witnesses, ...props }
+        instance.rerender(cloneElement(viewer, merged))
       },
       ...witnesses,
       unmounted: () => unmounted,
