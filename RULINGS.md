@@ -7082,3 +7082,41 @@ test:stress:once`; whether the script itself changes is referred to the
   line. `docs/agents/clerk.md` step 6 says so.
 - Reason: smallest change; nothing in the repository's tooling moves.
 - Folded into: `docs/agents/clerk.md` step 6
+
+### R-556: M-017's drafted surface (Q-M-017-1 to -27, less Q-8 and Q-12)
+
+- Date: 2026-11-28
+- Raised in: M-017 (drafts 5be4db0, 4dd8149, 9f342cb, 66fec2e)
+- Ruled by: delegate (R-423)
+- Ruling: Q-8 and Q-12 referred to the owner. Q-1 B (`cli-adapter`
+  declares `ink ^7.0.3`, `react ^19.2.6`, dev `@types/react ^19.2.14`,
+  `ink-testing-library ^4.0.0`, as R-440 applied R-359). Q-2 A (port a small
+  ANSI-aware wrap and slice over `text-width.ts`; no wrap-ansi or
+  slice-ansi). Q-3 A (`CommandIo` gains a required `mountFullScreen`;
+  `processIo` passes `processMount(process)`; fakes gain a throwing one,
+  R-306). Q-4 A (Ink: interactive, alternate screen, `exitOnCtrlC: false`,
+  `patchConsole: false`). Q-5 A (draw and one Clock read at the Query's
+  Enter). Q-6 A (Readout, keep, then unlock). Q-7 A (a Catalogue failure
+  still keeps; Catalogue line, then kept or Journal line, exit 1). Q-9 A
+  (quit held while the Readout is built or the keep runs). Q-10 A. Q-11 A
+  (SIGINT counts as Ctrl+C). Q-13 A (stdin ending or failing ends the run
+  after any keep: the stdin line, exit 1). Q-14 A (stdout failing during
+  playback keeps nothing; the stdout line, exit 1). Q-15 A (all ledger rows
+  from the start with `·`). Q-16 A (`presentation` exports `ledgerOf` at
+  `./ledger`, a new public export). Q-17 A (typed input shows the Pick after
+  `--cast-reveal-ms`). Q-18 A (the slider's Right Heap includes the Hung
+  Stalk). Q-19 A. Q-20 A (blank Enter shows the blank-Query line). Q-21 A
+  ("Consultation · Automatic Division"). Q-22 A (NO_COLOR keeps bold,
+  inverse, dim). Q-23 A (the string table ratified; a third confirmation's
+  wording comes back if Q-8 is B). Q-24 A (`Mode` is the terminal table's
+  own union). Q-25 A (copy the helpers less `pressUntil`). Q-26 A (keep the
+  digit keys; manual §6.1 gains "or `1` to `4`"). Q-27 A. The three-slice
+  plan is approved; the 20 frame rows that expect the full-screen not-built
+  line become new-behaviour rows written by a tester for approval; R-521
+  holds (spawned children run in plain mode; no test spawns a bin under a
+  pseudo-terminal). For the owner's digest: Q-1, Q-7, Q-13, Q-16, Q-20, the
+  new phrasings of Q-23, and Q-26's manual fold.
+- Reason: R-331, R-359, R-360, R-377, R-382, R-388, R-440, R-519, R-522,
+  R-524, R-527, R-531, R-532, R-534, R-536, R-542, R-543; ADR-0009,
+  ADR-0012, ADR-0044; manual §2, §3, §4, §6.1, §6.3, §7; AGENTS.md §4 to §6.
+- Folded into: not yet
