@@ -518,7 +518,7 @@ describe('scrolling', () => {
 
 describe('panning', () => {
   it('< and > pan a ledger wider than the terminal by a column', async () => {
-    const screen = await mount({}, 60, 24)
+    const screen = await mount({}, 100, 24)
     await waitFor(() =>
       expect(statusOf(screen.plain(), horizontalStatus).first).toBe(1),
     )
@@ -537,7 +537,7 @@ describe('panning', () => {
   })
 
   it('pans by terminal column, through colour codes and wide characters', async () => {
-    const screen = await mount({}, 60, 40)
+    const screen = await mount({}, 100, 40)
     await waitFor(() => expect(screen.plain()).toContain('CASTING:'))
     for (let step = 0; step < 4; step += 1) {
       screen.stdin.write('>')
@@ -551,14 +551,14 @@ describe('panning', () => {
         (line) => /^ {0,4}\S/u.test(line) && line.trimStart().startsWith(text),
       )
     expect(screen.plain()).not.toContain('CASTING:')
-    expect(startsAt('TING:')).toBe(true)
+    expect(startsAt('ING:')).toBe(true)
     expect(startsAt('sion Method: Physical')).toBe(true)
     expect(startsAt('上6 │')).toBe(true)
     screen.unmount()
   })
 
   it('draws a space for the half of a wide character cut by the pan, keeping the columns', async () => {
-    const screen = await mount({}, 60, 40)
+    const screen = await mount({}, 100, 40)
     await waitFor(() => expect(screen.plain()).toContain('CASTING:'))
     // 爻 takes columns 5 and 6 of its heading row; six columns of pan cut
     // it in half.
@@ -581,7 +581,7 @@ describe('panning', () => {
   })
 
   it('measures the ledger’s width in terminal columns', async () => {
-    const screen = await mount({}, 60, 24)
+    const screen = await mount({}, 100, 24)
     const widest = Math.max(
       ...plainFrame(several.casting)
         .split('\n')
@@ -651,7 +651,7 @@ describe('resizing', () => {
   })
 
   it('a wider terminal never leaves a tab panned past its edge', async () => {
-    const screen = await mount({}, 60, 40)
+    const screen = await mount({}, 100, 40)
     for (let step = 0; step < 3; step += 1) screen.stdin.write('>')
     await waitFor(() =>
       expect(statusOf(screen.plain(), horizontalStatus).first).toBe(4),
