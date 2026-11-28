@@ -1,5 +1,5 @@
 import type { CastConsultation } from '@hexagram/consultation-journal/cast-consultation'
-import type { Query } from '@hexagram/consultation-journal/query'
+import { isQuery, type Query } from '@hexagram/consultation-journal/query'
 import type {
   Casting,
   CompleteCasting,
@@ -7,14 +7,18 @@ import type {
 } from '@hexagram/oracle/casting'
 import type { NextRound } from '@hexagram/oracle/division'
 import type { LinePosition } from '@hexagram/oracle/line-position'
+import type { Round } from '@hexagram/oracle/round'
 
-import type {
-  AutomaticDivisionSteps,
-  AutomaticEnding,
-  AutomaticEvent,
-  AutomaticStage,
-  CastFailure,
-  Confirming,
+import {
+  confirmationFor,
+  nextState,
+  roundCount,
+  type AutomaticDivisionSteps,
+  type AutomaticEnding,
+  type AutomaticEvent,
+  type AutomaticStage,
+  type CastFailure,
+  type Confirming,
 } from '#src/viewer/automatic-flow.js'
 
 /*
@@ -31,7 +35,8 @@ import type {
  * 2. `dividing`: the Round awaits a Pick, the tabs locked on the Casting
  *    tab. With the slider, `Space` makes the Division where the cursor
  *    stands; with typed input, `Enter` takes the typed Pick, a refused one
- *    shown inline until the next key. The Viewer runs `divide`.
+ *    staying typed and shown refused until it is next edited. The Viewer
+ *    runs `divide`.
  * 3. `pick shown` (the slider only): the Round just taken is in the
  *    ledger and the slider shows its heaps for a while, then the next
  *    Round awaits. With typed input the next Round awaits at once.
@@ -60,8 +65,20 @@ type SettlingStage = Extract<
   { readonly stage: 'building' | 'keeping' | 'kept' | 'keep failed' }
 >
 
+/** The Query box's stage, the same as `hexagram-random`'s. */
+type QueryStage = Extract<AutomaticStage, { readonly stage: 'query' }>
+
+/** What comes once a Pick is taken: the next Round, or the Readout. */
+type AfterPick =
+  | {
+      readonly next: 'round'
+      readonly casting: PartialCasting
+      readonly round: NextRound
+    }
+  | { readonly next: 'readout'; readonly consultation: CastConsultation }
+
 export type VirtualStage =
-  | Extract<AutomaticStage, { readonly stage: 'query' }>
+  | QueryStage
   | {
       readonly stage: 'dividing'
       readonly query: Query
@@ -69,7 +86,10 @@ export type VirtualStage =
       readonly round: NextRound
       /** With typed input, the Pick typed so far. */
       readonly typed: string
-      /** Whether the last `Enter` refused the typed Pick, until the next key. */
+      /**
+       * Whether the last `Enter` refused the typed Pick, until it is next
+       * edited; a key that types nothing leaves it.
+       */
       readonly refused: boolean
     }
   | {
@@ -78,13 +98,7 @@ export type VirtualStage =
       /** The Round just taken, its Pick the one shown. */
       readonly shown: RoundAwaited & { readonly pick: number }
       /** What comes once the Pick has been shown. */
-      readonly then:
-        | {
-            readonly next: 'round'
-            readonly casting: PartialCasting
-            readonly round: NextRound
-          }
-        | { readonly next: 'readout'; readonly consultation: CastConsultation }
+      readonly after: AfterPick
     }
   | SettlingStage
 
@@ -137,13 +151,7 @@ export type VirtualEvent =
   | {
       readonly event: 'divided'
       readonly pick: number
-      readonly then:
-        | {
-            readonly next: 'round'
-            readonly casting: PartialCasting
-            readonly round: NextRound
-          }
-        | { readonly next: 'readout'; readonly consultation: CastConsultation }
+      readonly after: AfterPick
       /** False with typed input: the next Round awaits at once. */
       readonly showPick: boolean
     }
@@ -160,7 +168,101 @@ export function nextVirtualState(
   state: VirtualState,
   event: VirtualEvent,
 ): VirtualState {
-  throw new Error('not built', { cause: { state, event } })
+  if (state.confirming !== 'none') {
+    if (event.event === 'cancelled') return { ...state, confirming: 'none' }
+    return state
+  }
+  if (event.event === 'quit asked') {
+    const asked = virtualConfirmationFor(state.stage)
+    if (asked === 'nothing' || asked === 'held') return state
+    return { ...state, confirming: asked }
+  }
+  const stage = nextVirtualStage(state.stage, event)
+  return stage === state.stage ? state : { stage, confirming: 'none' }
+}
+
+/**
+ * The stage after an event with no confirmation open; the same stage when
+ * the event does not apply to it. The Query box's stage and the stages
+ * after the Divisions move as `hexagram-random`'s do, by its `nextState`.
+ */
+function nextVirtualStage(
+  stage: VirtualStage,
+  event: VirtualEvent,
+): VirtualStage {
+  switch (stage.stage) {
+    case 'query':
+      if (event.event === 'begun')
+        return isQuery(stage.draft)
+          ? dividingAt(stage.draft, event.casting, event.round)
+          : stage
+      return sharedNext(stage, event)
+    case 'dividing':
+      if (event.event === 'pick typed')
+        return { ...stage, typed: event.typed, refused: false }
+      if (event.event === 'pick refused') return { ...stage, refused: true }
+      if (event.event !== 'divided') return stage
+      if (event.showPick)
+        return {
+          stage: 'pick shown',
+          query: stage.query,
+          shown: {
+            ...roundAwaitedOf(stage.casting, stage.round),
+            pick: event.pick,
+          },
+          after: event.after,
+        }
+      return afterPick(stage.query, event.after)
+    case 'pick shown':
+      return event.event === 'pick shown'
+        ? afterPick(stage.query, stage.after)
+        : stage
+    case 'building':
+    case 'keeping':
+    case 'kept':
+    case 'keep failed':
+      return sharedNext(stage, event)
+  }
+}
+
+/**
+ * The Query box's stage and the stages after the Divisions after one of
+ * `hexagram-random`'s events, by its `nextState`; the Divisions' own events
+ * do not apply to them.
+ */
+function sharedNext(
+  stage: QueryStage | SettlingStage,
+  event: VirtualEvent,
+): VirtualStage {
+  switch (event.event) {
+    case 'begun':
+    case 'pick typed':
+    case 'pick refused':
+    case 'divided':
+    case 'pick shown':
+      return stage
+    default: {
+      const after = nextState({ stage, confirming: 'none' }, event).stage
+      // No Virtual event casts, so `nextState` never plays back here.
+      return after.stage === 'playback' ? stage : after
+    }
+  }
+}
+
+/** The Round awaited, nothing typed. */
+function dividingAt(
+  query: Query,
+  casting: PartialCasting,
+  round: NextRound,
+): VirtualStage {
+  return { stage: 'dividing', query, casting, round, typed: '', refused: false }
+}
+
+/** The stage once a Pick has been taken and, with the slider, shown. */
+function afterPick(query: Query, after: AfterPick): VirtualStage {
+  return after.next === 'round'
+    ? dividingAt(query, after.casting, after.round)
+    : { stage: 'building', consultation: after.consultation }
 }
 
 /**
@@ -172,7 +274,9 @@ export function nextVirtualState(
 export function virtualConfirmationFor(
   stage: VirtualStage,
 ): Exclude<Confirming, 'none'> | 'nothing' | 'held' {
-  throw new Error('not built', { cause: { stage } })
+  if (stage.stage === 'dividing' || stage.stage === 'pick shown')
+    return 'abandon casting'
+  return confirmationFor(stage)
 }
 
 /** The Round a Casting awaits, named by its Line and Round. */
@@ -180,17 +284,63 @@ export function roundAwaitedOf(
   casting: PartialCasting,
   round: NextRound,
 ): RoundAwaited {
-  throw new Error('not built', { cause: { casting, round } })
+  const taken = roundsIn(casting)
+  return {
+    line: linePositions[Math.floor(taken / 3)] ?? 6,
+    round: roundNumbers[taken % 3] ?? 3,
+    stalks: round.stalks,
+    validPicks: round.validPicks,
+  }
+}
+
+const linePositions = [1, 2, 3, 4, 5, 6] as const
+const roundNumbers = [1, 2, 3] as const
+
+/** The Rounds a Casting holds. */
+function roundsIn(casting: Casting): number {
+  const lines: readonly (readonly Round[])[] = casting.rounds
+  return lines.reduce((sum, rounds) => sum + rounds.length, 0)
 }
 
 /** The Picks taken so far, which the progress line and the ledger count. */
 export function picksTaken(stage: VirtualStage): number {
-  throw new Error('not built', { cause: { stage } })
+  switch (stage.stage) {
+    case 'query':
+      return 0
+    case 'dividing':
+      return roundsIn(stage.casting)
+    case 'pick shown':
+      return stage.after.next === 'round'
+        ? roundsIn(stage.after.casting)
+        : roundCount
+    case 'building':
+    case 'keeping':
+    case 'kept':
+    case 'keep failed':
+      return roundCount
+  }
 }
 
-/** The Casting the Casting tab shows: none at the Query box. */
+/**
+ * The Casting the Casting tab shows: none at the Query box, and none once
+ * kept, the tabs being unlocked on the Readout.
+ */
 export function castingShown(stage: VirtualStage): Casting | undefined {
-  throw new Error('not built', { cause: { stage } })
+  switch (stage.stage) {
+    case 'query':
+    case 'kept':
+      return undefined
+    case 'dividing':
+      return stage.casting
+    case 'pick shown':
+      return stage.after.next === 'round'
+        ? stage.after.casting
+        : stage.after.consultation.casting
+    case 'building':
+    case 'keeping':
+    case 'keep failed':
+      return stage.consultation.casting
+  }
 }
 
 /**
