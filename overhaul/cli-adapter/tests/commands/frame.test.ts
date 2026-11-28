@@ -16,6 +16,7 @@ import type {
   CommandOutput,
   CommandPorts,
 } from '#src/commands/entry-point.js'
+import type { FullScreen, MountFullScreen } from '#src/commands/full-screen.js'
 import * as historyCommand from '#src/commands/hexagram-history.js'
 import * as interactiveCommand from '#src/commands/hexagram-interactive.js'
 import * as manualCommand from '#src/commands/hexagram-manual.js'
@@ -30,6 +31,9 @@ import {
 } from '#src/commands/plain-casting-wording.js'
 import { paletteFor } from '#src/readout/palette.js'
 
+import { recordingMount } from '../support/full-screen-mount.js'
+import { waitForReady } from '../support/ink-waits.js'
+import { ESCAPE } from '../support/keystrokes.js'
 import { noFullScreen } from '../support/no-full-screen.js'
 import { scriptedTerminal, stdinEnds } from '../support/scripted-terminal.js'
 
@@ -38,8 +42,12 @@ import { scriptedTerminal, stdinEnds } from '../support/scripted-terminal.js'
 // refusal, a usage line or a not-built line, or, for `hexagram-random` and
 // `hexagram-interactive` in plain mode over a stdin that ends at once, the
 // Query prompt (after `hexagram-interactive`'s welcome) and then the
-// Query-not-given line. Every ending writes exactly one line to stderr
-// (after that prompt), nothing to stdout, exits 1, and touches no port, save the
+// Query-not-given line. `hexagram-random` full-screen mounts its Viewer
+// instead, in process on a recording terminal, in the mode the table
+// names; quitting at its empty Query box ends the run with nothing
+// written, exit 0, and no port touched. Every other ending writes exactly
+// one line to stderr (after that prompt), nothing to stdout, exits 1, and
+// touches no port, save the
 // built maintenance runs: `--export-journal` and `--export` read the Store,
 // whose throwing ports make it the Journal that cannot be read, before any
 // file is written;
@@ -88,7 +96,11 @@ function endingStdin(isTTY: boolean): Pick<CommandIo, 'stdin' | 'signals'> {
   return { stdin: { ...stdin, isTTY }, signals }
 }
 
-function fakeIo(recorded: Recorded, terminal: Terminal): CommandIo {
+function fakeIo(
+  recorded: Recorded,
+  terminal: Terminal,
+  mount: MountFullScreen = noFullScreen,
+): CommandIo {
   return {
     ...endingStdin(terminal.isTTY),
     stdout: fakeOutput(recorded.stdout, terminal),
@@ -97,7 +109,7 @@ function fakeIo(recorded: Recorded, terminal: Terminal): CommandIo {
     rows: terminal.rows,
     columns: terminal.columns,
     env: terminal.env,
-    mountFullScreen: noFullScreen,
+    mountFullScreen: mount,
   }
 }
 
@@ -191,6 +203,74 @@ async function expectEnding(
 }
 
 const line = (text: string): string => `${text}\n`
+
+/** A cell where `hexagram-random` mounts its Viewer in the mode named. */
+interface MountsViewer {
+  readonly mounts: FullScreen['mode']
+}
+
+const mounts = (mode: FullScreen['mode']): MountsViewer => ({ mounts: mode })
+
+/** What a row expects: one line on stderr and exit 1, or the Viewer. */
+type Cell = string | MountsViewer
+
+/**
+ * `hexagram-random` full-screen: the Viewer mounted once, in the mode
+ * named, on a terminal of the row's size, and `Escape` at its empty Query
+ * box. The run takes the Viewer down and ends with nothing on stdout or
+ * stderr, exit 0, having touched no port.
+ */
+async function expectQuitAtQuery(
+  command: Command,
+  argv: readonly string[],
+  terminal: Terminal,
+  mode: FullScreen['mode'],
+  ports: (touched: string[]) => CommandPorts = untouchablePorts,
+): Promise<void> {
+  const recorded: Recorded = { stdout: [], stderr: [], portsTouched: [] }
+  const screen = recordingMount({
+    columns: terminal.columns ?? 120,
+    rows: terminal.rows ?? 40,
+  })
+  try {
+    const running = command(
+      argv,
+      fakeIo(recorded, terminal, screen.mount),
+      ports(recorded.portsTouched),
+    )
+    const viewer = await Promise.race([
+      screen.mounted(),
+      running.then((exitCode) => {
+        throw new Error(
+          `the run ended with ${String(exitCode)} and no Viewer: ${recorded.stderr.join('')}`,
+        )
+      }),
+    ])
+    await waitForReady(viewer.onReady)
+    viewer.stdin.write(ESCAPE)
+    const exitCode = await running
+    expect(screen.screens.map((each) => each.mode)).toEqual([mode])
+    expect(viewer.unmounted()).toBe(true)
+    expect(recorded.stdout.join('')).toBe('')
+    expect(recorded.stderr.join('')).toBe('')
+    expect(exitCode).toBe(0)
+    expect(recorded.portsTouched).toEqual([])
+  } finally {
+    screen.cleanUp()
+  }
+}
+
+/** Asserts a row's cell: its one-line ending, or the Viewer quit at once. */
+async function expectCell(
+  command: Command,
+  argv: readonly string[],
+  terminal: Terminal,
+  cell: Cell,
+): Promise<void> {
+  await (typeof cell === 'string'
+    ? expectEnding(command, argv, terminal, cell)
+    : expectQuitAtQuery(command, argv, terminal, cell.mounts))
+}
 
 /**
  * `hexagram-random` in plain mode over a stdin that ends at once: the Query
@@ -394,7 +474,7 @@ describe('the terminal table: each command with no options, in each column', () 
   const table: readonly {
     readonly command: string
     readonly run: Command
-    readonly cells: Readonly<Record<Column, string>>
+    readonly cells: Readonly<Record<Column, Cell>>
   }[] = [
     {
       command: 'hexagram',
@@ -412,13 +492,9 @@ describe('the terminal table: each command with no options, in each column', () 
       command: 'hexagram-random',
       run: randomCommand.run,
       cells: {
-        TTY: line(notBuiltLine('hexagram-random', 'full-screen')),
-        'TTY with NO_COLOR': line(
-          notBuiltLine('hexagram-random', 'full-screen, typed input'),
-        ),
-        'TTY with CI': line(
-          notBuiltLine('hexagram-random', 'full-screen, typed input'),
-        ),
+        TTY: mounts('full-screen'),
+        'TTY with NO_COLOR': mounts('full-screen, typed input'),
+        'TTY with CI': mounts('full-screen, typed input'),
         'stdout not a TTY': randomPlainEnding,
       },
     },
@@ -494,7 +570,7 @@ describe('the terminal table: each command with no options, in each column', () 
   )
 
   it.each(rows)('$command, $column', async ({ run, terminal, expected }) => {
-    await expectEnding(run, [], terminal, expected)
+    await expectCell(run, [], terminal, expected)
   })
 })
 
@@ -555,9 +631,7 @@ describe('the environment: NO_COLOR and CI count when present and non-empty', ()
       case: 'CI=0 on a TTY forces typed input on hexagram-random',
       run: randomCommand.run,
       terminal: tty({ CI: '0' }),
-      expected: line(
-        notBuiltLine('hexagram-random', 'full-screen, typed input'),
-      ),
+      expected: mounts('full-screen, typed input'),
     },
     {
       case: 'an empty CI on a TTY leaves hexagram full-screen',
@@ -587,9 +661,7 @@ describe('the environment: NO_COLOR and CI count when present and non-empty', ()
       case: 'NO_COLOR and CI on a TTY force typed input on hexagram-random',
       run: randomCommand.run,
       terminal: tty({ NO_COLOR: '1', CI: 'true' }),
-      expected: line(
-        notBuiltLine('hexagram-random', 'full-screen, typed input'),
-      ),
+      expected: mounts('full-screen, typed input'),
     },
     {
       case: 'NO_COLOR with stdout not a TTY still refuses hexagram-manual',
@@ -606,12 +678,18 @@ describe('the environment: NO_COLOR and CI count when present and non-empty', ()
   ]
 
   it.each(rows)('$case', async ({ run, terminal, expected }) => {
-    await expectEnding(run, [], terminal, expected)
+    await expectCell(run, [], terminal, expected)
   })
 })
 
 describe('flags that name a mode', () => {
-  const rows = [
+  const rows: readonly {
+    readonly case: string
+    readonly run: Command
+    readonly argv: readonly string[]
+    readonly terminal: Terminal
+    readonly expected: Cell
+  }[] = [
     {
       case: 'hexagram-random --plain on a TTY',
       run: randomCommand.run,
@@ -659,9 +737,7 @@ describe('flags that name a mode', () => {
       run: randomCommand.run,
       argv: ['--numeric-input'],
       terminal: tty(),
-      expected: line(
-        notBuiltLine('hexagram-random', 'full-screen, typed input'),
-      ),
+      expected: mounts('full-screen, typed input'),
     },
     {
       case: 'hexagram-interactive --numeric-input on a TTY',
@@ -726,7 +802,7 @@ describe('flags that name a mode', () => {
   ]
 
   it.each(rows)('$case', async ({ run, argv, terminal, expected }) => {
-    await expectEnding(run, argv, terminal, expected)
+    await expectCell(run, argv, terminal, expected)
   })
 })
 
@@ -837,13 +913,13 @@ describe('order: a usage refusal wins over the terminal', () => {
   })
 })
 
-describe('options a command accepts run to its full-screen not-built line', () => {
+describe('options a command accepts run to its full-screen not-built line, or hexagram-random’s Viewer', () => {
   const huge = '123456789012345678901234567890'
   const rows: readonly {
     readonly name: string
     readonly run: Command
     readonly argv: readonly string[]
-    readonly expected: string
+    readonly expected: Cell
   }[] = [
     ...[
       ['--wrap-width', '80'],
@@ -871,7 +947,7 @@ describe('options a command accepts run to its full-screen not-built line', () =
       name: 'hexagram-random',
       run: randomCommand.run,
       argv,
-      expected: line(notBuiltLine('hexagram-random', 'full-screen')),
+      expected: mounts('full-screen'),
     })),
     ...[
       ['--wrap-width', '80'],
@@ -929,7 +1005,7 @@ describe('options a command accepts run to its full-screen not-built line', () =
   it.each(rows.map((row) => ({ ...row, shown: row.argv.join(' ') })))(
     '$name $shown',
     async ({ run, argv, expected }) => {
-      await expectEnding(run, argv, tty(), expected)
+      await expectCell(run, argv, tty(), expected)
     },
   )
 
@@ -952,11 +1028,19 @@ describe('options a command accepts run to its full-screen not-built line', () =
 })
 
 describe.each([
-  { name: 'hexagram-random', command: randomCommand },
-  { name: 'hexagram-interactive', command: interactiveCommand },
+  {
+    name: 'hexagram-random',
+    command: randomCommand,
+    checked: mounts('full-screen'),
+  },
+  {
+    name: 'hexagram-interactive',
+    command: interactiveCommand,
+    checked: line(notBuiltLine('hexagram-interactive', 'full-screen')),
+  },
 ] as const)(
   '$name checks its Reading Preference while parsing, before choosing a mode',
-  ({ name, command }) => {
+  ({ command, checked }) => {
     // Over ports that throw if touched, save a Catalogue whose `editions`
     // answers from the bundled Catalogue: a `--translation` is checked
     // against it, and the Scripture Catalogue is the one port that may be
@@ -991,10 +1075,18 @@ describe.each([
       expect(await runOverCatalogue(argv)).toBe(line(command.usage))
     })
 
-    it('--translation legge-1882 on a TTY reaches the full-screen not-built line', async () => {
-      expect(await runOverCatalogue(['--translation', 'legge-1882'])).toBe(
-        line(notBuiltLine(name, 'full-screen')),
-      )
+    it('--translation legge-1882 on a TTY reaches its full-screen run', async () => {
+      const argv = ['--translation', 'legge-1882']
+      if (typeof checked === 'string')
+        expect(await runOverCatalogue(argv)).toBe(checked)
+      else
+        await expectQuitAtQuery(
+          command.run,
+          argv,
+          tty(),
+          checked.mounts,
+          portsAnsweringEditions,
+        )
     })
   },
 )
