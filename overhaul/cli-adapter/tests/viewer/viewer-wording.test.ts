@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { textWidth } from '#src/readout/text-width.js'
 import {
   abandonCasting,
+  automaticViewerTitle,
+  blankQueryLine,
   collapsedTabCount,
   discardConsultation,
   horizontalStatus,
@@ -11,7 +13,16 @@ import {
   keyHints,
   leaveQuery,
   numberedTabLabel,
+  progressLine,
+  queryHint,
+  queryPlaceholder,
+  sliderHeaps,
+  sliderTitle,
   tabLabels,
+  typedRevealHeading,
+  typedRevealPick,
+  typedRevealRound,
+  typedRevealSkip,
   verticalStatus,
   wrapChip,
 } from '#src/viewer/viewer-wording.js'
@@ -119,5 +130,98 @@ describe('the confirmations', () => {
       ],
       prompt: 'Press Y to discard · N to go back',
     })
+  })
+})
+
+// The strings Automatic Division's playback draws (CLI manual, section 6.3).
+
+describe('the Query box', () => {
+  it('titles the Viewer by its Division Method', () => {
+    expect(automaticViewerTitle).toBe('Consultation · Automatic Division')
+  })
+
+  it('reads the placeholder and the hint in the glossary’s terms', () => {
+    expect(queryPlaceholder).toBe('Enter your Query.')
+    expect(queryHint).toBe('Type your Query and press Enter.')
+  })
+
+  it('refuses a blank Query with plain casting’s line', () => {
+    expect(blankQueryLine).toBe('A Query cannot be blank.')
+  })
+})
+
+describe('the playback’s footer', () => {
+  it('shows one square for each of the eighteen Rounds, the shown ones filled', () => {
+    expect(progressLine(3)).toBe(
+      `Casting in progress ·  ■■■${'□'.repeat(15)}  3/18`,
+    )
+  })
+
+  it('shows every square empty before any Round, and every one filled at the end', () => {
+    expect(progressLine(0)).toBe(
+      `Casting in progress ·  ${'□'.repeat(18)}  0/18`,
+    )
+    expect(progressLine(18)).toBe(
+      `Casting in progress ·  ${'■'.repeat(18)}  18/18`,
+    )
+  })
+
+  it('reads the slider’s and the typed reveal’s key hints with the key named Space', () => {
+    expect(keyHints.slider).toBe(
+      'Space: skip   </>: pan   Esc: quit   Ctrl+C: quit',
+    )
+    expect(keyHints.typed).toBe('Space: skip   Esc: quit   Ctrl+C: quit')
+  })
+})
+
+describe('the settling slider', () => {
+  it('titles each Round by its Line and Round', () => {
+    expect(sliderTitle(2, 3)).toBe(
+      'Line 2/6 · Round 3/3 — the machine divides the stalks',
+    )
+    expect(sliderTitle(1, 1)).toBe(
+      'Line 1/6 · Round 1/3 — the machine divides the stalks',
+    )
+  })
+
+  it('shows a turning glyph in each heap while it moves, never a number', () => {
+    expect(sliderHeaps(49, { settled: false, glyph: '⠋' })).toBe(
+      'Stalks: 49 | Left Heap:  ⠋ | Right Heap:  ⠋ | Hung Stalk: 1',
+    )
+  })
+
+  it('shows the Pick’s heaps once settled, the Right Heap holding the Hung Stalk', () => {
+    expect(
+      sliderHeaps(49, { settled: true, leftHeap: 24, rightHeap: 25 }),
+    ).toBe('Stalks: 49 | Left Heap: 24 | Right Heap: 25 | Hung Stalk: 1')
+  })
+
+  it('keeps the heaps row as wide settled as moving, for two-digit heaps', () => {
+    expect(
+      textWidth(
+        sliderHeaps(44, { settled: true, leftHeap: 20, rightHeap: 24 }),
+      ),
+    ).toBe(textWidth(sliderHeaps(44, { settled: false, glyph: '⠙' })))
+  })
+})
+
+describe('the typed reveal', () => {
+  it('heads the box by what the machine does', () => {
+    expect(typedRevealHeading).toBe('Automatic Division in progress')
+  })
+
+  it('names the Round while its Pick is still to appear', () => {
+    expect(typedRevealRound(2, 3)).toBe(
+      'Line 2/6 · Round 3/3 — the machine divides the stalks',
+    )
+  })
+
+  it('names the Pick once it appears', () => {
+    expect(typedRevealPick(2, 3, 24)).toBe('Line 2/6 · Round 3/3 — Pick 24')
+    expect(typedRevealPick(6, 1, 7)).toBe('Line 6/6 · Round 1/3 — Pick 7')
+  })
+
+  it('says how to skip', () => {
+    expect(typedRevealSkip).toBe('Press Space to skip the rest.')
   })
 })
