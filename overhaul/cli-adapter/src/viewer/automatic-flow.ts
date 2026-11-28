@@ -1,5 +1,5 @@
 import type { CastConsultation } from '@hexagram/consultation-journal/cast-consultation'
-import type { Query } from '@hexagram/consultation-journal/query'
+import { isQuery, type Query } from '@hexagram/consultation-journal/query'
 import type { NextRound } from '@hexagram/oracle/division'
 
 import type { portFailureLine } from '#src/commands/plain-casting-wording.js'
@@ -200,9 +200,9 @@ function nextStage(
 /** The Rounds of a Casting: three for each of its six Lines. */
 export const roundCount = 18
 
-/** A Query of nothing but whitespace, which plain casting asks again. */
+/** A Query of nothing but whitespace, which is no Query at all. */
 function isBlank(draft: string): boolean {
-  return draft.trim() === ''
+  return !isQuery(draft)
 }
 
 /**
