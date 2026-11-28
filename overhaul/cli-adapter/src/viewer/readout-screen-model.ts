@@ -26,7 +26,7 @@ export type TabId = (typeof tabIds)[number]
  * Figures never wrap and are panned instead (CLI manual, section 2).
  */
 export function wrapsText(tab: TabId): boolean {
-  throw new Error('not built', { cause: { tab } })
+  return tab === 'standing' || tab === 'emerging'
 }
 
 /**
@@ -98,7 +98,40 @@ export function screenMoveFor(
     readonly viewportRows: number
   },
 ): ScreenMove | undefined {
-  throw new Error('not built', { cause: { input, key, screen } })
+  if (key.escape) return { move: 'quit' }
+  if (key.ctrl && input === 'c') return { move: 'interrupt' }
+  if (key.ctrl || key.meta) return undefined
+  const scroll = scrollMoveFor(input, key, screen.viewportRows)
+  if (scroll !== undefined) return scroll
+  if (input === '<' || input === '>') {
+    const by = input === '<' ? -1 : 1
+    if (!screen.locked) return { move: 'pan', by }
+    return screen.boxPans ? { move: 'pan box', by } : undefined
+  }
+  if (screen.locked) return undefined
+  if (key.tab) return { move: 'tab', by: key.shift ? -1 : 1 }
+  if (input === ']') return { move: 'tab', by: 1 }
+  if (input === '[') return { move: 'tab', by: -1 }
+  const digit = Number(input)
+  const jumpedTo = input.length === 1 ? tabIds[digit - 1] : undefined
+  return jumpedTo === undefined ? undefined : { move: 'jump', to: jumpedTo }
+}
+
+function scrollMoveFor(
+  input: string,
+  key: Key,
+  viewportRows: number,
+): ScreenMove | undefined {
+  // A page keeps one row of the last view in sight, and moves at least
+  // one row on the smallest viewport.
+  const page = Math.max(1, viewportRows - 1)
+  if (key.upArrow) return { move: 'scroll', by: -1 }
+  if (key.downArrow) return { move: 'scroll', by: 1 }
+  if (key.pageUp) return { move: 'scroll', by: -page }
+  if (key.pageDown) return { move: 'scroll', by: page }
+  if (key.home || input === 'g') return { move: 'scroll to', end: 'top' }
+  if (key.end || input === 'G') return { move: 'scroll to', end: 'bottom' }
+  return undefined
 }
 
 /**
@@ -124,7 +157,56 @@ export function moved(
   move: ScreenMove,
   extent: TabExtent,
 ): ScreenState {
-  throw new Error('not built', { cause: { state, move, extent } })
+  switch (move.move) {
+    case 'tab': {
+      const index = tabIds.indexOf(state.active) + move.by + tabIds.length
+      return { ...state, active: tabIds[index % tabIds.length] ?? 'casting' }
+    }
+    case 'jump':
+      return { ...state, active: move.to }
+    case 'scroll': {
+      const at = clamped(state.positions[state.active], extent)
+      const next = { ...at, row: at.row + move.by }
+      return withPosition(state, state.active, clamped(next, extent))
+    }
+    case 'scroll to': {
+      const at = state.positions[state.active]
+      const row = move.end === 'top' ? 0 : extent.rows
+      return withPosition(state, state.active, clamped({ ...at, row }, extent))
+    }
+    case 'pan': {
+      const at = clamped(state.positions[state.active], extent)
+      const next = { ...at, column: at.column + move.by }
+      return withPosition(state, state.active, clamped(next, extent))
+    }
+    case 'pan box':
+      return {
+        ...state,
+        boxPan: clamp(state.boxPan + move.by, 0, extent.boxOverflow),
+      }
+    case 'quit':
+    case 'interrupt':
+      return state
+  }
+}
+
+function clamp(value: number, low: number, high: number): number {
+  return Math.min(Math.max(value, low), Math.max(low, high))
+}
+
+function clamped(position: TabPosition, extent: TabExtent): TabPosition {
+  return {
+    row: clamp(position.row, 0, extent.rows - extent.viewportRows),
+    column: clamp(position.column, 0, extent.columns - extent.viewportColumns),
+  }
+}
+
+function withPosition(
+  state: ScreenState,
+  tab: TabId,
+  position: TabPosition,
+): ScreenState {
+  return { ...state, positions: { ...state.positions, [tab]: position } }
 }
 
 /**
@@ -138,7 +220,14 @@ export function following(
   row: number,
   extent: TabExtent,
 ): ScreenState {
-  throw new Error('not built', { cause: { state, row, extent } })
+  // One row of the ledger stays below the followed row, unless the
+  // viewport is too short to spare it.
+  const fromTop = clamp(extent.viewportRows - 2, 0, extent.viewportRows - 1)
+  const position = state.positions.casting
+  return withPosition(state, 'casting', {
+    ...position,
+    row: clamp(row - fromTop, 0, extent.rows - extent.viewportRows),
+  })
 }
 
 /**
