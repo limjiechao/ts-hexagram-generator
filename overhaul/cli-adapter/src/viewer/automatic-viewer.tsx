@@ -120,6 +120,15 @@ export function AutomaticViewer(props: AutomaticViewerProps): ReactElement {
     },
     [onEnd],
   )
+  // Set once the boundary has caught a throw: from then on no keep starts,
+  // and the drawn Viewer's own endings, gone with it, are not heard.
+  const crashed = useRef(false)
+  const bodyEnded = useCallback(
+    (ending: AutomaticEnding): void => {
+      if (!crashed.current) end(ending)
+    },
+    [end],
+  )
   // The keep running, if any, and the last one's outcome, which outlive
   // the drawn Viewer should it throw.
   const keeps = useRef<{
@@ -132,6 +141,10 @@ export function AutomaticViewer(props: AutomaticViewerProps): ReactElement {
       cast: (query) => steps.cast(query),
       readout: (consultation) => steps.readout(consultation),
       keep: (consultation) => {
+        if (crashed.current)
+          return Promise.reject(
+            new Error('the Viewer failed as it was drawn; no keep starts'),
+          )
         const keeping = steps.keep(consultation).then((outcome) => {
           keeps.current.last = outcome
           return outcome
@@ -144,6 +157,7 @@ export function AutomaticViewer(props: AutomaticViewerProps): ReactElement {
   )
   const drawingThrew = useCallback(
     (error: unknown): void => {
+      crashed.current = true
       const endWithKeep = (): void => {
         const keep = keeps.current.last
         end(
@@ -160,7 +174,7 @@ export function AutomaticViewer(props: AutomaticViewerProps): ReactElement {
   )
   return (
     <DrawingBoundary onError={drawingThrew}>
-      <ViewerBody {...props} steps={watched} onEnd={end} />
+      <ViewerBody {...props} steps={watched} onEnd={bodyEnded} />
     </DrawingBoundary>
   )
 }
