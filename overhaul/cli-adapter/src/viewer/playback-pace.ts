@@ -35,3 +35,21 @@ export function sliderStepMs(sweepMs: number, validPicks: number): number {
   const steps = Math.max(1, validPicks - 1)
   return Math.min(250, Math.max(30, Math.round(sweepMs / steps)))
 }
+
+/** The longest delay Node's timers keep; a longer one fires at once. */
+const longestTimerMs = 2_147_483_647
+
+/**
+ * The pace with every time held to the longest delay Node's timers keep,
+ * so a pace option past it waits as long as a timer can rather than not
+ * at all, and a bounce never counts more steps than a number can hold.
+ * The options themselves have no upper bound (CLI manual, section 7).
+ */
+export function timerSafePace(pace: PlaybackPace): PlaybackPace {
+  return {
+    sliderSweepMs: Math.min(pace.sliderSweepMs, longestTimerMs),
+    castBounceMs: Math.min(pace.castBounceMs, longestTimerMs),
+    castRevealMs: Math.min(pace.castRevealMs, longestTimerMs),
+    settledHoldMs: Math.min(pace.settledHoldMs, longestTimerMs),
+  }
+}

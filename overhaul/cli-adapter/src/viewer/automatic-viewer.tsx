@@ -38,7 +38,11 @@ import {
   TypedReveal,
   typedRevealRows,
 } from '#src/viewer/playback-boxes.js'
-import { sliderStepMs, type PlaybackPace } from '#src/viewer/playback-pace.js'
+import {
+  sliderStepMs,
+  timerSafePace,
+  type PlaybackPace,
+} from '#src/viewer/playback-pace.js'
 import type { ScreenSections } from '#src/viewer/readout-screen-model.js'
 import { ReadoutScreen, type BelowTabsBox } from '#src/viewer/readout-screen.js'
 import { rowsOf } from '#src/viewer/terminal-text.js'
@@ -100,7 +104,8 @@ export interface AutomaticViewerProps {
  * and the timers of the playback.
  */
 export function AutomaticViewer(props: AutomaticViewerProps): ReactElement {
-  const { steps, typedInput, colour, pace } = props
+  const { steps, typedInput, colour } = props
+  const pace = timerSafePace(props.pace)
   const { columns } = useWindowSize()
   // The Query slot and the box below the tabs get the screen's columns less
   // its padding and scrollbar, as the screen gives its tabs.
