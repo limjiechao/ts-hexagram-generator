@@ -16,7 +16,8 @@ import type { InkSections } from '#src/readout/ink-sections.js'
  * In order:
  *
  * 1. `query`: the Query is typed. Enter on a blank Query refuses it and
- *    stays; on any other, the Viewer runs `cast`.
+ *    stays; on any other, the Viewer runs `cast`. Quitting once a Query
+ *    is typed asks first.
  * 2. `playback`: the Cast Consultation is built, its eighteen Picks drawn
  *    by the Remainder-Group policy (ADR-0023) and its Divined At read, so
  *    the tabs stay locked while its Rounds are shown one by one. `Space`
@@ -47,7 +48,11 @@ export interface RoundShown {
 }
 
 /** The confirmation asked before quitting, if any. */
-export type Confirming = 'none' | 'abandon casting' | 'discard consultation'
+export type Confirming =
+  | 'none'
+  | 'leave query'
+  | 'abandon casting'
+  | 'discard consultation'
 
 export type AutomaticStage =
   | {
@@ -123,7 +128,9 @@ export function nextState(
 /**
  * What quitting asks first (CLI manual, section 6.1):
  *
- * - at the Query box, typed or not, and once kept: nothing, it quits;
+ * - at the Query box with a Query typed that is not blank: `leave query`,
+ *   since a typed Query is unsaved work too;
+ * - at the Query box empty or blank, and once kept: nothing, it quits;
  * - while the Casting plays back: `abandon casting`, since an abandoned
  *   Casting keeps nothing;
  * - once the keep failed: `discard consultation`;
@@ -184,7 +191,7 @@ export interface AutomaticDivisionSteps {
  * and the lines it writes to stderr once the screen is restored.
  */
 export type AutomaticEnding =
-  /** Quit at the Query box or once kept. */
+  /** Quit at the Query box (confirmed, when a Query was typed) or once kept. */
   | { readonly ending: 'quit' }
   /** Quit while the Casting played back, confirmed; nothing kept. */
   | { readonly ending: 'abandoned' }

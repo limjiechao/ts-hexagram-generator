@@ -199,6 +199,20 @@ export interface ConfirmationWording {
 }
 
 /**
+ * Asked before quitting at the Query box once a Query is typed that is not
+ * blank, so a stray `Escape` never loses it. Today's asks the playback's
+ * question here too.
+ */
+export const leaveQuery: ConfirmationWording = {
+  title: 'Leave this Query?',
+  body: [
+    'The Query typed has not been cast.',
+    'Confirming quits and keeps nothing.',
+  ],
+  prompt: 'Press Y to quit · N to go on typing',
+}
+
+/**
  * Asked before quitting while the Casting plays back. Today's reads
  * `Discard this consultation?`, `The cast in progress has not been
  * saved.`, `Confirming will discard it and quit.` and `Press Y to discard ·

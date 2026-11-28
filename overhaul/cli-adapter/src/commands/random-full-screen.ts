@@ -18,7 +18,8 @@ import type { PlaybackPace } from '#src/viewer/playback-pace.js'
  *
  * Its endings, each once the screen is restored:
  *
- * - quit at the Query box, or once kept: nothing written, exit 0;
+ * - quit at the Query box, confirmed when a Query was typed, or once
+ *   kept: nothing written, exit 0;
  * - quit while the Casting plays back, confirmed: nothing kept, exit 0;
  * - quit once the keep failed, confirmed (a discard): nothing kept,
  *   exit 0;
