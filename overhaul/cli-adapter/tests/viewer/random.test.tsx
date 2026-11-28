@@ -969,7 +969,7 @@ describe('a stream that ends or fails', () => {
 })
 
 describe('an error that is no port’s failure', () => {
-  it('while the Readout is built: thrown once the Viewer is taken down, no line written', async () => {
+  it('while the Readout is built: still kept; the kept line below the screen, then the error thrown', async () => {
     const bug = new Error('an invented bug in building the Readout')
     const journalFolder = await temporaryJournal()
     const run = await start({
@@ -988,9 +988,10 @@ describe('an error that is no port’s failure', () => {
 
     const outcome = await run.ended()
     expect(outcome.status === 'rejected' && outcome.reason).toBe(bug)
-    expect(run.terminal.log).toContain('unmounted')
-    expect(run.terminal.stderr()).toBe('')
+    expect(run.terminal.stderr()).toBe(keptLine(journalFolder))
     expect(run.terminal.stdout()).toBe('')
+    expectWrittenBelowTheScreen(run.terminal)
+    await expectKept(journalFolder)
   })
 })
 
