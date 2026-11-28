@@ -27,6 +27,7 @@ import {
   type AutomaticStage,
   type AutomaticState,
   type Confirming,
+  type KeepOutcome,
 } from '#src/viewer/automatic-flow.js'
 import { Confirmation, confirmationRows } from '#src/viewer/confirmation.js'
 import {
@@ -188,7 +189,26 @@ export function AutomaticViewer(props: AutomaticViewerProps): ReactElement {
     if (stage.stage === 'building') {
       const { consultation } = stage
       const buildThenKeep = async (): Promise<void> => {
-        const readout = await latestSteps.current.readout(consultation)
+        let readout: Awaited<ReturnType<AutomaticDivisionSteps['readout']>>
+        try {
+          readout = await latestSteps.current.readout(consultation)
+        } catch (error) {
+          // An error that is no port's failure never costs the
+          // Consultation: it is kept first, then the Viewer ends with the
+          // error.
+          let keep: KeepOutcome | undefined
+          try {
+            keep = await latestSteps.current.keep(consultation)
+          } catch {
+            // The keep threw too: the first error is the one to end with.
+          }
+          end(
+            keep === undefined
+              ? { ending: 'threw', error }
+              : { ending: 'threw', error, keep },
+          )
+          return
+        }
         if (readout.outcome === 'built') {
           send({ event: 'readout built', sections: readout.sections })
           return

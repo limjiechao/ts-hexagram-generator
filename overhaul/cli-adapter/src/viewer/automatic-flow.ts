@@ -285,13 +285,13 @@ export interface AutomaticDivisionSteps {
     | { readonly outcome: 'failed' }
   >
   /** Keeps the Consultation exactly as built, naming the file it is kept in. */
-  readonly keep: (
-    consultation: CastConsultation,
-  ) => Promise<
-    | { readonly outcome: 'kept'; readonly file: string }
-    | { readonly outcome: 'failed' }
-  >
+  readonly keep: (consultation: CastConsultation) => Promise<KeepOutcome>
 }
+
+/** How a keep ended: kept, naming the file, or the Journal's failure. */
+export type KeepOutcome =
+  | { readonly outcome: 'kept'; readonly file: string }
+  | { readonly outcome: 'failed' }
 
 /**
  * How the Viewer ended, for the run to close it and choose the exit code
@@ -315,11 +315,14 @@ export type AutomaticEnding =
    * The Catalogue failed while the Readout was built: the keep ran all the
    * same, with this outcome.
    */
+  | { readonly ending: 'catalogue failed'; readonly keep: KeepOutcome }
+  /**
+   * An error that is no port's failure. Met while the Readout was built,
+   * the keep ran all the same, with `keep`'s outcome, so the error never
+   * costs the Consultation; `keep` is absent when the keep itself threw.
+   */
   | {
-      readonly ending: 'catalogue failed'
-      readonly keep:
-        | { readonly outcome: 'kept'; readonly file: string }
-        | { readonly outcome: 'failed' }
+      readonly ending: 'threw'
+      readonly error: unknown
+      readonly keep?: KeepOutcome
     }
-  /** An error that is no port's failure. */
-  | { readonly ending: 'threw'; readonly error: unknown }
