@@ -1,3 +1,5 @@
+import { setImmediate } from 'node:timers'
+
 import { consultationReadoutFor } from '@hexagram/application/consultation-readout'
 import type { CastConsultation } from '@hexagram/consultation-journal/cast-consultation'
 import type { CompleteCasting } from '@hexagram/oracle/casting'
@@ -67,7 +69,9 @@ import { defaultPace, type PlaybackPace } from '#src/viewer/playback-pace.js'
  *   the Catalogue line should the Catalogue have failed, the kept line
  *   or, should the last keep have failed, the Journal line, and last the
  *   stream's line, exit 1; nothing else is kept. An error that is no
- *   port's failure, should a step have thrown one, is thrown after them;
+ *   port's failure, should a step have thrown one or the Viewer have
+ *   failed as it was drawn meanwhile, is thrown after them, the first
+ *   one met;
  * - an error that is no port's failure: thrown, once the screen is
  *   restored; met while the Readout is built, the Consultation is kept
  *   first, and the kept line, or the Journal line, comes before it.
@@ -116,6 +120,9 @@ export async function randomFullScreenRun(
         pace: { ...options.pace, settledHoldMs: defaultPace.settledHoldMs },
         signals: io.signals,
         onEnd: (ending) => {
+          // After a stream's ending, a Viewer that failed as it was drawn
+          // is remembered as a step's error is, the first one kept.
+          if (ending.ending === 'threw') watched.remember(ending.error)
           watched.stop()
           settle?.({ by: 'viewer', ending })
         },
@@ -124,7 +131,15 @@ export async function randomFullScreenRun(
     const ending = await ended
     // A keep that runs, or that a Readout being built owes, is never cut
     // short by a stream's ending.
-    if (ending.by === 'stream') await watched.idle()
+    if (ending.by === 'stream') {
+      await watched.idle()
+      // The Viewer reports a failure it caught meanwhile only as the keep
+      // settles, a few promise turns later: one turn of the event loop
+      // lets that report land before the lines are chosen.
+      await new Promise((resolve) => {
+        setImmediate(resolve)
+      })
+    }
     await mounted.unmount()
     return endingWith(io, paletteFor(colour), ending, watched.record())
   } finally {
@@ -208,6 +223,8 @@ function watchedSteps(steps: AutomaticDivisionSteps): {
   readonly idle: () => Promise<void>
   readonly stop: () => void
   readonly record: () => StepsRecord
+  /** Remembers an error that is no port's failure, unless one already is. */
+  readonly remember: (error: unknown) => void
 } {
   let owed = false
   let keeping = 0
@@ -274,6 +291,9 @@ function watchedSteps(steps: AutomaticDivisionSteps): {
       wake()
     },
     record: () => ({ catalogueFailed, keep: lastKeep, threw }),
+    remember: (error) => {
+      remembered(error)
+    },
   }
 }
 
