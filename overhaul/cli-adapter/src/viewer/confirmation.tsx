@@ -1,5 +1,5 @@
-import { Text } from 'ink'
-import type { ReactElement } from 'react'
+import { Box, Text, useInput } from 'ink'
+import { useEffect, useRef, type ReactElement } from 'react'
 
 import type { ConfirmationWording } from '#src/viewer/viewer-wording.js'
 
@@ -24,5 +24,38 @@ export interface ConfirmationProps {
  * behind it hears no key.
  */
 export function Confirmation(props: ConfirmationProps): ReactElement {
-  return <Text>{`not built: ${props.wording.title}`}</Text>
+  const { wording, innerColumns, colour, onConfirm, onCancel, onReady } = props
+  useInput((input, key) => {
+    if (key.ctrl || key.meta) return
+    const pressed = input.toLowerCase()
+    if (pressed === 'y') onConfirm()
+    else if (pressed === 'n' || key.escape) onCancel()
+  })
+  // Declared after `useInput`, so it runs once Ink has bound the handler
+  // (ADR-0012); the ref keeps it to one call however often `onReady`'s
+  // identity changes.
+  const ready = useRef(false)
+  useEffect(() => {
+    if (ready.current) return
+    ready.current = true
+    onReady?.()
+  })
+  const red = colour ? 'red' : undefined
+  return (
+    <Box
+      borderStyle="round"
+      borderColor={red}
+      width={innerColumns}
+      flexShrink={0}
+      flexDirection="column"
+    >
+      <Text bold color={red}>
+        {wording.title}
+      </Text>
+      {wording.body.map((line) => (
+        <Text key={line}>{line}</Text>
+      ))}
+      <Text dimColor>{wording.prompt}</Text>
+    </Box>
+  )
 }
