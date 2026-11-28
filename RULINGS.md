@@ -7369,3 +7369,43 @@ test:stress:once`; whether the script itself changes is referred to the
   owner's digest.
 - Reason: R-536 (1), R-566 (1), R-567; AGENTS.md §3, §6.
 - Folded into: not yet
+
+### R-569: M-018's drafted surface (Q-M-018-1 to -20)
+
+- Date: 2026-11-29
+- Raised in: M-018 (drafts dd3757f, 75ee04c, 81ae5db)
+- Ruled by: delegate (R-423)
+- Ruling: all (A), Q-3 and Q-8 clarified. A refactor-only commit first lifts
+  a shared casting-Viewer shell out of `AutomaticViewer` (M-017's props and
+  tests unchanged), and another lifts `endingWith`, `watchedSteps` and
+  `watchingStreams` out of `random-full-screen.ts`, taking the command name
+  (Q-1, Q-2). The Oracle exports `lineValueOf(line)` from `./line-value`
+  (used by its own `completed()`) and `presentation` adds
+  `partialLedgerOf(casting)` at `./ledger` — new public exports, for the
+  owner's digest (Q-3). A Pick is shown for 1000 ms, per manual §8 (Q-4,
+  departs from today's 500 ms). With typed input the next Round asks at once
+  (Q-5). Space alone divides (Q-6). While a Pick is shown, nothing changes
+  and a second Space is ignored (Q-7). The typed field takes ASCII digits,
+  Backspace and Forward-Delete; a non-digit chunk types nothing; Enter
+  checks with plain mode's `pickAmong` (Q-8). An empty Enter is refused
+  (Q-9, departs from today). The refusal stays until the next key (Q-10).
+  The typed box holds every key (Q-11). The Clock is read at the 18th Pick,
+  before it is shown (Q-12). A Random Source or Clock failure at the build:
+  its line, exit 1, nothing kept, no retry (Q-13). Escape while a Pick is
+  shown asks to abandon (Q-14). A stream ending while dividing: the stream
+  line alone, exit 1 (Q-15). `pickAmong` exported inside `cli-adapter`
+  (Q-16). `timerSafeVirtualPace` shares the clamp (Q-17). No welcome text
+  full-screen (Q-18). Run-level tests use `--numeric-input`; the slider at
+  the Viewer level with `pickShownMs` 0 (Q-19). The string table is ratified
+  (Q-20): "Consultation · Virtual Division"; "Line 2/6 · Round 3/3 — press
+  Space to divide the stalks"; "Space: divide </>: pan Esc: quit
+  Ctrl+C: quit"; "Enter: divide Esc: quit Ctrl+C: quit"; plain mode's
+  Pick prompt and refusal; "Division Method: Virtual". M-018's Licensed-by
+  gains ADR-0023, ADR-0038, ADR-0044, ADR-0046 and R-532. The R-306 plan is
+  approved (nine frame rows become new-behaviour rows). Owner questions (not
+  blocking): keep §8's "about 1 s" or fold to 0.5 s; a later Matter letting
+  `r` retry a failed build.
+- Reason: R-382, R-401, R-521, R-531, R-532, R-542, R-556, R-561, R-563,
+  R-564, R-566; ADR-0012, ADR-0038, ADR-0044; manual §2, §6.1, §6.4, §8;
+  AGENTS.md §2, §4 to §7.
+- Folded into: not yet

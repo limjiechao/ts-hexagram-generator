@@ -507,9 +507,10 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-018: Full-screen Virtual Division: `hexagram-interactive`
 
-- Status: pending
+- Status: in-progress
 - Phase: 4
-- Licensed by: ADR-0010, ADR-0012, ADR-0027; manual sections 6.4, 7; R-332
+- Licensed by: ADR-0010, ADR-0012, ADR-0023, ADR-0027, ADR-0038, ADR-0044,
+  ADR-0046, R-532; manual sections 6.4, 7; R-332
 - Scope: The sweeping slider with `Space`, the Pick reveal, and typed input
   (`--numeric-input`, `NO_COLOR`, `CI`), keeping with Division Method
   Virtual.
