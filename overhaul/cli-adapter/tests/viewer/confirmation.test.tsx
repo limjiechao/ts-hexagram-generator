@@ -85,6 +85,23 @@ describe('what it shows', () => {
     box.unmount()
   })
 
+  it('on a narrow terminal, wraps its title, body and prompt, cutting none', async () => {
+    const box = await confirmation({ innerColumns: 27 })
+    const frame = plainFrame(box.lastFrame() ?? '')
+    for (const line of frame.split('\n'))
+      expect(textWidth(line.trimEnd())).toBeLessThanOrEqual(27)
+    const words = frame
+      .replaceAll(/[│╭╮╰╯─┌┐└┘╔╗╚╝║═]/gu, ' ')
+      .replaceAll(/\s+/gu, ' ')
+    for (const text of [
+      abandonCasting.title,
+      ...abandonCasting.body,
+      abandonCasting.prompt,
+    ])
+      expect(words).toContain(text)
+    box.unmount()
+  })
+
   it('stays within the columns it is given', async () => {
     const box = await confirmation({ innerColumns: 50 })
     for (const line of plainFrame(box.lastFrame() ?? '').split('\n'))

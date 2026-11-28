@@ -354,6 +354,16 @@ describe('the tabs’ text is the approved fixtures’', () => {
 })
 
 describe('changing tabs', () => {
+  it('two keys in one read move by the new tab’s extent', async () => {
+    const screen = await mount({}, 100, 16)
+    await waitFor(() => expect(screen.plain()).toContain('CASTING:'))
+    screen.stdin.write(`4${END}`)
+    await waitFor(() => {
+      expect(screen.plain()).toContain('▲ 62–70 of 70 ▼')
+    })
+    screen.unmount()
+  })
+
   it('the digits 1 to 4 jump to their tab', async () => {
     const screen = await mount({}, 120, 30)
     for (const digit of ['3', '1', '4', '2'] as const) {
