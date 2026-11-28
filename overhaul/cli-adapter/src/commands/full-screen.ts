@@ -16,7 +16,7 @@ import type { Mode } from '#src/commands/not-built.js'
 /** What a full-screen command asks the terminal to draw. */
 export interface FullScreen {
   /** The terminal table's mode the command chose (CLI manual, section 2). */
-  readonly mode: Mode
+  readonly mode: Exclude<Mode, 'plain mode'>
   readonly viewer: ReactElement
 }
 

@@ -1,4 +1,15 @@
 /**
+ * A mode the CLI manual's terminal table (section 2) can choose for a command
+ * that runs, named as the table's cell names it. A refusal chooses no mode, so
+ * it has no phrase here.
+ */
+export type Mode =
+  | 'full-screen'
+  | 'full-screen, typed input'
+  | 'full-screen, no colour, typed input'
+  | 'plain mode'
+
+/**
  * What each command can be named for when it is not built yet: the modes its
  * row of the terminal table chooses, and for `hexagram-history` its
  * maintenance options too, which run in every column of the table and so are
@@ -20,23 +31,21 @@ export const reachable = {
   ],
 } as const
 
+/**
+ * `reachable` as the terminal table checks it: every phrase it names is a
+ * `Mode` or a maintenance option, or this fails to compile.
+ */
+type Tabled<
+  Rows extends Readonly<Record<string, readonly (Mode | `--${string}`)[]>>,
+> = Rows
+
 /** The six commands of the CLI. */
-export type CommandName = keyof typeof reachable
+export type CommandName = keyof Tabled<typeof reachable>
 
 /** A maintenance option of `hexagram-history`. */
 export type MaintenanceOption = Extract<
   (typeof reachable)[CommandName][number],
   `--${string}`
->
-
-/**
- * A mode the CLI manual's terminal table (section 2) can choose for a command
- * that runs, named as the table's cell names it. A refusal chooses no mode, so
- * it has no phrase here.
- */
-export type Mode = Exclude<
-  (typeof reachable)[CommandName][number],
-  MaintenanceOption
 >
 
 /**
