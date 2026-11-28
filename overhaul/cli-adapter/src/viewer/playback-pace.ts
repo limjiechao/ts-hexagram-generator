@@ -32,5 +32,6 @@ export const defaultPace: PlaybackPace = {
  * and 250 ms (CLI manual, section 7).
  */
 export function sliderStepMs(sweepMs: number, validPicks: number): number {
-  throw new Error('not built', { cause: { sweepMs, validPicks } })
+  const steps = Math.max(1, validPicks - 1)
+  return Math.min(250, Math.max(30, Math.round(sweepMs / steps)))
 }
