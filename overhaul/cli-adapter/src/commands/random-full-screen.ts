@@ -66,7 +66,8 @@ import { defaultPace, type PlaybackPace } from '#src/viewer/playback-pace.js'
  *   that runs, or that a Readout being built owes, completes first; then
  *   the Catalogue line should the Catalogue have failed, the kept line
  *   or, should the last keep have failed, the Journal line, and last the
- *   stream's line, exit 1; nothing else is kept;
+ *   stream's line, exit 1; nothing else is kept. An error that is no
+ *   port's failure, should a step have thrown one, is thrown after them;
  * - an error that is no port's failure: thrown, once the screen is
  *   restored; met while the Readout is built, the Consultation is kept
  *   first, and the kept line, or the Journal line, comes before it.
@@ -141,6 +142,8 @@ interface StepsRecord {
   readonly catalogueFailed: boolean
   /** The last keep's outcome, if a keep settled. */
   readonly keep: KeepOutcome | undefined
+  /** The first error a step threw that is no port's failure. */
+  readonly threw: { readonly error: unknown } | undefined
 }
 
 const command = 'hexagram-random'
@@ -170,6 +173,7 @@ function endingWith(
       write(portFailureLine(command, 'the Scripture Catalogue cannot be read'))
     keepLine(record.keep)
     write(ending.line)
+    if (record.threw !== undefined) throw record.threw.error
     return 1
   }
   const viewer = ending.ending
@@ -210,6 +214,13 @@ function watchedSteps(steps: AutomaticDivisionSteps): {
   let stopped = false
   let catalogueFailed = false
   let lastKeep: KeepOutcome | undefined
+  let threw: { readonly error: unknown } | undefined
+  // Each step's error that is no port's failure is remembered, the first
+  // kept, for an ending the Viewer did not choose, then passed on.
+  const remembered = (error: unknown): unknown => {
+    threw ??= { error }
+    return error
+  }
   let waiting: (() => void)[] = []
   const isIdle = (): boolean => stopped || (!owed && keeping === 0)
   const wake = (): void => {
@@ -220,10 +231,21 @@ function watchedSteps(steps: AutomaticDivisionSteps): {
   }
   return {
     steps: {
-      cast: (query) => steps.cast(query),
+      cast: (query) => {
+        try {
+          return steps.cast(query)
+        } catch (error) {
+          throw remembered(error)
+        }
+      },
       readout: async (consultation) => {
         owed = true
-        const readout = await steps.readout(consultation)
+        let readout: Awaited<ReturnType<AutomaticDivisionSteps['readout']>>
+        try {
+          readout = await steps.readout(consultation)
+        } catch (error) {
+          throw remembered(error)
+        }
         if (readout.outcome === 'failed') catalogueFailed = true
         return readout
       },
@@ -233,6 +255,8 @@ function watchedSteps(steps: AutomaticDivisionSteps): {
         try {
           lastKeep = await steps.keep(consultation)
           return lastKeep
+        } catch (error) {
+          throw remembered(error)
         } finally {
           keeping -= 1
           wake()
@@ -249,7 +273,7 @@ function watchedSteps(steps: AutomaticDivisionSteps): {
       stopped = true
       wake()
     },
-    record: () => ({ catalogueFailed, keep: lastKeep }),
+    record: () => ({ catalogueFailed, keep: lastKeep, threw }),
   }
 }
 
