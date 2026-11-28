@@ -196,6 +196,12 @@ describe('the settling slider', () => {
     ).toBe('Stalks: 49 | Left Heap: 24 | Right Heap: 25 | Hung Stalk: 1')
   })
 
+  it('pads a one-digit heap to two columns, as a glyph is', () => {
+    expect(sliderHeaps(49, { settled: true, leftHeap: 3, rightHeap: 46 })).toBe(
+      'Stalks: 49 | Left Heap:  3 | Right Heap: 46 | Hung Stalk: 1',
+    )
+  })
+
   it('keeps the heaps row as wide settled as moving, for two-digit heaps', () => {
     expect(
       textWidth(

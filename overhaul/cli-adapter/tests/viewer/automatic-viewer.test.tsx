@@ -104,7 +104,12 @@ async function viewer(
   const { signals, listeners, interrupt } = fakeSignals()
   const onEnd = vi.fn<(ending: AutomaticEnding) => void>()
   const onReady = vi.fn()
-  const props: AutomaticViewerProps = {
+  const onConfirmationReady = vi.fn()
+  // `onConfirmationReady` is the optional prop the props gain for the
+  // confirmation's own witness (ADR-0012).
+  const props: AutomaticViewerProps & {
+    readonly onConfirmationReady?: () => void
+  } = {
     steps,
     typedInput: true,
     colour: true,
@@ -113,13 +118,23 @@ async function viewer(
     signals,
     onEnd,
     onReady,
+    onConfirmationReady,
     ...overrides,
   }
   const screen = await renderAt(<AutomaticViewer {...props} />, columns, rows)
   mounted.push(screen)
   await waitForReady(onReady)
   const plain = (): string => plainFrame(screen.lastFrame() ?? '')
-  return { ...screen, steps, signals, listeners, interrupt, onEnd, plain }
+  return {
+    ...screen,
+    steps,
+    signals,
+    listeners,
+    interrupt,
+    onEnd,
+    onConfirmationReady,
+    plain,
+  }
 }
 
 /** Writes each key alone, as a person types. */
@@ -137,16 +152,19 @@ async function type(
 const behindTheQuery = (plain: string): readonly string[] =>
   plain.split('\n').filter((row) => !row.includes('▌'))
 
-/** Waits for a confirmation's wording, then for its key handler to bind. */
-async function confirmationShown(plain: () => string): Promise<void> {
+/** Waits for a confirmation's wording and for its key handler's witness. */
+async function confirmationShown(screen: {
+  readonly plain: () => string
+  readonly onConfirmationReady: {
+    readonly mock: { readonly calls: readonly unknown[] }
+  }
+}): Promise<void> {
   await waitFor(() => {
-    expect(plain()).toContain(leaveQuery.title)
-    for (const line of leaveQuery.body) expect(plain()).toContain(line)
-    expect(plain()).toContain(leaveQuery.prompt)
+    expect(screen.plain()).toContain(leaveQuery.title)
+    for (const line of leaveQuery.body) expect(screen.plain()).toContain(line)
+    expect(screen.plain()).toContain(leaveQuery.prompt)
   })
-  // The Viewer gives no witness for the confirmation's own handler; one
-  // macrotask lets its binding effect run (ADR-0012).
-  await yieldMacrotask()
+  await waitForReady(screen.onConfirmationReady)
 }
 
 describe('the Viewer as it opens', () => {
@@ -162,7 +180,7 @@ describe('the Viewer as it opens', () => {
 
   it('shows the Casting tab’s ledger with every Round to come', async () => {
     const screen = await viewer()
-    expect(screen.plain()).toContain('·')
+    expect(screen.plain()).toMatch(/│\s*·\s*│/u)
   })
 
   it('casts nothing before Enter', async () => {
@@ -301,7 +319,7 @@ describe('quitting at the Query box (CLI manual, section 6.1)', () => {
     const screen = await viewer()
     await type(screen.stdin, ['W', 'i', 'l', 'l'])
     screen.stdin.write(ESCAPE)
-    await confirmationShown(screen.plain)
+    await confirmationShown(screen)
     expect(screen.onEnd).not.toHaveBeenCalled()
   })
 
@@ -309,7 +327,7 @@ describe('quitting at the Query box (CLI manual, section 6.1)', () => {
     const screen = await viewer()
     await type(screen.stdin, ['W', 'i', 'l', 'l'])
     screen.stdin.write(CTRL_C)
-    await confirmationShown(screen.plain)
+    await confirmationShown(screen)
     expect(screen.onEnd).not.toHaveBeenCalled()
   })
 
@@ -318,7 +336,7 @@ describe('quitting at the Query box (CLI manual, section 6.1)', () => {
     await type(screen.stdin, ['W', 'i', 'l', 'l'])
     await waitFor(() => expect(screen.plain()).toContain('Will'))
     screen.interrupt()
-    await confirmationShown(screen.plain)
+    await confirmationShown(screen)
     expect(screen.onEnd).not.toHaveBeenCalled()
   })
 
@@ -326,7 +344,7 @@ describe('quitting at the Query box (CLI manual, section 6.1)', () => {
     const screen = await viewer()
     await type(screen.stdin, ['W', 'i', 'l', 'l'])
     screen.stdin.write(ESCAPE)
-    await confirmationShown(screen.plain)
+    await confirmationShown(screen)
     screen.stdin.write('y')
     await waitFor(() =>
       expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({ ending: 'quit' }),
@@ -338,7 +356,7 @@ describe('quitting at the Query box (CLI manual, section 6.1)', () => {
     const screen = await viewer()
     await type(screen.stdin, ['W', 'i', 'l', 'l'])
     screen.stdin.write(ESCAPE)
-    await confirmationShown(screen.plain)
+    await confirmationShown(screen)
     screen.stdin.write('n')
     await waitFor(() => expect(screen.plain()).not.toContain(leaveQuery.title))
     await yieldMacrotask()
@@ -351,7 +369,7 @@ describe('quitting at the Query box (CLI manual, section 6.1)', () => {
     const screen = await viewer()
     await type(screen.stdin, ['W', 'i', 'l', 'l'])
     screen.stdin.write(ESCAPE)
-    await confirmationShown(screen.plain)
+    await confirmationShown(screen)
     await type(screen.stdin, ['x', ENTER])
     expect(screen.plain()).not.toContain('Willx')
     expect(screen.steps.cast).not.toHaveBeenCalled()

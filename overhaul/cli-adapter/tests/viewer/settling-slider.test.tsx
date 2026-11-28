@@ -229,6 +229,22 @@ describe('settling on the Pick', () => {
     box.unmount()
   })
 
+  it('settles on the step at which the bounce ends when the sweep is on the Pick then', async () => {
+    const onTheEdge: RoundShown = { ...firstRound, pick: 11 }
+    const box = await slider({ round: onTheEdge })
+    expect(settlingStep(onTheEdge, 10)).toBe(10)
+    for (let step = 1; step < 10; step += 1) {
+      await box.stepTo(sweptTo(step, 1, 47))
+      expect(box.plain()).toMatch(movingHeaps)
+    }
+    await box.stepTo(11)
+    await waitFor(() => expect(box.plain()).toContain(settledHeaps(onTheEdge)))
+    vi.advanceTimersByTime(5 * stepMs)
+    await yieldMacrotask()
+    expect(box.cursor()).toBe(11)
+    box.unmount()
+  })
+
   it('settles on a Pick passed during the bounce on the sweep back', async () => {
     const box = await slider({ round: earlyPick })
     const settling = settlingStep(earlyPick, 10)

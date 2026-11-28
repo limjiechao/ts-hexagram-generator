@@ -190,14 +190,23 @@ describe('while a confirmation is open', () => {
     box.unmount()
   })
 
-  it('shows the Pick in time once the confirmation closes', async () => {
+  it('starts the pause again in full once the confirmation closes', async () => {
     const box = await typedReveal()
+    vi.advanceTimersByTime(300)
+    await yieldMacrotask()
     box.rerender({ active: false })
     await yieldMacrotask()
     box.rerender({ active: true })
     await yieldMacrotask()
-    vi.advanceTimersByTime(revealMs)
-    await waitFor(() => expect(box.onShown).toHaveBeenCalledTimes(1))
+    vi.advanceTimersByTime(revealMs - 1)
+    await yieldMacrotask()
+    expect(box.onShown).not.toHaveBeenCalled()
+    expect(box.plain()).not.toContain('Pick')
+    vi.advanceTimersByTime(1)
+    await waitFor(() => {
+      expect(box.onShown).toHaveBeenCalledTimes(1)
+      expect(box.plain()).toContain(typedRevealPick(2, 3, 24))
+    })
     box.unmount()
   })
 })

@@ -46,7 +46,10 @@ const castCases: readonly (readonly [string, CastCase])[] = [
   ['井之既濟', castCase('cast-several-moving')],
 ]
 
-/** The rows above the first Round: title, blank, Division Method, blank, banner, two headings, rule. */
+/**
+ * The rows above the first Round: the title, a blank row, the Division
+ * Method line, a blank row, the banner, two heading rows and the rule.
+ */
 const headRows = 8
 const divisionMethodRow = 2
 
@@ -134,6 +137,15 @@ describe('the Casting tab before any Round is shown', () => {
       )
   })
 
+  it('keeps each Round’s Line and Round cells as the finished row has them', () => {
+    for (let index = 0; index < 18; index += 1) {
+      const row = textRowOf(index)
+      expect(cellsOf(opening()[row] ?? '').slice(0, 2)).toEqual(
+        cellsOf(finished[row] ?? '').slice(0, 2),
+      )
+    }
+  })
+
   it('keeps every row as wide as the finished row, so nothing moves', () => {
     for (const [index, row] of opening().entries())
       expect(textWidth(plainFrame(row))).toBe(
@@ -163,7 +175,7 @@ describe('the Casting tab as the Rounds are shown', () => {
   const finished = lines(automatic.finished)
 
   it.each(Array.from({ length: 19 }, (_, roundsShown) => roundsShown))(
-    'with %i Rounds shown, those Rounds are filled and the rest hold `·`',
+    'with %i Rounds shown, those Rounds are filled and the rest keep their Line and Round and hold `·`',
     (roundsShown) => {
       const shown = lines(
         castingPlaybackSection(automatic.casting, roundsShown, colour),
@@ -173,10 +185,14 @@ describe('the Casting tab as the Rounds are shown', () => {
       for (let index = 0; index < 18; index += 1) {
         const row = textRowOf(index)
         if (index < roundsShown) expect(shown[row]).toBe(finished[row])
-        else
+        else {
+          expect(cellsOf(shown[row] ?? '').slice(0, 2)).toEqual(
+            cellsOf(finished[row] ?? '').slice(0, 2),
+          )
           expect(roundCells(shown[row] ?? '')).toEqual(
             Array.from({ length: 10 }, () => '·'),
           )
+        }
       }
     },
   )
