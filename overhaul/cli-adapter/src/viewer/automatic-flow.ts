@@ -191,8 +191,10 @@ export interface AutomaticDivisionSteps {
  * and the lines it writes to stderr once the screen is restored.
  */
 export type AutomaticEnding =
-  /** Quit at the Query box (confirmed, when a Query was typed) or once kept. */
+  /** Quit at the Query box, confirmed when a Query was typed; nothing kept. */
   | { readonly ending: 'quit' }
+  /** Quit once kept: the run writes the kept line, naming the file. */
+  | { readonly ending: 'quit once kept'; readonly file: string }
   /** Quit while the Casting played back, confirmed; nothing kept. */
   | { readonly ending: 'abandoned' }
   /** Quit once the keep failed, confirmed; nothing kept. */
