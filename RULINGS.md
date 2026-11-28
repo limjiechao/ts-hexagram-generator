@@ -7209,3 +7209,19 @@ test:stress:once`; whether the script itself changes is referred to the
   never scrolls the Readout. For the owner's digest: (2) and (4).
 - Reason: R-346, R-531, R-557, R-559; manual §6.1; AGENTS.md §5, §6.
 - Folded into: not yet
+
+### R-562: A confirmation's height comes from the rows it draws
+
+- Date: 2026-11-29
+- Raised in: M-017 slice 1, question Q-M-017-42
+- Ruled by: delegate (R-423)
+- Ruling: A, amended — `confirmation.tsx` exports, inside `cli-adapter`
+  only, a function giving a wording's rows at given inner columns, border
+  included, wrapped with `rowsOf` at the inner columns less the border;
+  `Confirmation` draws exactly those rows, each truncated; callers set
+  `BelowTabsBox.rows` from it. A tester adds a `ReadoutScreen` row at 30×20
+  showing the title, whole body and prompt. R-561 (3)'s reading is
+  confirmed: `rowsOf('     word', 3)` is `['wor', 'd']`.
+- Reason: R-561 (2); one source for the height and the drawing (AGENTS.md
+  §5); measuring after layout would make the tabs jump.
+- Folded into: not yet
