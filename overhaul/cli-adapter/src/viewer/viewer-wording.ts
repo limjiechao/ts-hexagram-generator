@@ -1,5 +1,7 @@
 import type { LinePosition } from '@hexagram/oracle/line-position'
 
+import { roundCount } from '#src/viewer/automatic-flow.js'
+
 /*
  * Every string the full-screen Viewer draws besides the Readout's own
  * sections, whose bytes are the fixtures' (ADR-0013). Each is today's
@@ -59,13 +61,23 @@ export function collapsedTabCount(position: number, tabs: number): string {
   return ` (${String(position)}/${String(tabs)})`
 }
 
+/** A Round named by its Line and Round, then what it shows. */
+function roundHeading(
+  line: LinePosition,
+  round: 1 | 2 | 3,
+  shown: string,
+): string {
+  return `Line ${String(line)}/6 · Round ${String(round)}/3 — ${shown}`
+}
+
 /**
  * The footer's bottom line while the Casting plays back: `Casting in
  * progress ·  ■■■□…□  3/18`, one square for each of the eighteen Rounds.
  * As today.
  */
 export function progressLine(roundsShown: number): string {
-  throw new Error('not built', { cause: { roundsShown } })
+  const squares = '■'.repeat(roundsShown) + '□'.repeat(roundCount - roundsShown)
+  return `Casting in progress ·  ${squares}  ${String(roundsShown)}/${String(roundCount)}`
 }
 
 /**
@@ -74,7 +86,7 @@ export function progressLine(roundsShown: number): string {
  * which names a Round and a Division by words the glossary avoids.
  */
 export function sliderTitle(line: LinePosition, round: 1 | 2 | 3): string {
-  throw new Error('not built', { cause: { line, round } })
+  return roundHeading(line, round, 'the machine divides the stalks')
 }
 
 /**
@@ -95,7 +107,9 @@ export function sliderHeaps(
         readonly rightHeap: number
       },
 ): string {
-  throw new Error('not built', { cause: { stalks, heaps } })
+  const left = heaps.settled ? String(heaps.leftHeap) : heaps.glyph
+  const right = heaps.settled ? String(heaps.rightHeap) : heaps.glyph
+  return `Stalks: ${String(stalks)} | Left Heap: ${left.padStart(2)} | Right Heap: ${right.padStart(2)} | Hung Stalk: 1`
 }
 
 /**
@@ -110,7 +124,7 @@ export const typedRevealHeading = 'Automatic Division in progress'
  * `Casting · Line 2/6 · Cast 3/3 — parting the stalks`.
  */
 export function typedRevealRound(line: LinePosition, round: 1 | 2 | 3): string {
-  throw new Error('not built', { cause: { line, round } })
+  return roundHeading(line, round, 'the machine divides the stalks')
 }
 
 /**
@@ -122,7 +136,7 @@ export function typedRevealPick(
   round: 1 | 2 | 3,
   pick: number,
 ): string {
-  throw new Error('not built', { cause: { line, round, pick } })
+  return roundHeading(line, round, `Pick ${String(pick)}`)
 }
 
 /**
