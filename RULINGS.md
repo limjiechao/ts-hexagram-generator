@@ -7409,3 +7409,26 @@ test:stress:once`; whether the script itself changes is referred to the
   R-564, R-566; ADR-0012, ADR-0038, ADR-0044; manual §2, §6.1, §6.4, §8;
   AGENTS.md §2, §4 to §7.
 - Folded into: not yet
+
+### R-570: M-018 slice 1's tests; Q-M-018-21 to -27
+
+- Date: 2026-11-29
+- Raised in: M-018 slice 1 (tester's 7a4f463 to aea63c0)
+- Ruled by: delegate (R-423)
+- Ruling: approve with five amendments: Enter doesn't divide on the slider;
+  every `then` becomes `after` (and the lint disables go); a key that types
+  nothing leaves the refusal shown; two Spaces without a re-render call
+  `onPick` once; `castingShown` at `kept` is undefined, and a failed build on
+  the slider ends at the eighteenth Space before any timer advances.
+  Questions, all (A): the drafted field `then` is renamed `after`, the lint
+  rule stays on (Q-21, revising R-569's surface); a chunk mixing digits and
+  anything else types nothing (Q-22); only an edit clears the refusal
+  (Q-23); after a refused Enter the typed Pick stays editable (Q-24);
+  `castingShown` is undefined at `kept` (Q-25); the slider ignores Space
+  once it has called `onPick` in a Round (Q-26); a failed build on the
+  slider ends at once at the eighteenth Space (Q-27). Slice 2 must create
+  `tests/viewer/interactive.test.tsx`. For the owner's digest:
+  `partialLedgerOf` takes any Casting and equals `ledgerOf` once complete;
+  Q-21; Q-23; Q-27.
+- Reason: R-401, R-542, R-556 Q-6, Q-20, R-569; ADR-0012; AGENTS.md §6, §7.
+- Folded into: not yet
