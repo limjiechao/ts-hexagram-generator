@@ -209,7 +209,9 @@ function endingWith(
       return 1
     case 'threw':
       keepLine(viewer.keep)
-      throw viewer.error
+      // The first error met is the one thrown: a step's, should it have
+      // come before the Viewer failed as it was drawn.
+      throw record.threw?.error ?? viewer.error
   }
 }
 
