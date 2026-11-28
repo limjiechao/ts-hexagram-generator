@@ -1,0 +1,36 @@
+/*
+ * The pace Automatic Division plays back at (CLI manual, sections 7 and 8):
+ * set on purpose, a ceremony, never a wait for work.
+ */
+
+/** The four times the playback keeps, each in milliseconds. */
+export interface PlaybackPace {
+  /** One end-to-end sweep of the slider (`--slider-sweep-ms`). */
+  readonly sliderSweepMs: number
+  /** How long the slider moves before it may settle (`--cast-bounce-ms`). */
+  readonly castBounceMs: number
+  /** With typed input, the pause before each Pick appears (`--cast-reveal-ms`). */
+  readonly castRevealMs: number
+  /**
+   * How long a settled slider's heaps stay before the next Round, 500 as
+   * today; no option sets it, and a test passes 0.
+   */
+  readonly settledHoldMs: number
+}
+
+/** The manual's defaults: about 2 s a Round with the slider, 0.7 s typed. */
+export const defaultPace: PlaybackPace = {
+  sliderSweepMs: 1800,
+  castBounceMs: 1500,
+  castRevealMs: 700,
+  settledHoldMs: 500,
+}
+
+/**
+ * The time of one step of the slider across a Round's valid Picks: the
+ * sweep divided by the valid Picks less one, rounded, and held between 30
+ * and 250 ms (CLI manual, section 7).
+ */
+export function sliderStepMs(sweepMs: number, validPicks: number): number {
+  throw new Error('not built', { cause: { sweepMs, validPicks } })
+}
