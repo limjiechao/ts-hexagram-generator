@@ -132,6 +132,24 @@ describe('screenMoveFor: once unlocked', () => {
       expect(screenMoveFor(input, flags, unlocked)).toEqual(expected)
     })
 
+  it('a page on a one-row viewport is still one row', () => {
+    const screen = { ...unlocked, viewportRows: 1 }
+    expect(screenMoveFor('', key({ pageDown: true }), screen)).toEqual({
+      move: 'scroll',
+      by: 1,
+    })
+    expect(screenMoveFor('', key({ pageUp: true }), screen)).toEqual({
+      move: 'scroll',
+      by: -1,
+    })
+  })
+
+  it('< and > pan the tab even when a box pans', () => {
+    const screen = { ...unlocked, boxPans: true }
+    expect(screenMoveFor('<', key(), screen)).toEqual({ move: 'pan', by: -1 })
+    expect(screenMoveFor('>', key(), screen)).toEqual({ move: 'pan', by: 1 })
+  })
+
   it('a page is the viewport less one row', () => {
     const screen = { ...unlocked, viewportRows: 10 }
     expect(screenMoveFor('', key({ pageDown: true }), screen)).toEqual({
@@ -334,6 +352,13 @@ describe('moved: scroll and pan', () => {
     expect(
       moved(openingScreen, { move: 'pan', by: 1 }, narrow).positions.casting,
     ).toEqual({ row: 0, column: 0 })
+  })
+
+  it('a position past a smaller extent is clamped first, then moved', () => {
+    const state = at('standing', { row: 70, column: 0 })
+    const taller = { ...extent, viewportRows: 60 }
+    const next = moved(state, { move: 'scroll', by: -1 }, taller)
+    expect(next.positions.standing.row).toBe(39)
   })
 
   it('a smaller extent, as after a resize, clamps the position a move leaves', () => {

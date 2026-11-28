@@ -557,6 +557,29 @@ describe('panning', () => {
     screen.unmount()
   })
 
+  it('draws a space for the half of a wide character cut by the pan, keeping the columns', async () => {
+    const screen = await mount({}, 60, 40)
+    await waitFor(() => expect(screen.plain()).toContain('CASTING:'))
+    // 爻 takes columns 5 and 6 of its heading row; six columns of pan cut
+    // it in half.
+    for (let step = 0; step < 6; step += 1) {
+      screen.stdin.write('>')
+      await waitFor(() =>
+        expect(statusOf(screen.plain(), horizontalStatus).first).toBe(step + 2),
+      )
+    }
+    const lines = screen.plain().split('\n')
+    const lineRow = lines.find((line) => line.includes('Round │')) ?? ''
+    const headingRow = lines.find((line) => line.includes('變')) ?? ''
+    expect(screen.plain()).not.toContain('爻')
+    const bar = lineRow.indexOf('│')
+    expect(bar).toBeGreaterThan(1)
+    expect(headingRow.indexOf('│')).toBe(bar)
+    expect(headingRow.slice(bar - 2, bar)).toBe('  ')
+    expect(lineRow.slice(bar - 2, bar)).toBe('e ')
+    screen.unmount()
+  })
+
   it('measures the ledger’s width in terminal columns', async () => {
     const screen = await mount({}, 60, 24)
     const widest = Math.max(
