@@ -759,3 +759,9 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Owner touches: 6 (R-544 to R-546, R-548, R-549, R-552); delegate rulings: 6 (R-547, R-550, R-551, R-553, R-554, and test approvals)
 - Landed: 34 commits ending dd13a07
 - Notes: the tester checked fixtures with the system `typst` 0.15.1 (harmless; briefs now say whether system tools may be used); the implementer changed one import line in six approved tests (licensed after the fact, R-551). Open for later: cross-machine PDF identity (R-553 Q-34); a truncated but parseable font slips through (Typst accepts it); `new TypstFontResolverBuilder()` sits outside the load wrapper; `--export-journal` is quieter on stream errors than R-536 (6). Pending with the owner: whether `test:stress:once` itself should force turbo (R-554 (2)).
+
+### Landing — PR #70 — 2026-11-28
+
+- The owner said "land"; `main` fast-forwarded 0b3697e..2c78596 (M-016: export to Typst and PDF; fonts through Git LFS). No delegate ruling overturned.
+- CI's first LFS run failed on Windows only: the LFS rows built git paths with backslashes; fixed in the test (2c78596) and re-run green on Ubuntu and Windows.
+- Owner touches: 1 (R-555: the clerk forces the stress check).
