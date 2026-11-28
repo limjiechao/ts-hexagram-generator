@@ -7225,3 +7225,25 @@ test:stress:once`; whether the script itself changes is referred to the
 - Reason: R-561 (2); one source for the height and the drawing (AGENTS.md
   §5); measuring after layout would make the tabs jump.
 - Folded into: not yet
+
+### R-563: M-017 slice 2's tests; Q-M-017-43 to -52
+
+- Date: 2026-11-29
+- Raised in: M-017 slice 2 (tester's 32e5cb7 to b75ae12)
+- Ruled by: delegate (R-423)
+- Ruling: approve all eight commits with amendments: (a) a Round to come
+  keeps its Line and Round cells; (b) the "every Round to come" Viewer row
+  matches a ledger cell holding `·`, not the title's; (c) the Viewer's
+  confirmation rows wait on `onConfirmationReady`; (d) a row settling on the
+  step at which `bounceMs` ends; (e) a padded one-digit heap; (f) the typed
+  reveal's pause restarts in full after a confirmation. Q-43 A (labels kept,
+  `·` from Stalks to Tally); Q-44 A; Q-45 A (the step at which the bounce
+  ends counts); Q-46 A (one-digit heaps padded); Q-47 A
+  (`AutomaticViewerProps` gains an optional `onConfirmationReady`, a props
+  change for the owner's digest); Q-48 A (slice 3 writes `random.test.tsx`);
+  Q-49 new (after a confirmation closes, progress is kept and the cut-short
+  wait starts again in full, for the slider's next step and the typed
+  pause; for the digest); Q-50 A; Q-51 A (timers only, no clock reads);
+  Q-52 A.
+- Reason: R-360, R-375, R-382, R-522, R-556, R-561; ADR-0012; AGENTS.md §6.
+- Folded into: not yet
