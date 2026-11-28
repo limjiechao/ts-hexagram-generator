@@ -1,6 +1,6 @@
-import type { CompleteCasting } from '@hexagram/oracle/casting'
+import type { Casting, CompleteCasting } from '@hexagram/oracle/casting'
 import type { LinePosition } from '@hexagram/oracle/line-position'
-import type { LineValue } from '@hexagram/oracle/line-value'
+import { lineValueOf, type LineValue } from '@hexagram/oracle/line-value'
 import type { Round } from '@hexagram/oracle/round'
 
 import type { LedgerRound } from '#src/readout.js'
@@ -17,7 +17,7 @@ function ledgerRound(
   line: LinePosition,
   round: 1 | 2 | 3,
   { stalks, pick, remainderLeft, remainderRight, setAside }: Round,
-  lineValue: LineValue,
+  lineValue: LineValue | undefined,
 ): LedgerRound {
   const rightHeap = stalks - pick
   return {
@@ -60,3 +60,32 @@ export function ledgerOf(casting: CompleteCasting): readonly LedgerRound[] {
     ledgerRound(line, 1, first, value),
   ])
 }
+
+/**
+ * The ledger of a Casting still being made, as a Viewer shows it Round by
+ * Round while the user divides: the Rounds taken so far, in `ledgerOf`'s
+ * order, a Line's Line Value on its third Round once that is taken. Once
+ * the Casting is complete, its rows are exactly `ledgerOf`'s.
+ */
+export function partialLedgerOf(casting: Casting): readonly LedgerRound[] {
+  const lines: readonly (readonly Round[])[] = casting.rounds
+  return lines
+    .map((rounds, index) => {
+      const line = linePositions[index] ?? 6
+      const [first, second, third] = rounds
+      const value =
+        first !== undefined && second !== undefined && third !== undefined
+          ? lineValueOf([first, second, third])
+          : undefined
+      return rounds
+        .map((round, roundIndex) =>
+          ledgerRound(line, roundNumbers[roundIndex] ?? 3, round, value),
+        )
+        .toReversed()
+    })
+    .toReversed()
+    .flat()
+}
+
+const linePositions = [1, 2, 3, 4, 5, 6] as const
+const roundNumbers = [1, 2, 3] as const
