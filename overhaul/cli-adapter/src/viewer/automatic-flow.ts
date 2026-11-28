@@ -122,7 +122,87 @@ export function nextState(
   state: AutomaticState,
   event: AutomaticEvent,
 ): AutomaticState {
-  throw new Error('not built', { cause: { state, event } })
+  if (state.confirming !== 'none') {
+    if (event.event === 'cancelled') return { ...state, confirming: 'none' }
+    return state
+  }
+  if (event.event === 'quit asked') {
+    const asked = confirmationFor(state.stage)
+    if (asked === 'nothing' || asked === 'held') return state
+    return { ...state, confirming: asked }
+  }
+  const stage = nextStage(state.stage, event)
+  return stage === state.stage ? state : { stage, confirming: 'none' }
+}
+
+/**
+ * The stage after an event with no confirmation open; the same stage when
+ * the event does not apply to it. `confirmed` ends the Viewer, which the
+ * Viewer runs, so it changes no stage here.
+ */
+function nextStage(
+  stage: AutomaticStage,
+  event: AutomaticEvent,
+): AutomaticStage {
+  switch (stage.stage) {
+    case 'query':
+      if (event.event === 'query typed')
+        return { stage: 'query', draft: event.draft, blankRefused: false }
+      if (event.event === 'query entered' && isBlank(stage.draft))
+        return { ...stage, blankRefused: true }
+      if (event.event === 'cast')
+        return {
+          stage: 'playback',
+          consultation: event.consultation,
+          roundsShown: 0,
+        }
+      return stage
+    case 'playback':
+      if (
+        event.event === 'skipped' ||
+        (event.event === 'round shown' && stage.roundsShown + 1 >= roundCount)
+      )
+        return { stage: 'building', consultation: stage.consultation }
+      if (event.event === 'round shown')
+        return { ...stage, roundsShown: stage.roundsShown + 1 }
+      return stage
+    case 'building':
+      if (event.event === 'readout built')
+        return {
+          stage: 'keeping',
+          consultation: stage.consultation,
+          sections: event.sections,
+        }
+      return stage
+    case 'keeping':
+      if (event.event === 'kept')
+        return { stage: 'kept', sections: stage.sections, file: event.file }
+      if (event.event === 'keep failed')
+        return {
+          stage: 'keep failed',
+          consultation: stage.consultation,
+          sections: stage.sections,
+        }
+      return stage
+    case 'keep failed':
+      if (event.event === 'retried')
+        return {
+          stage: 'keeping',
+          consultation: stage.consultation,
+          sections: stage.sections,
+        }
+      return stage
+    case 'kept':
+      return stage
+  }
+}
+
+/** The Rounds of a Casting: three for each of its six Lines. */
+export const roundCount = 18
+
+/** A Query of nothing but whitespace, which plain casting asks again. */
+function isBlank(draft: string): boolean {
+  return draft.trim() === ''
 }
 
 /**
@@ -140,7 +220,19 @@ export function nextState(
 export function confirmationFor(
   stage: AutomaticStage,
 ): Exclude<Confirming, 'none'> | 'nothing' | 'held' {
-  throw new Error('not built', { cause: { stage } })
+  switch (stage.stage) {
+    case 'query':
+      return isBlank(stage.draft) ? 'nothing' : 'leave query'
+    case 'playback':
+      return 'abandon casting'
+    case 'building':
+    case 'keeping':
+      return 'held'
+    case 'kept':
+      return 'nothing'
+    case 'keep failed':
+      return 'discard consultation'
+  }
 }
 
 /**
@@ -150,8 +242,23 @@ export function confirmationFor(
 export function roundsOf(
   consultation: CastConsultation,
 ): readonly RoundShown[] {
-  throw new Error('not built', { cause: { consultation } })
+  return consultation.casting.rounds.flatMap((rounds, lineIndex) =>
+    rounds.map(
+      ({ stalks, pick }, roundIndex): RoundShown => ({
+        line: linePositions[lineIndex] ?? 6,
+        round: roundNumbers[roundIndex] ?? 3,
+        stalks,
+        // ADR-0023's valid Picks, as the Oracle's `nextRound` gives them:
+        // the Casting holds only the Pick, so they are worked out again.
+        validPicks: { min: 1, max: stalks - 2 },
+        pick,
+      }),
+    ),
+  )
 }
+
+const linePositions = [1, 2, 3, 4, 5, 6] as const
+const roundNumbers = [1, 2, 3] as const
 
 /**
  * What the Viewer runs through the ports, each failure of a port given as
