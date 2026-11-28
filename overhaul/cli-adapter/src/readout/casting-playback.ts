@@ -1,6 +1,6 @@
 import type { Casting, CompleteCasting } from '@hexagram/oracle/casting'
 import type { LinePosition } from '@hexagram/oracle/line-position'
-import { ledgerOf } from '@hexagram/presentation/ledger'
+import { ledgerOf, partialLedgerOf } from '@hexagram/presentation/ledger'
 
 import type { LedgerRow, RoundToCome } from '#src/readout/ledger-grid.js'
 import type { Palette } from '#src/readout/palette.js'
@@ -8,7 +8,8 @@ import { ledgerSection } from '#src/readout/readout-sections.js'
 
 /*
  * The Casting tab while Automatic Division plays back (CLI manual, section
- * 6.3): the ledger fills Round by Round, Line 1's first Round first, at the
+ * 6.3), and while the user makes Virtual Division's Divisions (section
+ * 6.4): the ledger fills Round by Round, Line 1's first Round first, at the
  * bottom of the ledger, since the ledger runs from Line 6 down to Line 1.
  * Its title, Division Method line, headings and column widths are the
  * finished Readout's, so nothing moves when the Readout replaces it.
@@ -21,7 +22,8 @@ import { ledgerSection } from '#src/readout/readout-sections.js'
  * keeps its row, with `·` in every cell, as today's ledger does; a Line's
  * Line Value shows once its third Round is shown. Without a Casting there
  * is no Division Method line's value yet, so the line reads as Automatic,
- * the only Division Method this tab plays back.
+ * the Division Method this tab plays back; Virtual Division's tab is
+ * `virtualDividingSection`'s.
  */
 export function castingPlaybackSection(
   casting: CompleteCasting | undefined,
@@ -84,11 +86,16 @@ export function playbackFollowRow(roundsShown: number): number {
  * follows `playbackFollowRow` of the Rounds taken.
  *
  * The ledger of a partial Casting, its Line Values included, comes from
- * `@hexagram/presentation`, whose `ledgerOf` takes a complete Casting only.
+ * `@hexagram/presentation`'s `partialLedgerOf`.
  */
 export function virtualDividingSection(
   casting: Casting | undefined,
   palette: Palette,
 ): string {
-  throw new Error('not built', { cause: { casting, palette } })
+  const taken = casting ? partialLedgerOf(casting) : []
+  const rows: readonly LedgerRow[] = roundsToCome.map(
+    (toCome) =>
+      taken.find((row) => roundIndexOf(row) === roundIndexOf(toCome)) ?? toCome,
+  )
+  return ledgerSection('virtual', rows, palette)
 }
