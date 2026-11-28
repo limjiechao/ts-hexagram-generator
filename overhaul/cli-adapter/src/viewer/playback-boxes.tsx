@@ -1,7 +1,9 @@
-import { Text } from 'ink'
-import type { ReactElement } from 'react'
+import { Box, Text, useInput } from 'ink'
+import { useEffect, useRef, type ReactElement } from 'react'
 
 import type { RoundShown } from '#src/viewer/automatic-flow.js'
+import { rowsOf } from '#src/viewer/terminal-text.js'
+import { queryPlaceholder } from '#src/viewer/viewer-wording.js'
 
 /*
  * The boxes the Viewer draws for the Query and below the tabs while
@@ -32,7 +34,83 @@ export interface QueryBoxProps {
  * on one line; `q` and `Space` are typed like any other key.
  */
 export function QueryBox(props: QueryBoxProps): ReactElement {
-  return <Text>{`not built: ${props.draft}`}</Text>
+  const { draft, editing, innerColumns, colour, onReady } = props
+  useInput(
+    (input, key) => {
+      if (key.return) {
+        props.onEnter()
+        return
+      }
+      if (key.backspace || key.delete) {
+        if (draft !== '') props.onDraft([...draft].slice(0, -1).join(''))
+        return
+      }
+      if (key.escape || key.ctrl || key.meta) return
+      // Every other key that types nothing (Tab, the arrows, the page keys)
+      // comes as no input or a control character, and is the screen's.
+      if (input !== '' && !/\p{Cc}/u.test(input)) props.onDraft(draft + input)
+    },
+    { isActive: editing },
+  )
+  useReadyOnce(editing, onReady)
+
+  const empty = draft === ''
+  const cursor = editing ? <Text inverse> </Text> : null
+  const rows = queryRowsOf(draft, innerColumns)
+  return (
+    <Box flexDirection="column">
+      {rows.map((row, index) => (
+        <Text key={index} wrap="truncate-end">
+          <Text dimColor>{queryBar}</Text>
+          {empty && index === 0 ? cursor : null}
+          {empty ? (
+            <Text dimColor>{row}</Text>
+          ) : (
+            <Text bold color={colour ? 'whiteBright' : undefined}>
+              {row}
+            </Text>
+          )}
+          {!empty && index === rows.length - 1 ? cursor : null}
+        </Text>
+      ))}
+    </Box>
+  )
+}
+
+/** The bar before each of the Query box's rows. */
+const queryBar = '▌ '
+
+/**
+ * The Query box's rows at `innerColumns`: the draft, or the placeholder
+ * while it is empty, wrapped inside the bar with a column kept for the
+ * cursor.
+ */
+function queryRowsOf(draft: string, innerColumns: number): readonly string[] {
+  const width = Math.max(1, innerColumns - queryBar.length - 1)
+  return rowsOf(draft === '' ? queryPlaceholder : draft, width)
+}
+
+/**
+ * The rows the Query box takes at `innerColumns`, for the Query slot above
+ * the tabs, so the box is never cut.
+ */
+export function queryBoxRows(draft: string, innerColumns: number): number {
+  return queryRowsOf(draft, innerColumns).length
+}
+
+/**
+ * Calls `onReady` once, the first time `bound` is true. Called after the
+ * box's `useInput`, so its effect runs once Ink has bound the key handler
+ * (ADR-0012); the ref keeps it to one call however often `onReady`'s
+ * identity changes.
+ */
+function useReadyOnce(bound: boolean, onReady: (() => void) | undefined): void {
+  const ready = useRef(false)
+  useEffect(() => {
+    if (ready.current || !bound) return
+    ready.current = true
+    onReady?.()
+  })
 }
 
 export interface SettlingSliderProps {
