@@ -2,7 +2,6 @@ import type { Buffer } from 'node:buffer'
 import path from 'node:path'
 
 import { consultationReadoutFor } from '@hexagram/application/consultation-readout'
-import type { RandomSource } from '@hexagram/application/random-source'
 import type { CastConsultation } from '@hexagram/consultation-journal/cast-consultation'
 import type { DivisionMethod } from '@hexagram/consultation-journal/division-method'
 import { isQuery } from '@hexagram/consultation-journal/query'
@@ -41,6 +40,10 @@ import {
   welcomeText,
   type PlainCastingCommand,
 } from '#src/commands/plain-casting-wording.js'
+import {
+  namingRandomSourceFailure,
+  RandomSourceFailureError,
+} from '#src/commands/random-source-failure.js'
 import { composeCli } from '#src/composition-root.js'
 import { paletteFor, type Palette } from '#src/readout/palette.js'
 import { plainReadout } from '#src/readout/plain-readout.js'
@@ -196,7 +199,7 @@ async function plainCastingRun(
 
     const cli = composeCli({
       ...ports,
-      randomSource: namingItsFailure(ports.randomSource),
+      randomSource: namingRandomSourceFailure(ports.randomSource),
     })
     let cast: CompleteCasting | Unanswered
     try {
@@ -222,18 +225,7 @@ async function plainCastingRun(
         casting.divisionMethod,
       )
     } catch (error) {
-      // Besides the Random Source, building reads only the Clock, so any
-      // other failure is the Clock's, a Moment a Consultation Id cannot
-      // hold among them (ADR-0046).
-      return endWithLine(
-        io,
-        portFailureLine(
-          command,
-          error instanceof RandomSourceFailureError
-            ? 'the Random Source failed'
-            : 'the Clock cannot be read',
-        ),
-      )
+      return endWithLine(io, portFailureLine(command, buildingFailure(error)))
     }
     return await showThenKeep(io, ports, cli, {
       command,
@@ -321,7 +313,7 @@ type CastingSteps = Pick<
  * The eighteen Divisions of Automatic Division, from the Empty Casting
  * (ADR-0038), each Pick drawn by the Remainder-Group policy (ADR-0023).
  */
-function castAutomatically(cli: CastingSteps): CompleteCasting {
+export function castAutomatically(cli: CastingSteps): CompleteCasting {
   let casting = cli.beginCasting()
   for (;;) {
     const next = cli.nextRound(casting)
@@ -334,6 +326,20 @@ function castAutomatically(cli: CastingSteps): CompleteCasting {
     if (divided.casting.state === 'complete') return divided.casting
     casting = divided.casting
   }
+}
+
+/**
+ * The port whose failure an error in building the Cast Consultation is.
+ * Besides the Random Source, building reads only the Clock, so any other
+ * failure is the Clock's, a Moment a Consultation Id cannot hold among
+ * them (ADR-0046).
+ */
+export function buildingFailure(
+  error: unknown,
+): 'the Random Source failed' | 'the Clock cannot be read' {
+  return error instanceof RandomSourceFailureError
+    ? 'the Random Source failed'
+    : 'the Clock cannot be read'
 }
 
 const linePositions = [
@@ -386,28 +392,6 @@ function pickAmong(
   if (!isWholeNumber(digits)) return undefined
   const pick = Number(digits)
   return pick >= validPicks.min && pick <= validPicks.max ? pick : undefined
-}
-
-/** A failure of the Random Source, so its line can be told from the Clock's. */
-class RandomSourceFailureError extends Error {
-  override readonly name = 'RandomSourceFailureError'
-
-  constructor(cause: unknown) {
-    super('the Random Source failed', { cause })
-  }
-}
-
-/** The Random Source, its every failure thrown as a `RandomSourceFailureError`. */
-function namingItsFailure(randomSource: RandomSource): RandomSource {
-  return {
-    integerBelow: (bound) => {
-      try {
-        return randomSource.integerBelow(bound)
-      } catch (error) {
-        throw new RandomSourceFailureError(error)
-      }
-    },
-  }
 }
 
 /**
@@ -470,18 +454,26 @@ async function showThenKeep(
   } catch {
     exitCode = endWithLine(io, journalFailureLine(command, 'written'))
   }
-  if (kept) {
-    const file = path.resolve(
-      ports.journalFolder,
-      consultationFileName(consultation),
+  if (kept)
+    io.stderr.write(
+      `${consultationKeptLine(keptFile(ports, consultation), palette)}\n`,
     )
-    io.stderr.write(`${consultationKeptLine(file, palette)}\n`)
-  }
   await readoutWritten
   if (run.stdoutFailed())
     exitCode = endWithLine(io, stdoutUnwritableLine(command))
   if (held !== undefined) throw held.error
   return exitCode
+}
+
+/**
+ * The absolute path of the file the Markdown Store keeps a Consultation
+ * in, by its file name in the Journal's folder (ADR-0020).
+ */
+export function keptFile(
+  ports: Pick<CommandPorts, 'journalFolder'>,
+  consultation: CastConsultation,
+): string {
+  return path.resolve(ports.journalFolder, consultationFileName(consultation))
 }
 
 /** What a prompt gets: a line, the end of stdin, a stdin error, or `Ctrl+C`. */
