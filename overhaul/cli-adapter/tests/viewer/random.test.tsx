@@ -1535,4 +1535,45 @@ describe('a Viewer that fails after a stream ended the run', () => {
       }
     },
   )
+
+  it(
+    'with no stream ending, a step’s error and then the Viewer’s failure: kept, the kept line, then the step’s error, recorded first, thrown',
+    { timeout: 15_000 },
+    async () => {
+      const bug = new Error('an invented bug in building the Readout')
+      const crash = new Error('an invented failure drawing the Viewer')
+      const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+      try {
+        const journalFolder = await temporaryJournal()
+        const held = withKeepHeld(
+          portsOver(
+            {
+              journalFolder,
+              scriptureCatalogue: {
+                ...bundledScriptureCatalogue,
+                trigramNames: () => Promise.resolve(throwingList(bug)),
+              },
+            },
+            [],
+          ),
+        )
+        const run = await start({ ports: held.ports })
+        await castAndSkip(run.viewer)
+        // The step's error is met; the keep it owes begins, held.
+        await held.started
+        crashViewer(run.viewer, crash)
+        await yieldMacrotask()
+        expect(run.terminal.stderr()).toBe('')
+        held.release()
+
+        const outcome = await run.ended()
+        expect(outcome.status === 'rejected' && outcome.reason).toBe(bug)
+        expect(run.terminal.stderr()).toBe(keptLine(journalFolder))
+        expectWrittenBelowTheScreen(run.terminal)
+        await expectKept(journalFolder)
+      } finally {
+        quiet.mockRestore()
+      }
+    },
+  )
 })
