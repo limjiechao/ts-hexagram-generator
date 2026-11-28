@@ -114,9 +114,8 @@ export function ReadoutScreen(props: ReadoutScreenProps): ReactElement {
   const active: TabId = sections.locked ? 'casting' : state.active
   const wrapWidth = Math.max(1, Math.min(innerColumns, props.wrapWidth))
 
-  const castingView = useTabView(sections, 'casting', wrapWidth)
-  const activeView = useTabView(sections, active, wrapWidth)
-  const view = active === 'casting' ? castingView : activeView
+  const views = useTabViews(sections, wrapWidth)
+  const view = views[active]
   const boxOverflow =
     box === undefined ? 0 : Math.max(0, box.columns - innerColumns)
   const extentOf = (tab: TabView): TabExtent => ({
@@ -146,7 +145,7 @@ export function ReadoutScreen(props: ReadoutScreenProps): ReactElement {
     setFollowedKey(followKey)
     const { follow } = props
     if (follow !== undefined) {
-      const castingExtent = extentOf(castingView)
+      const castingExtent = extentOf(views.casting)
       // The screen's first row is a blank one above the text.
       setState((screen) => following(screen, follow + 1, castingExtent))
     }
@@ -162,7 +161,13 @@ export function ReadoutScreen(props: ReadoutScreenProps): ReactElement {
       if (move === undefined) return
       if (move.move === 'quit') props.onQuit()
       else if (move.move === 'interrupt') props.onInterrupt()
-      else setState((screen) => moved(screen, move, extent))
+      // A key read with another in one chunk meets the tab the first one
+      // chose, so the extent is that tab's, not this render's.
+      else
+        setState((screen) => {
+          const tab = sections.locked ? 'casting' : screen.active
+          return moved(screen, move, extentOf(views[tab]))
+        })
     },
     { isActive: !props.keysHeld },
   )
@@ -291,23 +296,32 @@ function textOf(sections: ScreenSections, tab: TabId): string {
   return tab === 'casting' ? sections.casting : ''
 }
 
-function useTabView(
+/** Every tab's view, built again only when its text or the width changes. */
+function useTabViews(
   sections: ScreenSections,
-  tab: TabId,
   wrapWidth: number,
-): TabView {
-  const text = textOf(sections, tab)
+): Readonly<Record<TabId, TabView>> {
+  const casting = textOf(sections, 'casting')
+  const transformation = textOf(sections, 'transformation')
+  const standing = textOf(sections, 'standing')
+  const emerging = textOf(sections, 'emerging')
+  return useMemo(
+    () => ({
+      casting: tabView(casting, 'casting', wrapWidth),
+      transformation: tabView(transformation, 'transformation', wrapWidth),
+      standing: tabView(standing, 'standing', wrapWidth),
+      emerging: tabView(emerging, 'emerging', wrapWidth),
+    }),
+    [casting, transformation, standing, emerging, wrapWidth],
+  )
+}
+
+function tabView(text: string, tab: TabId, wrapWidth: number): TabView {
   const wraps = wrapsText(tab)
-  return useMemo(() => {
-    const textColumns = Math.max(0, ...text.split('\n').map(columnsOf))
-    const wrappedAt = wraps && wrapWidth < textColumns ? wrapWidth : undefined
-    const rows = ['', ...rowsOf(text, wraps ? wrapWidth : undefined), '']
-    return {
-      rows,
-      columns: Math.max(...rows.map(columnsOf)),
-      wrappedAt,
-    }
-  }, [text, wraps, wrapWidth])
+  const textColumns = Math.max(0, ...text.split('\n').map(columnsOf))
+  const wrappedAt = wraps && wrapWidth < textColumns ? wrapWidth : undefined
+  const rows = ['', ...rowsOf(text, wraps ? wrapWidth : undefined), '']
+  return { rows, columns: Math.max(...rows.map(columnsOf)), wrappedAt }
 }
 
 /**
