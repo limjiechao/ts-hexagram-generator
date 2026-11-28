@@ -586,7 +586,7 @@ describe('the Casting played back in full, then kept', () => {
   })
 
   it.each([
-    { shown: '--numeric-input', env: {}, colour: true },
+    { shown: 'the typed-input mode, no NO_COLOR or CI', env: {}, colour: true },
     { shown: 'NO_COLOR', env: { NO_COLOR: '1' }, colour: false },
     { shown: 'CI', env: { CI: 'true' }, colour: true },
   ])(
