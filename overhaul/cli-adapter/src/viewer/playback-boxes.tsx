@@ -28,10 +28,12 @@ export interface QueryBoxProps {
   readonly innerColumns: number
   readonly colour: boolean
   /**
-   * Called with the draft after a printable key or `Backspace`; `Escape`
-   * and every `Ctrl` key are left to the screen.
+   * Called with an edit of the draft after a printable key or `Backspace`,
+   * for the caller to apply to its latest draft, so keys read together each
+   * meet the draft the one before left; `Escape` and every `Ctrl` key are
+   * left to the screen.
    */
-  readonly onDraft: (draft: string) => void
+  readonly onDraft: (edit: (draft: string) => string) => void
   /** `Enter`, blank Query or not; the flow refuses a blank one. */
   readonly onEnter: () => void
   readonly onReady?: () => void
@@ -51,13 +53,14 @@ export function QueryBox(props: QueryBoxProps): ReactElement {
         return
       }
       if (key.backspace || key.delete) {
-        if (draft !== '') props.onDraft([...draft].slice(0, -1).join(''))
+        props.onDraft(withoutLastCharacter)
         return
       }
       if (key.escape || key.ctrl || key.meta) return
       // Every other key that types nothing (Tab, the arrows, the page keys)
       // comes as no input or a control character, and is the screen's.
-      if (input !== '' && !/\p{Cc}/u.test(input)) props.onDraft(draft + input)
+      if (input !== '' && !/\p{Cc}/u.test(input))
+        props.onDraft((latest) => latest + input)
     },
     { isActive: editing },
   )
@@ -85,6 +88,10 @@ export function QueryBox(props: QueryBoxProps): ReactElement {
     </Box>
   )
 }
+
+/** A draft less its last character; an empty draft stays empty. */
+const withoutLastCharacter = (draft: string): string =>
+  [...draft].slice(0, -1).join('')
 
 /** The bar before each of the Query box's rows. */
 const queryBar = '▌ '

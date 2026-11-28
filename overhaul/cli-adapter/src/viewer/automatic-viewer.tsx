@@ -250,8 +250,11 @@ export function AutomaticViewer(props: AutomaticViewerProps): ReactElement {
       editing={stage.stage === 'query'}
       innerColumns={columnsInside}
       colour={colour}
-      onDraft={(next) => {
-        send({ event: 'query typed', draft: next })
+      onDraft={(edit) => {
+        // Applied to the draft the last event left, not this render's.
+        const latest = stateRef.current.stage
+        if (latest.stage === 'query')
+          send({ event: 'query typed', draft: edit(latest.draft) })
       }}
       onEnter={onEnter}
     />
