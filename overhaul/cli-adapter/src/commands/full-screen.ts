@@ -1,0 +1,48 @@
+import type { ReactElement } from 'react'
+
+import type { Mode } from '#src/commands/not-built.js'
+
+/*
+ * How a full-screen command draws its Viewer on the terminal. `CommandIo`'s
+ * streams hold only what a command uses, so the process's own and a test's
+ * fakes both fit them; Ink needs Node's streams, and no assertion may make
+ * a fake one (ADR-0042's ban on type assertions). So the terminal brings
+ * its own way to mount: the bin's draws with Ink on the process's streams,
+ * a test's with `ink-testing-library`. Once ratified, `CommandIo` gains
+ * `readonly mountFullScreen: MountFullScreen` and `processIo` passes
+ * `processMount(process)`.
+ */
+
+/** What a full-screen command asks the terminal to draw. */
+export interface FullScreen {
+  /** The terminal table's mode the command chose (CLI manual, section 2). */
+  readonly mode: Mode
+  readonly viewer: ReactElement
+}
+
+/** A Viewer drawn on the terminal. */
+export interface MountedFullScreen {
+  /**
+   * Takes the Viewer down and gives the terminal back: raw mode off, the
+   * screen as it was before the Viewer. It resolves once that is written,
+   * so a line on stderr after it is seen below the shell's history.
+   */
+  readonly unmount: () => Promise<void>
+}
+
+export type MountFullScreen = (screen: FullScreen) => MountedFullScreen
+
+/**
+ * The process's terminal: Ink's `render` on the process's stdin, stdout
+ * and stderr, in the alternate screen, so the terminal's history comes
+ * back when it ends. `Ctrl+C` reaches the Viewer as a key, since quitting
+ * may need a confirmation (CLI manual, section 6.1), and the console is
+ * left unpatched. It draws interactively even when `CI` is set, where Ink
+ * on its own would draw only the last frame, since `hexagram-random` and
+ * `hexagram-interactive` run full-screen with typed input under `CI`
+ * (ADR-0044). Ink sets raw mode while a key handler is bound and follows
+ * the terminal's resizes itself.
+ */
+export function processMount(process: NodeJS.Process): MountFullScreen {
+  throw new Error('not built', { cause: { process } })
+}
