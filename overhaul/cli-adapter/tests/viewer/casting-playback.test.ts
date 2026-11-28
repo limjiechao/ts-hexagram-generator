@@ -4,12 +4,14 @@ import { describe, expect, it } from 'vitest'
 import {
   castingPlaybackSection,
   playbackFollowRow,
+  virtualDividingSection,
 } from '#src/readout/casting-playback.js'
 import { paletteFor } from '#src/readout/palette.js'
 import { textWidth } from '#src/readout/text-width.js'
 
 import { plainFrame } from '../support/ink-terminal.js'
 import { inkSectionsFixture, readoutCases } from '../support/readout-cases.js'
+import { xZhiXAfter } from '../support/virtual-casting.js'
 
 // The Casting tab while Automatic Division plays back (CLI manual, section
 // 6.3): every ledger row from the start, a Round to come holding `·`,
@@ -268,6 +270,71 @@ describe('the row the Casting tab follows', () => {
     for (let roundsShown = 1; roundsShown <= 18; roundsShown += 1)
       expect(playbackFollowRow(roundsShown)).toBeLessThanOrEqual(
         playbackFollowRow(roundsShown - 1),
+      )
+  })
+})
+
+/*
+ * The Casting tab while the user makes Virtual Division's Divisions (CLI
+ * manual, section 6.4): the same ledger as Automatic Division's playback,
+ * Round by Round from Line 1's first, with its Division Method line
+ * reading Virtual. Automatic Division's tab after the same Rounds is the
+ * standard, since the two show the same knowledge.
+ */
+
+/** A Casting tab's text with its Division Method line reading Virtual. */
+const readingVirtual = (text: string): string => {
+  expect(text).toContain('Division Method: Automatic')
+  return text.replace('Division Method: Automatic', 'Division Method: Virtual')
+}
+
+describe('the Casting tab while the user divides', () => {
+  it('names the Division Method Virtual', () => {
+    expect(
+      lines(virtualDividingSection(xZhiXAfter(4).casting, noColour))[
+        divisionMethodRow
+      ],
+    ).toBe('Division Method: Virtual')
+  })
+
+  it('at the Query box, holds every Round to come and reads Virtual', () => {
+    expect(virtualDividingSection(undefined, colour)).toBe(
+      readingVirtual(castingPlaybackSection(undefined, 0, colour)),
+    )
+  })
+
+  it.each(Array.from({ length: 18 }, (_, taken) => taken))(
+    'with %i Rounds taken, is Automatic Division’s tab with as many shown, reading Virtual',
+    (taken) => {
+      expect(virtualDividingSection(xZhiXAfter(taken).casting, colour)).toBe(
+        readingVirtual(
+          castingPlaybackSection(automatic.casting, taken, colour),
+        ),
+      )
+    },
+  )
+
+  it('shows a Line’s Line Value once its third Round is taken, not before', () => {
+    const tallyOfLineOne = (taken: number): string | undefined =>
+      cellsOf(
+        lines(virtualDividingSection(xZhiXAfter(taken).casting, noColour))[
+          textRowOf(2)
+        ] ?? '',
+      )[11]
+    expect(tallyOfLineOne(2)).toBe('·')
+    expect(tallyOfLineOne(3)).toBe('⇒ 7')
+  })
+
+  it('once complete, is the finished tab reading Virtual, byte for byte', () => {
+    expect(virtualDividingSection(automatic.casting, colour)).toBe(
+      readingVirtual(automatic.finished),
+    )
+  })
+
+  it('without colour is the coloured tab with its escape codes removed', () => {
+    for (const taken of [0, 1, 9, 17])
+      expect(virtualDividingSection(xZhiXAfter(taken).casting, noColour)).toBe(
+        plainFrame(virtualDividingSection(xZhiXAfter(taken).casting, colour)),
       )
   })
 })
