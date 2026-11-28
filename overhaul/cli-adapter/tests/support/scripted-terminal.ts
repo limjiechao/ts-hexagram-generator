@@ -74,13 +74,13 @@ export interface ScriptedTerminal {
 }
 
 /** A listener of any event, called with its event's own arguments. */
-type Listener = (value: never) => void
+export type Listener = (value: never) => void
 
 /**
  * Calls each listener with `args`; false when none was listening, so the
  * event counts unheard.
  */
-function emit(
+export function emit(
   listeners: ReadonlySet<Listener>,
   args: readonly unknown[],
 ): boolean {

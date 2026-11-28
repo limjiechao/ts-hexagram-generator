@@ -72,6 +72,7 @@ import {
   type PortOptions,
 } from '../support/plain-casting-ports.js'
 import { inkSectionsFixture, readoutCases } from '../support/readout-cases.js'
+import { emit, type Listener } from '../support/scripted-terminal.js'
 
 // `hexagram-random` full-screen (CLI manual, sections 6.1 and 6.3):
 // `randomFullScreenRun` driven in process, its Viewer mounted on a
@@ -184,18 +185,6 @@ function withKeepHeld(ports: CommandPorts) {
     started: started.promise,
     release: released.settle,
   }
-}
-
-/** A listener of any event, called with its event's own arguments. */
-type Listener = (value: never) => void
-
-/** Calls each listener with `args`; false when none was listening. */
-function emit(listeners: ReadonlySet<Listener>, args: readonly unknown[]) {
-  // Counted before they are called, since a listener may remove itself.
-  const heard = listeners.size > 0
-  for (const listener of Array.from(listeners))
-    Reflect.apply(listener, undefined, args)
-  return heard
 }
 
 /**
