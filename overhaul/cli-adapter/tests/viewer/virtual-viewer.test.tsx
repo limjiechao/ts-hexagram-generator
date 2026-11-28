@@ -1,3 +1,4 @@
+import { isQuery, type Query } from '@hexagram/consultation-journal/query'
 import { emptyCasting } from '@hexagram/oracle/division'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -55,7 +56,12 @@ await vi.hoisted(async () => {
   env.FORCE_COLOR = '1'
 })
 
-const query = 'Will the ford hold?'
+const asQuery = (text: string): Query => {
+  if (!isQuery(text)) throw new Error('a blank Query')
+  return text
+}
+
+const query = asQuery('Will the ford hold?')
 
 afterEach(() => {
   vi.useRealTimers()
@@ -87,11 +93,10 @@ function lowestPick(plain: string, round = '1'): string | undefined {
 
 /** The topmost ledger row in view whose Round cell is 3: Line 6's at the end. */
 function topThirdRoundPick(plain: string): string | undefined {
-  const rows = plain
+  return plain
     .split('\n')
     .map(cellsOf)
-    .filter((cells) => cells.length >= 4 && cells[1] === '3')
-  return rows[0]?.[3]
+    .find((cells) => cells.length >= 4 && cells[1] === '3')?.[3]
 }
 
 const sweepingTitle = (line: number, round: number): string =>

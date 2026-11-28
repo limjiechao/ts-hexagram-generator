@@ -18,15 +18,15 @@ import {
   queryPlaceholder,
   sliderHeaps,
   sliderTitle,
+  sweepingSliderTitle,
   tabLabels,
+  typedPickHeading,
   typedRevealHeading,
   typedRevealRound,
-  typedPickHeading,
   typedRevealSkip,
   verticalStatus,
   virtualKeyHints,
   virtualViewerTitle,
-  sweepingSliderTitle,
   wrapChip,
 } from '#src/viewer/viewer-wording.js'
 

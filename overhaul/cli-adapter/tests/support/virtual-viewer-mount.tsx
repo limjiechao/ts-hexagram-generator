@@ -1,5 +1,5 @@
 import { divide, nextRound } from '@hexagram/oracle/division'
-import { expect, vi } from 'vitest'
+import { expect, vi, type Mock } from 'vitest'
 
 import type { CommandSignals } from '#src/commands/entry-point.js'
 import { defaultVirtualPace } from '#src/viewer/playback-pace.js'
@@ -31,19 +31,26 @@ import {
 
 const sections = inkSectionsFixture('ink-cast-x-zhi-x.json')
 
-/** A SIGINT the test sends, as from outside the terminal's keys. */
-export function fakeSignals() {
+/** The run's interrupt as a test drives it. */
+interface FakeSignals {
+  readonly signals: CommandSignals
+  /** The listeners the Viewer has added and not removed. */
+  readonly listeners: ReadonlySet<() => void>
+  /** A SIGINT the test sends, as from outside the terminal's keys. */
+  readonly interrupt: () => void
+}
+
+function fakeSignals(): FakeSignals {
   const listeners = new Set<() => void>()
-  const signals = {
-    on: vi.fn((_event: 'SIGINT', listener: () => void) => {
-      listeners.add(listener)
-    }),
-    off: vi.fn((_event: 'SIGINT', listener: () => void) => {
-      listeners.delete(listener)
-    }),
-  } satisfies CommandSignals
   return {
-    signals,
+    signals: {
+      on: (_event, listener) => {
+        listeners.add(listener)
+      },
+      off: (_event, listener) => {
+        listeners.delete(listener)
+      },
+    },
     listeners,
     interrupt: () => {
       for (const listener of listeners) listener()
@@ -51,12 +58,23 @@ export function fakeSignals() {
   }
 }
 
+/** Virtual Division's steps, each a spy a row can read or replace. */
+export interface FakeVirtualSteps extends VirtualDivisionSteps {
+  readonly begin: Mock<VirtualDivisionSteps['begin']>
+  readonly divide: Mock<VirtualDivisionSteps['divide']>
+  readonly build: Mock<VirtualDivisionSteps['build']>
+  readonly readout: Mock<VirtualDivisionSteps['readout']>
+  readonly keep: Mock<VirtualDivisionSteps['keep']>
+}
+
 /**
  * Steps that begin at `start`, the Empty Casting unless a row begins
  * nearer the end, divide through the Oracle, and build, read out and keep
  * without a port.
  */
-export function fakeVirtualSteps(start: Awaiting = opening()) {
+export function fakeVirtualSteps(
+  start: Awaiting = opening(),
+): FakeVirtualSteps {
   return {
     begin: vi.fn<VirtualDivisionSteps['begin']>(() => start),
     divide: vi.fn<VirtualDivisionSteps['divide']>((casting, pick) => {
@@ -79,7 +97,7 @@ export function fakeVirtualSteps(start: Awaiting = opening()) {
     keep: vi.fn<VirtualDivisionSteps['keep']>(() =>
       Promise.resolve({ outcome: 'kept', file: 'journal/a.md' }),
     ),
-  } satisfies VirtualDivisionSteps
+  }
 }
 
 const mounted: { unmount: () => void }[] = []
@@ -89,25 +107,42 @@ export function unmountAll(): void {
   for (const each of mounted.splice(0)) each.unmount()
 }
 
-export type FakeVirtualSteps = ReturnType<typeof fakeVirtualSteps>
-
 /** What a row may set; the witnesses, `onEnd` and the signals are the mount's. */
 export type VirtualViewerOptions = Partial<
   Pick<VirtualViewerProps, 'typedInput' | 'colour' | 'wrapWidth' | 'pace'>
 > & { readonly steps?: FakeVirtualSteps }
+
+/** The Viewer as mounted, with its steps, its witnesses and its frame. */
+export interface MountedVirtualViewer {
+  readonly stdin: { readonly write: (data: string) => void }
+  readonly unmount: () => void
+  readonly props: VirtualViewerProps
+  readonly steps: FakeVirtualSteps
+  readonly listeners: ReadonlySet<() => void>
+  readonly interrupt: () => void
+  readonly onEnd: Mock<(ending: VirtualEnding) => void>
+  readonly onRoundReady: Mock<() => void>
+  readonly onConfirmationReady: Mock<() => void>
+  /** The last frame, without its escape codes. */
+  readonly plain: () => string
+  /** The last frame as drawn, escape codes and all. */
+  readonly frame: () => string
+  /** Draws the Viewer again with these props over its own. */
+  readonly rerenderWith: (changes: Partial<VirtualViewerProps>) => void
+}
 
 /** Mounts the Viewer at `columns` by `rows` and waits for its `onReady`. */
 export async function mountVirtualViewer(
   options: VirtualViewerOptions = {},
   columns = 80,
   rows = 20,
-) {
+): Promise<MountedVirtualViewer> {
   const steps = options.steps ?? fakeVirtualSteps()
   const { signals, listeners, interrupt } = fakeSignals()
   const onEnd = vi.fn<(ending: VirtualEnding) => void>()
-  const onReady = vi.fn()
-  const onRoundReady = vi.fn()
-  const onConfirmationReady = vi.fn()
+  const onReady = vi.fn<() => void>()
+  const onRoundReady = vi.fn<() => void>()
+  const onConfirmationReady = vi.fn<() => void>()
   const props: VirtualViewerProps = {
     typedInput: true,
     colour: true,
@@ -125,7 +160,8 @@ export async function mountVirtualViewer(
   mounted.push(screen)
   await waitForReady(onReady)
   return {
-    ...screen,
+    stdin: screen.stdin,
+    unmount: screen.unmount,
     props,
     steps,
     listeners,
@@ -133,17 +169,13 @@ export async function mountVirtualViewer(
     onEnd,
     onRoundReady,
     onConfirmationReady,
-    plain: (): string => plainFrame(screen.lastFrame() ?? ''),
-    frame: (): string => screen.lastFrame() ?? '',
-    rerenderWith: (changes: Partial<VirtualViewerProps>): void => {
+    plain: () => plainFrame(screen.lastFrame() ?? ''),
+    frame: () => screen.lastFrame() ?? '',
+    rerenderWith: (changes) => {
       screen.rerender(<VirtualViewer {...props} {...changes} />)
     },
   }
 }
-
-export type MountedVirtualViewer = Awaited<
-  ReturnType<typeof mountVirtualViewer>
->
 
 /** Writes each key alone, as a person types. */
 export async function typeKeys(
@@ -187,7 +219,13 @@ export async function enterPick(
 }
 
 /** A step's outcome the test settles when it chooses. */
-export function deferred<T>() {
+export interface Deferred<T> {
+  readonly promise: Promise<T>
+  readonly settle: (value: T) => void
+  readonly fail: (error: Error) => void
+}
+
+export function deferred<T>(): Deferred<T> {
   let settle: (value: T) => void = () => {}
   let fail: (error: Error) => void = () => {}
   const promise = new Promise<T>((resolve, reject) => {

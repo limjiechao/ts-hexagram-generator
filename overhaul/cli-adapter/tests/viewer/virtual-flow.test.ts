@@ -79,6 +79,7 @@ const pickShown = (taken: number): VirtualState => {
       validPicks: round.validPicks,
       pick: xZhiXPicks[taken - 1] ?? 0,
     },
+    // oxlint-disable-next-line unicorn/no-thenable -- the drafted stage names its field `then`
     then: thenAfter(taken),
   })
 }
@@ -87,6 +88,7 @@ const pickShown = (taken: number): VirtualState => {
 const divided = (taken: number, showPick: boolean): VirtualEvent => ({
   event: 'divided',
   pick: xZhiXPicks[taken - 1] ?? 0,
+  // oxlint-disable-next-line unicorn/no-thenable -- the drafted event names its field `then`
   then: thenAfter(taken),
   showPick,
 })
