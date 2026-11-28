@@ -50,8 +50,8 @@ const dividing = (taken: number, typed = '', refused = false): VirtualState => {
   return at({ stage: 'dividing', query, casting, round, typed, refused })
 }
 
-/** The `then` of the Pick that makes `taken` Picks: a Round, or the Readout. */
-const thenAfter = (
+/** What comes after the Pick that makes `taken` Picks: a Round, or the Readout. */
+const afterPick = (
   taken: number,
 ):
   | ({ readonly next: 'round' } & Awaiting)
@@ -79,8 +79,7 @@ const pickShown = (taken: number): VirtualState => {
       validPicks: round.validPicks,
       pick: xZhiXPicks[taken - 1] ?? 0,
     },
-    // oxlint-disable-next-line unicorn/no-thenable -- the drafted stage names its field `then`
-    then: thenAfter(taken),
+    after: afterPick(taken),
   })
 }
 
@@ -88,8 +87,7 @@ const pickShown = (taken: number): VirtualState => {
 const divided = (taken: number, showPick: boolean): VirtualEvent => ({
   event: 'divided',
   pick: xZhiXPicks[taken - 1] ?? 0,
-  // oxlint-disable-next-line unicorn/no-thenable -- the drafted event names its field `then`
-  then: thenAfter(taken),
+  after: afterPick(taken),
   showPick,
 })
 
@@ -414,6 +412,10 @@ describe('castingShown', () => {
 
   it('shows the complete Casting while the eighteenth Pick is shown', () => {
     expect(castingShown(pickShown(18).stage)).toEqual(consultation.casting)
+  })
+
+  it('shows no Casting once kept, the tabs being unlocked on the Readout', () => {
+    expect(castingShown(kept.stage)).toBeUndefined()
   })
 
   it('shows the complete Casting while the Readout is built and kept', () => {

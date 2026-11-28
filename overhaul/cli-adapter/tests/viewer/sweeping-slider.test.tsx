@@ -17,7 +17,7 @@ import {
   waitForReady,
   yieldMacrotask,
 } from '../support/ink-waits.js'
-import { CTRL_C, ESCAPE, SPACE } from '../support/keystrokes.js'
+import { CTRL_C, ENTER, ESCAPE, SPACE } from '../support/keystrokes.js'
 
 // The sweeping slider (CLI manual, sections 6.4, 7 and 8): a bar of the
 // Round's valid Picks whose cursor sweeps end to end, from the lowest, one
@@ -253,6 +253,8 @@ describe('Space', () => {
     await yieldMacrotask()
     box.stdin.write('d')
     await yieldMacrotask()
+    box.stdin.write(ENTER)
+    await yieldMacrotask()
     expect(box.onPick).not.toHaveBeenCalled()
     box.unmount()
   })
@@ -320,6 +322,17 @@ describe('the Pick shown', () => {
     box.rerender({ pick: 1 })
     vi.advanceTimersByTime(0)
     await waitFor(() => expect(box.onShown).toHaveBeenCalledTimes(1))
+    box.unmount()
+  })
+
+  it('takes one Pick for two Spaces before the Pick comes back to it', async () => {
+    const box = await slider()
+    await box.stepTo(2)
+    box.stdin.write(SPACE)
+    await yieldMacrotask()
+    box.stdin.write(SPACE)
+    await yieldMacrotask()
+    expect(box.onPick).toHaveBeenCalledExactlyOnceWith(2)
     box.unmount()
   })
 

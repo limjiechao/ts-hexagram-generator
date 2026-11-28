@@ -442,6 +442,22 @@ describe('the refusal, in the Viewer', () => {
     )
   })
 
+  it.each([
+    ['a letter', 'x'],
+    ['Tab', TAB],
+    ['an arrow', ARROW_LEFT],
+  ])('stays shown after %s, which types nothing', async (_name, key) => {
+    const screen = await atFirstRound()
+    await enterPick(screen, '48')
+    await waitFor(() =>
+      expect(screen.plain()).toContain(invalidPickLine(firstPicks)),
+    )
+    screen.stdin.write(key)
+    await yieldMacrotask(200)
+    expect(screen.plain()).toContain(invalidPickLine(firstPicks))
+    expect(screen.plain()).toContain(`${pickPrompt(firstPicks)}48`)
+  })
+
   it('is cleared by Backspace', async () => {
     const screen = await atFirstRound()
     await enterPick(screen, '48')

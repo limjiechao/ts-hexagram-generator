@@ -472,6 +472,34 @@ describe('a build that fails', () => {
     },
   )
 
+  it('with the slider at its default while, ends at the eighteenth Space before any timer advances', async () => {
+    const steps = fakeVirtualSteps(xZhiXAfter(17))
+    steps.build.mockImplementation(() => ({
+      outcome: 'failed',
+      failure: 'the Clock cannot be read',
+    }))
+    const screen = await mountVirtualViewer({
+      typedInput: false,
+      pace: defaultVirtualPace,
+      steps,
+    })
+    screen.stdin.write(query)
+    await waitFor(() => expect(screen.plain()).toContain(query))
+    fakeTimers()
+    screen.stdin.write(ENTER)
+    await roundsReady(screen, 1)
+    // No timer is advanced: the Pick's whole while is still to come.
+    screen.stdin.write(SPACE)
+    await waitFor(() =>
+      expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({
+        ending: 'cast failed',
+        failure: 'the Clock cannot be read',
+      }),
+    )
+    expect(steps.readout).not.toHaveBeenCalled()
+    expect(steps.keep).not.toHaveBeenCalled()
+  })
+
   it('with the slider, ends with its failure too, keeping nothing', async () => {
     const steps = fakeVirtualSteps(xZhiXAfter(17))
     steps.build.mockImplementation(() => ({
