@@ -950,6 +950,35 @@ describe('a stream that ends or fails', () => {
     expect(await filesIn(journalFolder)).toEqual([])
   })
 
+  it.each([
+    {
+      shown: 'stdin ends',
+      act: (terminal: Terminal) => terminal.endStdin(),
+      expected: stdinLine,
+    },
+    {
+      shown: 'stdout cannot be written',
+      act: (terminal: Terminal) => terminal.failStdout(brokenPipe()),
+      expected: stdoutLine,
+    },
+  ])(
+    '$shown once kept and the tabs unlocked: the kept line, then its line, below the screen, exit 1',
+    async ({ act, expected }) => {
+      const journalFolder = await temporaryJournal()
+      const run = await start({ ports: portsOver({ journalFolder }, []) })
+      await castAndSkip(run.viewer)
+      await keptShown(run.viewer, journalFolder)
+      expect(run.viewer.plain()).toContain(keyHints.readout)
+      act(run.terminal)
+
+      expect(await run.exitCode()).toBe(1)
+      expect(run.terminal.stderr()).toBe(keptLine(journalFolder) + expected)
+      expect(run.terminal.stdout()).toBe('')
+      expectWrittenBelowTheScreen(run.terminal)
+      await expectKept(journalFolder)
+    },
+  )
+
   it('stderr cannot be written: heard and ignored; kept, and the kept line still written, exit 0', async () => {
     const journalFolder = await temporaryJournal()
     const run = await start({ ports: portsOver({ journalFolder }, []) })
