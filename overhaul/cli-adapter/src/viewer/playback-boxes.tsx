@@ -1,9 +1,14 @@
 import { Box, Text, useInput } from 'ink'
-import { useEffect, useRef, type ReactElement } from 'react'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
 
+import { centre, textWidth } from '#src/readout/text-width.js'
 import type { RoundShown } from '#src/viewer/automatic-flow.js'
-import { rowsOf } from '#src/viewer/terminal-text.js'
-import { queryPlaceholder } from '#src/viewer/viewer-wording.js'
+import { columnWindow, rowsOf } from '#src/viewer/terminal-text.js'
+import {
+  queryPlaceholder,
+  sliderHeaps,
+  sliderTitle,
+} from '#src/viewer/viewer-wording.js'
 
 /*
  * The boxes the Viewer draws for the Query and below the tabs while
@@ -142,7 +147,166 @@ export interface SettlingSliderProps {
  * under it. A box wider than the terminal pans.
  */
 export function SettlingSlider(props: SettlingSliderProps): ReactElement {
-  return <Text>{`not built: ${String(props.round.pick)}`}</Text>
+  const { round, stepMs, settledHoldMs, innerColumns, pan, colour, active } =
+    props
+  const { min, max } = round.validPicks
+  const settling = settlingStepOf(round, Math.ceil(props.bounceMs / stepMs))
+  // The step taken, kept in a ref too so the timers read and advance it
+  // without waiting for a render.
+  const [step, setStep] = useState(0)
+  const stepRef = useRef(0)
+  const shownRef = useRef(false)
+  const onShown = useLatest(props.onShown)
+
+  useEffect(() => {
+    if (!active) return
+    let hold: ReturnType<typeof setTimeout> | undefined
+    const holdThenShow = (): void => {
+      hold = setTimeout(() => {
+        if (shownRef.current) return
+        shownRef.current = true
+        onShown.current()
+      }, settledHoldMs)
+    }
+    // Stopped by a confirmation and started again, the wait cut short starts
+    // again in full: the next step, or the whole hold.
+    if (stepRef.current >= settling) {
+      holdThenShow()
+      return () => {
+        clearTimeout(hold)
+      }
+    }
+    const sweep = setInterval(() => {
+      stepRef.current += 1
+      setStep(stepRef.current)
+      if (stepRef.current < settling) return
+      clearInterval(sweep)
+      holdThenShow()
+    }, stepMs)
+    return () => {
+      clearInterval(sweep)
+      clearTimeout(hold)
+    }
+  }, [active, settling, stepMs, settledHoldMs, onShown])
+
+  useInput(
+    (input, key) => {
+      if (input === ' ' && !key.ctrl && !key.meta) props.onSkip()
+    },
+    { isActive: active },
+  )
+  useReadyOnce(active, props.onReady)
+
+  const settled = step >= settling
+  const heaps = sliderHeaps(
+    round.stalks,
+    settled
+      ? { settled, leftHeap: round.pick, rightHeap: round.stalks - round.pick }
+      : { settled, glyph: turningGlyphs[step % turningGlyphs.length] ?? '' },
+  )
+  const rows = [
+    sliderTitle(round.line, round.round),
+    '',
+    sliderBar(sweptTo(step, min, max), min, max),
+    '',
+    heaps,
+  ]
+  const contentColumns = Math.max(1, innerColumns - borderColumns)
+  const drawnColumns = Math.max(contentColumns, ...rows.map(textWidth))
+  return (
+    <Box
+      borderStyle="round"
+      borderColor={colour ? 'gray' : undefined}
+      width={innerColumns}
+      flexShrink={0}
+      flexDirection="column"
+    >
+      {rows.map((row, index) => (
+        <Text key={index} bold={index === 0} wrap="truncate-end">
+          {columnWindow(centre(row, drawnColumns), pan, contentColumns)}
+        </Text>
+      ))}
+    </Box>
+  )
+}
+
+/** The columns a box's border takes from its width, one each side. */
+const borderColumns = 2
+
+/**
+ * The rows and the whole width the settling slider takes for a Round, its
+ * border included: wider than the terminal, the box pans.
+ */
+export function settlingSliderSize(round: RoundShown): {
+  readonly rows: number
+  readonly columns: number
+} {
+  const { min, max } = round.validPicks
+  const widest = Math.max(
+    textWidth(sliderTitle(round.line, round.round)),
+    textWidth(sliderBar(min, min, max)),
+    textWidth(
+      sliderHeaps(round.stalks, { settled: false, glyph: turningGlyphs[0] }),
+    ),
+  )
+  return { rows: 5 + borderColumns, columns: widest + borderColumns }
+}
+
+/** The glyphs each heap turns through while the slider moves, as today. */
+const turningGlyphs = [
+  '⠋',
+  '⠙',
+  '⠹',
+  '⠸',
+  '⠼',
+  '⠴',
+  '⠦',
+  '⠧',
+  '⠇',
+  '⠏',
+] as const
+
+/** The bar of valid Picks, `█` on the cursor's, between `▕` and `▏`. */
+function sliderBar(cursor: number, min: number, max: number): string {
+  const before = cursor - min
+  return `▕${'░'.repeat(before)}█${'░'.repeat(max - cursor)}▏`
+}
+
+/**
+ * Where the cursor sits after `step` steps over `[min, max]`: at `min`
+ * first, one cell a step towards `max`, turning back at each end without
+ * passing it.
+ */
+function sweptTo(step: number, min: number, max: number): number {
+  const span = max - min
+  if (span <= 0) return min
+  const phase = step % (span * 2)
+  return min + (phase <= span ? phase : span * 2 - phase)
+}
+
+/**
+ * The step the slider settles at: the first, once `bounceSteps` have been
+ * taken, at which its sweep is on the Round's Pick, so it never jumps
+ * there. A sweep there and back passes every valid Pick.
+ */
+function settlingStepOf(round: RoundShown, bounceSteps: number): number {
+  const { min, max } = round.validPicks
+  const period = Math.max(1, (max - min) * 2)
+  for (let step = bounceSteps; step < bounceSteps + period; step += 1)
+    if (sweptTo(step, min, max) === round.pick) return step
+  return bounceSteps
+}
+
+/**
+ * A ref always holding the latest `value`, so a timer reads the caller's
+ * latest callback without starting again when its identity changes.
+ */
+function useLatest<Value>(value: Value): { readonly current: Value } {
+  const ref = useRef(value)
+  useEffect(() => {
+    ref.current = value
+  })
+  return ref
 }
 
 export interface TypedRevealProps {
