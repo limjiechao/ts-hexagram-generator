@@ -787,3 +787,14 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Owner touches: 0; delegate rulings: 2 (R-563, R-564)
 - Landed: 25 commits ending f0dffa9
 - Notes: the implementer amended one unpushed commit (a type error) with `--amend`. Pending with the owner: R-557's third confirmation wording; R-561 (5) on control characters in outside text.
+
+### Iteration 52 — M-017 — 2026-11-29
+
+- Attempt: 1/2 (slice 3 of 3; R-058) · Outcome: landed; M-017 complete
+- Tests: `random.test.tsx` (the full-screen run over a temporary Journal: every ending of R-556, R-557, R-558), 20 frame rows that mount the Viewer, a throwing `mountFullScreen` on every fake; approved R-565 with amendments; R-566, R-567, R-568 rows.
+- Build: `castAutomatically` and the Random Source tagging shared; `CommandIo.mountFullScreen` and `processMount` (Ink: interactive, alternate screen, `exitOnCtrlC: false`, `patchConsole: false`); `randomFullScreenRun` reading its mount from `io`; `hexagram-random` mounts the Viewer.
+- Review: four rounds. Fixed: a non-port error lost when a stream ended first; pace options that froze the process or overflowed Node's timers (clamped inside the Viewer, R-401 unbounded kept); the Viewer's own error boundary so a render error ends the run; no keep after a crash; a crash after a stream ending rethrown; the first error wins in every case. The one-`setImmediate` wait is documented as resting on Ink 7.0.3's LegacyRoot.
+- Verify: M-017's whole Acceptance · type:check · lint:check · format · drift:check · drift:prove · build and test forced 23/23 and 46/46 · `TURBO_FORCE=true pnpm test:stress:once` (no FULL TURBO), on matters; no `consultations/`
+- Owner touches: 0 this slice (2 in M-017: R-557, R-558); delegate rulings: 6 (R-565 to R-568, test approvals)
+- Landed: 28 commits ending fdeea41
+- Notes: the implementer ran a bare `git stash` once (an entry `stash@{0}: WIP on m/M-017: 92430fa` remains for the owner to drop); a tester redirected to `/tmp/null` once. Pending with the owner: R-557's third confirmation wording (shipped as drafted); R-561 (5) on control characters; R-566's two optional questions.
