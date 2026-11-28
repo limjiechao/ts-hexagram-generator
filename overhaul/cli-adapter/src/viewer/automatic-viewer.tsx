@@ -41,6 +41,7 @@ import { sliderStepMs, type PlaybackPace } from '#src/viewer/playback-pace.js'
 import type { ScreenSections } from '#src/viewer/readout-screen-model.js'
 import { ReadoutScreen, type BelowTabsBox } from '#src/viewer/readout-screen.js'
 import { rowsOf } from '#src/viewer/terminal-text.js'
+import { useLatest } from '#src/viewer/use-latest.js'
 import {
   abandonCasting,
   automaticViewerTitle,
@@ -111,13 +112,16 @@ export function AutomaticViewer(props: AutomaticViewerProps): ReactElement {
   // before left.
   const stateRef = useRef(openingState)
   const ended = useRef(false)
-  const { onEnd } = props
+  // Read through refs, so a new `onEnd` or `steps` from the run never
+  // starts a stage's steps again: a keep runs once.
+  const onEnd = useLatest(props.onEnd)
+  const latestSteps = useLatest(steps)
 
   const end = useCallback(
     (ending: AutomaticEnding): void => {
       if (ended.current) return
       ended.current = true
-      onEnd(ending)
+      onEnd.current(ending)
     },
     [onEnd],
   )
@@ -184,21 +188,21 @@ export function AutomaticViewer(props: AutomaticViewerProps): ReactElement {
     if (stage.stage === 'building') {
       const { consultation } = stage
       const buildThenKeep = async (): Promise<void> => {
-        const readout = await steps.readout(consultation)
+        const readout = await latestSteps.current.readout(consultation)
         if (readout.outcome === 'built') {
           send({ event: 'readout built', sections: readout.sections })
           return
         }
         // Without the Catalogue there is no Readout to show, but the
         // Consultation is kept all the same, as plain casting keeps it.
-        const keep = await steps.keep(consultation)
+        const keep = await latestSteps.current.keep(consultation)
         end({ ending: 'catalogue failed', keep })
       }
       buildThenKeep().catch((error: unknown) => {
         end({ ending: 'threw', error })
       })
     } else if (stage.stage === 'keeping') {
-      steps
+      latestSteps.current
         .keep(stage.consultation)
         .then((keep) => {
           send(
@@ -211,7 +215,7 @@ export function AutomaticViewer(props: AutomaticViewerProps): ReactElement {
           end({ ending: 'threw', error })
         })
     }
-  }, [stage, steps, send, end])
+  }, [stage, latestSteps, send, end])
 
   const queryKeys = stage.stage === 'query' && confirming === 'none'
   const retryKey = stage.stage === 'keep failed' && confirming === 'none'
