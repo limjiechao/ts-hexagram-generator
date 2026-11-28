@@ -7351,3 +7351,21 @@ test:stress:once`; whether the script itself changes is referred to the
   R-566 (4). For the owner's digest.
 - Reason: R-536 (1), R-565 Q-56, R-566 (1), (4); AGENTS.md §6, §7.
 - Folded into: not yet
+
+### R-568: The first error wins in every case
+
+- Date: 2026-11-29
+- Raised in: M-017 slice 3, review of 5f95c43 and 1cb4002
+- Ruled by: delegate (R-423)
+- Ruling: A — extending R-567 to a run with no stream ending: the first
+  error recorded (a step error or a Viewer crash) is the one rethrown;
+  `endingWith`'s `threw` case throws `record.threw?.error ?? viewer.error`.
+  A tester pins: an untagged Catalogue error, the owed keep held, the Viewer
+  crashes, the keep released → the kept line, then the first error
+  rethrown. The comment on the one-`setImmediate` wait states its invariant
+  (under Ink 7.0.3's LegacyRoot the boundary reports synchronously in the
+  commit, so a microtask chain lands before one macrotask; concurrent
+  rendering would break it). A test-only lint warning is accepted. For the
+  owner's digest.
+- Reason: R-536 (1), R-566 (1), R-567; AGENTS.md §3, §6.
+- Folded into: not yet
