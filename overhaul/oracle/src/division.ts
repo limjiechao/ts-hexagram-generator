@@ -1,6 +1,7 @@
 import type { Casting, CompleteCasting, PartialCasting } from '#src/casting.js'
 import { isCompleteCasting } from '#src/complete-casting.js'
 import type { LinePosition } from '#src/line-position.js'
+import { lineValueOf } from '#src/line-value.js'
 import type { Pick } from '#src/pick.js'
 import type { Remainder } from '#src/remainder.js'
 import type { Round } from '#src/round.js'
@@ -378,19 +379,16 @@ function roundAwaited(stalks: number): NextRound {
 }
 
 /**
- * The complete Casting of six finished Lines, each Line Value being 49 less
- * its three Set-asides, over 4 (ADR-0023). It is made only through
- * `isCompleteCasting`, and Rounds that replay always pass it, so a failure is
- * a defect in the Oracle, thrown rather than refused.
+ * The complete Casting of six finished Lines, each Line Value from
+ * `lineValueOf` (ADR-0023). It is made only through `isCompleteCasting`,
+ * and Rounds that replay always pass it, so a failure is a defect in the
+ * Oracle, thrown rather than refused.
  */
 function completed(lines: readonly LineRounds[]): CompleteCasting {
   const casting = {
     state: 'complete',
     rounds: lines,
-    transformation: lines.map(
-      (line) =>
-        (49 - line.reduce((sum, { setAside }) => sum + setAside, 0)) / 4,
-    ),
+    transformation: lines.map((line) => lineValueOf(line)),
   }
   if (!isCompleteCasting(casting)) {
     throw new Error('Defect: the Oracle made a Casting that is not complete', {
