@@ -22,6 +22,8 @@ import type { LineValue } from '@hexagram/oracle/line-value'
 import type { Pick } from '@hexagram/oracle/pick'
 import type { Transformation } from '@hexagram/oracle/transformation'
 
+import type { InkSections } from '#src/readout/ink-sections.js'
+
 // The five Consultations of the Readout's byte fixtures: X之X, all
 // six Lines of 乾 moving, several Moving Lines, a Recorded Consultation with
 // a Moment, and one with a date-only Divined At. Every Query, Id and date is
@@ -175,4 +177,35 @@ const fixtureFolder = path.join(
 /** A Readout fixture's bytes, as UTF-8 text. */
 export function readoutFixture(fileName: string): string {
   return readFileSync(path.join(fixtureFolder, fileName), 'utf8')
+}
+
+/** An `ink-*.json` fixture: the Query and the four tabs' strings. */
+export function inkSectionsFixture(fileName: string): InkSections {
+  const parsed: unknown = JSON.parse(readoutFixture(fileName))
+  if (
+    typeof parsed !== 'object' ||
+    parsed === null ||
+    !('query' in parsed) ||
+    !('casting' in parsed) ||
+    !('transformation' in parsed) ||
+    !('standing' in parsed) ||
+    !('emerging' in parsed)
+  )
+    throw new Error(`${fileName} is not five sections`)
+  const {
+    query: queryText,
+    casting,
+    transformation,
+    standing,
+    emerging,
+  } = parsed
+  if (
+    typeof queryText !== 'string' ||
+    typeof casting !== 'string' ||
+    typeof transformation !== 'string' ||
+    typeof standing !== 'string' ||
+    typeof emerging !== 'string'
+  )
+    throw new Error(`${fileName} holds a section that is not a string`)
+  return { query: queryText, casting, transformation, standing, emerging }
 }
