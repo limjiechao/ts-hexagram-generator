@@ -1,6 +1,9 @@
 import process from 'node:process'
 
 import type { CommandIo } from '#src/commands/entry-point.js'
+import { processMount } from '#src/commands/full-screen.js'
+
+import { noFullScreen } from './support/no-full-screen.js'
 
 // The process's streams and plain fakes fit CommandIo with no assertion.
 
@@ -13,6 +16,7 @@ export const processIo: CommandIo = {
   rows: process.stdout.rows,
   columns: process.stdout.columns,
   env: process.env,
+  mountFullScreen: processMount(process),
 }
 
 const fakeOutput = {
@@ -30,4 +34,5 @@ export const fakeIo: CommandIo = {
   rows: 32,
   columns: 80,
   env: {},
+  mountFullScreen: noFullScreen,
 }

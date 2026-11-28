@@ -4,6 +4,8 @@ import { setImmediate } from 'node:timers'
 
 import type { CommandIo, CommandOutput } from '#src/commands/entry-point.js'
 
+import { noFullScreen } from './no-full-screen.js'
+
 // A terminal for driving a command in process: stdout and stderr recorded,
 // and a stdin and an interrupt that follow a script, as a person or a pipe
 // would. Like a child's piped stdin, each step arrives on a later turn of
@@ -292,6 +294,7 @@ export function scriptedTerminal(options: {
     rows: options.isTTY ? 40 : undefined,
     columns,
     env: options.env ?? {},
+    mountFullScreen: noFullScreen,
   }
 
   return {

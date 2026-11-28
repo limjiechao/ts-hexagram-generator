@@ -40,6 +40,7 @@ import {
   unreadableFonts,
   type MadeFontFolder,
 } from '../support/export-fonts.js'
+import { noFullScreen } from '../support/no-full-screen.js'
 import {
   browseOrder,
   typstConsultations,
@@ -281,6 +282,7 @@ async function history(
     rows: undefined,
     columns: undefined,
     env: {},
+    mountFullScreen: noFullScreen,
   }
   const exitCode = await (options.run ?? run)(argv, io, ports)
   return {

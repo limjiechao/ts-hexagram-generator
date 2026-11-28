@@ -17,6 +17,8 @@ import type {
 } from '#src/commands/entry-point.js'
 import { run } from '#src/commands/hexagram-history.js'
 
+import { noFullScreen } from '../support/no-full-screen.js'
+
 // `--export-journal` when the bundle's temporary file cannot be removed after
 // it is linked into place. That cannot be arranged on a real file system, so
 // while `cleanup.failing` is set, removing any `.tmp` file is made to fail;
@@ -133,6 +135,7 @@ describe('hexagram-history --export-journal when its temporary file cannot be re
       rows: undefined,
       columns: undefined,
       env: {},
+      mountFullScreen: noFullScreen,
     }
     cleanup.failing = true
 

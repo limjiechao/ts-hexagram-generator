@@ -40,6 +40,8 @@ import type {
 } from '#src/commands/entry-point.js'
 import { run } from '#src/commands/hexagram-history.js'
 
+import { noFullScreen } from '../support/no-full-screen.js'
+
 // `hexagram-history --import-legacy`, driven in process over real Journal
 // folders in a temporary folder, never the repository's own Journal. The
 // legacy `.txt` files are the legacy importer's fixtures, from the fictional
@@ -290,6 +292,7 @@ async function history(argv: readonly string[], ports: CommandPorts) {
     rows: undefined,
     columns: undefined,
     env: {},
+    mountFullScreen: noFullScreen,
   }
   const exitCode = await run(argv, io, ports)
   return { exitCode, stdout: stdout.join(''), stderr: stderr.join('') }

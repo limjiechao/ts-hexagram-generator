@@ -30,6 +30,7 @@ import {
 } from '#src/commands/plain-casting-wording.js'
 import { paletteFor } from '#src/readout/palette.js'
 
+import { noFullScreen } from '../support/no-full-screen.js'
 import { scriptedTerminal, stdinEnds } from '../support/scripted-terminal.js'
 
 // The command frame, driven in process: each command parses its options,
@@ -96,6 +97,7 @@ function fakeIo(recorded: Recorded, terminal: Terminal): CommandIo {
     rows: terminal.rows,
     columns: terminal.columns,
     env: terminal.env,
+    mountFullScreen: noFullScreen,
   }
 }
 

@@ -30,6 +30,7 @@ import {
 } from '#src/commands/maintenance-reports.js'
 import { markdownBodyRenderer } from '#src/readout/markdown-body.js'
 
+import { noFullScreen } from '../support/no-full-screen.js'
 import { readoutCases } from '../support/readout-cases.js'
 
 // `hexagram-history --rerender-bodies`, driven in process over a Journal in
@@ -175,6 +176,7 @@ async function rerender(ports: CommandPorts, isTTY = false) {
     rows: isTTY ? 40 : undefined,
     columns: isTTY ? 120 : undefined,
     env: {},
+    mountFullScreen: noFullScreen,
   }
   const exitCode = await run(['--rerender-bodies'], io, ports)
   return { exitCode, stdout: stdout.join(''), stderr: stderr.join('') }

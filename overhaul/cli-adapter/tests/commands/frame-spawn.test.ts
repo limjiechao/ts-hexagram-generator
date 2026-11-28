@@ -34,6 +34,7 @@ import {
 } from '#src/commands/plain-casting-wording.js'
 import { paletteFor } from '#src/readout/palette.js'
 
+import { noFullScreen } from '../support/no-full-screen.js'
 import {
   scriptedTerminal,
   stdinEnds,
@@ -300,6 +301,8 @@ describe('no spawned row reaches a keep or a maintenance run', () => {
       rows: undefined,
       columns: undefined,
       env: { NO_COLOR: env.NO_COLOR, CI: env.CI },
+      // No spawned row reaches a full-screen run either.
+      mountFullScreen: noFullScreen,
     }
     const exitCode = await run(argv, io, recordingPorts(touched))
     expect(touched).toEqual([])

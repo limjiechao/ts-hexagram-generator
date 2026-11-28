@@ -33,6 +33,8 @@ import type {
 } from '#src/commands/entry-point.js'
 import { run } from '#src/commands/hexagram-history.js'
 
+import { noFullScreen } from '../support/no-full-screen.js'
+
 // `hexagram-history --export-journal` and `--merge-journal`, driven in
 // process over real Journal folders in a temporary folder, never the
 // repository's own Journal. Bodies come from a stub renderer and no
@@ -250,6 +252,7 @@ async function history(argv: readonly string[], journalFolder: string) {
     rows: undefined,
     columns: undefined,
     env: {},
+    mountFullScreen: noFullScreen,
   }
   const exitCode = await run(argv, io, portsOver(journalFolder))
   return { exitCode, stdout: stdout.join(''), stderr: stderr.join('') }
