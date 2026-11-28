@@ -1,5 +1,5 @@
 import { render } from 'ink-testing-library'
-import { useState, type ReactElement } from 'react'
+import { useRef, useState, type ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { QueryBox } from '#src/viewer/playback-boxes.js'
@@ -50,9 +50,19 @@ interface HarnessProps {
   readonly onReady: () => void
 }
 
-/** Holds the draft the box reports, as the Viewer does. */
+/** Whether the box reported an edit of the draft rather than a draft. */
+function isEdit(change: unknown): change is (draft: string) => string {
+  return typeof change === 'function'
+}
+
+/**
+ * Holds the draft as the Viewer does, applying each edit the box reports to
+ * the latest draft, so two keys in one read each meet the draft the one
+ * before left; `onDraft` hears each resulting draft.
+ */
 function Harness(props: HarnessProps): ReactElement {
   const [draft, setDraft] = useState(props.initial ?? '')
+  const latest = useRef(draft)
   return (
     <QueryBox
       draft={draft}
@@ -60,8 +70,13 @@ function Harness(props: HarnessProps): ReactElement {
       innerColumns={props.innerColumns ?? 60}
       colour={props.colour ?? true}
       onDraft={(next) => {
-        props.onDraft(next)
-        setDraft(next)
+        // The box reports an edit of the draft; read as unknown, so the
+        // harness holds whether it is given the edit or a draft.
+        const change: unknown = next
+        const after = isEdit(change) ? change(latest.current) : String(change)
+        latest.current = after
+        props.onDraft(after)
+        setDraft(after)
       }}
       onEnter={props.onEnter}
       onReady={props.onReady}
@@ -175,6 +190,54 @@ describe('typing the Query', () => {
     await yieldMacrotask()
     for (const [draft] of box.onDraft.mock.calls) expect(draft).toBe('')
     expect(box.plain()).toContain(queryPlaceholder)
+    box.unmount()
+  })
+})
+
+describe('keys that arrive together', () => {
+  it('takes Backspace in the same chunk as the text it follows', async () => {
+    const box = await queryBox()
+    box.stdin.write('abc\u007F')
+    await waitFor(() => expect(box.onDraft).toHaveBeenLastCalledWith('ab'))
+    await waitFor(() => expect(box.plain()).toContain('▌'))
+    expect(box.plain()).not.toContain('abc')
+    box.unmount()
+  })
+
+  it('takes two Backspaces in one chunk as two', async () => {
+    const box = await queryBox()
+    box.stdin.write('xyz\u007F\u007F')
+    await waitFor(() => expect(box.onDraft).toHaveBeenLastCalledWith('x'))
+    box.unmount()
+  })
+
+  it('keeps every key written back to back', async () => {
+    const box = await queryBox()
+    box.stdin.write('a')
+    box.stdin.write('b')
+    box.stdin.write('c')
+    await waitFor(() => expect(box.onDraft).toHaveBeenLastCalledWith('abc'))
+    await waitFor(() => expect(box.plain()).toContain('abc'))
+    box.unmount()
+  })
+})
+
+describe('a pasted chunk', () => {
+  it('types each run of line breaks and each tab as one space, dropping other control characters', async () => {
+    const box = await queryBox()
+    box.stdin.write('one\r\ntwo\tthree\u0007')
+    await waitFor(() =>
+      expect(box.onDraft).toHaveBeenLastCalledWith('one two three'),
+    )
+    expect(box.onEnter).not.toHaveBeenCalled()
+    box.unmount()
+  })
+
+  it('is Enter when it is exactly Enter', async () => {
+    const box = await queryBox({ initial: 'Will' })
+    box.stdin.write(ENTER)
+    await waitFor(() => expect(box.onEnter).toHaveBeenCalledTimes(1))
+    expect(box.onDraft).not.toHaveBeenCalled()
     box.unmount()
   })
 })

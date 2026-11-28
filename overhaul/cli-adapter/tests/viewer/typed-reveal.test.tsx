@@ -8,7 +8,6 @@ import {
 } from '#src/viewer/playback-boxes.js'
 import {
   typedRevealHeading,
-  typedRevealPick,
   typedRevealRound,
   typedRevealSkip,
 } from '#src/viewer/viewer-wording.js'
@@ -18,8 +17,9 @@ import { waitFor, waitForReady, yieldMacrotask } from '../support/ink-waits.js'
 import { CTRL_C, ESCAPE, SPACE } from '../support/keystrokes.js'
 
 // The typed reveal, with typed input in place of the slider (CLI manual,
-// sections 2 and 6.3): three rows, the heading, the Round and, after
-// `--cast-reveal-ms`, its Pick, and how to skip. Nothing moves.
+// sections 2 and 6.3): three rows, the heading, the Round and how to skip.
+// The Round is shown after `--cast-reveal-ms`, its Pick then appearing in
+// the Casting tab's ledger, never in the box. Nothing moves.
 // Ported from today's `CastingStatus` rows; the pause is driven by fake
 // timers, each key waits for `onReady` (ADR-0012).
 
@@ -106,30 +106,25 @@ describe('the typed reveal as it opens', () => {
   })
 })
 
-describe('the Pick', () => {
-  it('appears after the pause, not before', async () => {
+describe('the pause', () => {
+  it('shows the Round once it is over, not before', async () => {
     const box = await typedReveal()
     vi.advanceTimersByTime(revealMs - 1)
     await yieldMacrotask()
     expect(box.plain()).toContain(typedRevealRound(2, 3))
     expect(box.onShown).not.toHaveBeenCalled()
     vi.advanceTimersByTime(1)
-    await waitFor(() =>
-      expect(box.plain()).toContain('Line 2/6 · Round 3/3 — Pick 24'),
-    )
+    await waitFor(() => expect(box.onShown).toHaveBeenCalledTimes(1))
     box.unmount()
   })
 
-  it('takes the Round’s row: the three rows stay three', async () => {
+  it('never puts the Pick in the box: the ledger shows it', async () => {
     const box = await typedReveal()
     vi.advanceTimersByTime(revealMs)
-    await waitFor(() =>
-      expect(textRows(box.plain())).toEqual([
-        typedRevealHeading,
-        typedRevealPick(2, 3, 24),
-        typedRevealSkip,
-      ]),
-    )
+    await waitFor(() => expect(box.onShown).toHaveBeenCalled())
+    await yieldMacrotask()
+    expect(box.plain()).not.toContain('Pick')
+    expect(box.plain()).not.toContain('24')
     box.unmount()
   })
 
@@ -201,12 +196,8 @@ describe('while a confirmation is open', () => {
     vi.advanceTimersByTime(revealMs - 1)
     await yieldMacrotask()
     expect(box.onShown).not.toHaveBeenCalled()
-    expect(box.plain()).not.toContain('Pick')
     vi.advanceTimersByTime(1)
-    await waitFor(() => {
-      expect(box.onShown).toHaveBeenCalledTimes(1)
-      expect(box.plain()).toContain(typedRevealPick(2, 3, 24))
-    })
+    await waitFor(() => expect(box.onShown).toHaveBeenCalledTimes(1))
     box.unmount()
   })
 })

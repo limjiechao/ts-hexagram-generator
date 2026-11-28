@@ -20,7 +20,6 @@ import {
   sliderTitle,
   tabLabels,
   typedRevealHeading,
-  typedRevealPick,
   typedRevealRound,
   typedRevealSkip,
   verticalStatus,
@@ -220,11 +219,6 @@ describe('the typed reveal', () => {
     expect(typedRevealRound(2, 3)).toBe(
       'Line 2/6 · Round 3/3 — the machine divides the stalks',
     )
-  })
-
-  it('names the Pick once it appears', () => {
-    expect(typedRevealPick(2, 3, 24)).toBe('Line 2/6 · Round 3/3 — Pick 24')
-    expect(typedRevealPick(6, 1, 7)).toBe('Line 6/6 · Round 1/3 — Pick 7')
   })
 
   it('says how to skip', () => {

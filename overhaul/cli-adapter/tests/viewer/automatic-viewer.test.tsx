@@ -13,6 +13,7 @@ import { defaultPace } from '#src/viewer/playback-pace.js'
 import {
   automaticViewerTitle,
   blankQueryLine,
+  keepingLine,
   keyHints,
   leaveQuery,
   queryHint,
@@ -28,6 +29,7 @@ import {
   CTRL_C,
   ENTER,
   ESCAPE,
+  SPACE,
   TAB,
 } from '../support/keystrokes.js'
 import { inkSectionsFixture, readoutCases } from '../support/readout-cases.js'
@@ -127,6 +129,7 @@ async function viewer(
   const plain = (): string => plainFrame(screen.lastFrame() ?? '')
   return {
     ...screen,
+    props,
     steps,
     signals,
     listeners,
@@ -382,5 +385,163 @@ describe('quitting at the Query box (CLI manual, section 6.1)', () => {
     await waitFor(() => expect(screen.onEnd).toHaveBeenCalled())
     screen.unmount()
     await waitFor(() => expect(screen.listeners.size).toBe(0))
+  })
+})
+
+/** A step's outcome the test settles when it chooses. */
+function deferred<T>() {
+  let settle: (value: T) => void = () => {}
+  const promise = new Promise<T>((resolve) => {
+    settle = resolve
+  })
+  return { promise, settle }
+}
+
+/** A row's cells, without their padding. */
+const cellsOf = (row: string): readonly string[] =>
+  row.split('│').map((cell) => cell.trim())
+
+/**
+ * The 左 Heap cell, the Pick, of Line 1's first Round: the lowest ledger
+ * row in view whose Round cell is 1, while the tab follows Line 1. A
+ * narrow terminal shows only the ledger's first columns.
+ */
+function lineOneFirstPick(plain: string): string | undefined {
+  const rows = plain
+    .split('\n')
+    .map(cellsOf)
+    .filter((cells) => cells.length >= 4 && cells[1] === '1')
+  return rows.at(-1)?.[3]
+}
+
+describe('keys that arrive together at the Query box', () => {
+  it('takes Backspace in the same chunk as the text it follows', async () => {
+    const screen = await viewer()
+    screen.stdin.write('abc\u007F')
+    await waitFor(() => {
+      expect(screen.plain()).toMatch(/▌.*ab/u)
+      expect(screen.plain()).not.toContain('abc')
+    })
+  })
+
+  it('takes two Backspaces in one chunk as two', async () => {
+    const screen = await viewer()
+    screen.stdin.write('xyz\u007F\u007F')
+    await waitFor(() => {
+      expect(screen.plain()).toMatch(/▌.*x/u)
+      expect(screen.plain()).not.toMatch(/xy/u)
+    })
+  })
+
+  it('keeps every key written back to back', async () => {
+    const screen = await viewer()
+    screen.stdin.write('a')
+    screen.stdin.write('b')
+    screen.stdin.write('c')
+    await waitFor(() => expect(screen.plain()).toContain('abc'))
+  })
+
+  it('types a pasted chunk’s line breaks and tab as spaces, never as Enter', async () => {
+    const screen = await viewer()
+    screen.stdin.write('one\r\ntwo\tthree\u0007')
+    await waitFor(() => expect(screen.plain()).toContain('one two three'))
+    expect(screen.steps.cast).not.toHaveBeenCalled()
+  })
+
+  it('still casts on a chunk that is exactly Enter', async () => {
+    const screen = await viewer()
+    screen.stdin.write('Will the ford hold?')
+    await waitFor(() => expect(screen.plain()).toContain('Will the ford hold?'))
+    screen.stdin.write(ENTER)
+    await waitFor(() =>
+      expect(screen.steps.cast).toHaveBeenCalledExactlyOnceWith(
+        'Will the ford hold?',
+      ),
+    )
+  })
+})
+
+describe('the typed reveal’s Pick, on the ledger', () => {
+  it('fills the Round’s Pick cell only once the pause is over', async () => {
+    const onRoundReady = vi.fn()
+    const screen = await viewer({ onRoundReady })
+    screen.stdin.write('Will the ford hold?')
+    await waitFor(() => expect(screen.plain()).toContain('Will the ford hold?'))
+    // Only the timers: `waitFor` reads the real clock for its deadline.
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
+    })
+    try {
+      screen.stdin.write(ENTER)
+      await waitForReady(onRoundReady)
+      await waitFor(() => expect(lineOneFirstPick(screen.plain())).toBe('·'))
+      vi.advanceTimersByTime(defaultPace.castRevealMs - 1)
+      await yieldMacrotask()
+      expect(lineOneFirstPick(screen.plain())).toBe('·')
+      vi.advanceTimersByTime(1)
+      // X之X's first Round: Pick 1.
+      await waitFor(() => expect(lineOneFirstPick(screen.plain())).toBe('1'))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+/** Casts, then skips the playback, so the Readout is built and kept. */
+async function castAndSkip(
+  screen: Awaited<ReturnType<typeof viewer>>,
+  onRoundReady: { readonly mock: { readonly calls: readonly unknown[] } },
+): Promise<void> {
+  screen.stdin.write('Will the ford hold?')
+  await waitFor(() => expect(screen.plain()).toContain('Will the ford hold?'))
+  screen.stdin.write(ENTER)
+  await waitForReady(onRoundReady)
+  screen.stdin.write(SPACE)
+}
+
+describe('while the Readout is built and the Consultation kept', () => {
+  it('keeps once, though the Viewer is given a new onEnd meanwhile', async () => {
+    const onRoundReady = vi.fn()
+    const keep = deferred<{ readonly outcome: 'kept'; readonly file: string }>()
+    const steps = fakeSteps()
+    steps.keep.mockImplementation(() => keep.promise)
+    const screen = await viewer({ steps, onRoundReady })
+    await castAndSkip(screen, onRoundReady)
+    await waitFor(() => expect(steps.keep).toHaveBeenCalledTimes(1))
+    screen.rerender(<AutomaticViewer {...screen.props} onEnd={vi.fn()} />)
+    await yieldMacrotask()
+    screen.rerender(<AutomaticViewer {...screen.props} onEnd={vi.fn()} />)
+    await yieldMacrotask()
+    expect(steps.keep).toHaveBeenCalledTimes(1)
+    keep.settle({ outcome: 'kept', file: 'journal/a.md' })
+  })
+
+  it('shows no key hints while the Readout is built, only the keeping line', async () => {
+    const onRoundReady = vi.fn()
+    const readout =
+      deferred<Awaited<ReturnType<AutomaticDivisionSteps['readout']>>>()
+    const steps = fakeSteps()
+    steps.readout.mockImplementation(() => readout.promise)
+    const screen = await viewer({ steps, onRoundReady })
+    await castAndSkip(screen, onRoundReady)
+    await waitFor(() => expect(steps.readout).toHaveBeenCalled())
+    await waitFor(() => expect(screen.plain()).toContain(keepingLine))
+    expect(screen.plain()).not.toContain(keyHints.query)
+    expect(screen.plain()).not.toContain('quit')
+    readout.settle({ outcome: 'built', sections })
+  })
+
+  it('shows no key hints while the keep runs, only the keeping line', async () => {
+    const onRoundReady = vi.fn()
+    const keep = deferred<{ readonly outcome: 'kept'; readonly file: string }>()
+    const steps = fakeSteps()
+    steps.keep.mockImplementation(() => keep.promise)
+    const screen = await viewer({ steps, onRoundReady })
+    await castAndSkip(screen, onRoundReady)
+    await waitFor(() => expect(steps.keep).toHaveBeenCalled())
+    await waitFor(() => expect(screen.plain()).toContain(keepingLine))
+    expect(screen.plain()).not.toContain(keyHints.query)
+    expect(screen.plain()).not.toContain('quit')
+    keep.settle({ outcome: 'kept', file: 'journal/a.md' })
   })
 })
