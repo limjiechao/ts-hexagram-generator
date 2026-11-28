@@ -1,10 +1,42 @@
-import { Text } from 'ink'
-import type { ReactElement, ReactNode } from 'react'
+import { Box, Text, useInput, useStdout, useWindowSize } from 'ink'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from 'react'
 
-import type {
-  FooterContent,
-  ScreenSections,
+import { textWidth } from '#src/readout/text-width.js'
+import {
+  following,
+  moved,
+  openingScreen,
+  screenMoveFor,
+  tabIds,
+  wrapsText,
+  type FooterContent,
+  type ScreenSections,
+  type TabExtent,
+  type TabId,
 } from '#src/viewer/readout-screen-model.js'
+import {
+  columnsOf,
+  columnWindow,
+  cutAtEnd,
+  cutAtStart,
+  rowsOf,
+  withoutCodes,
+} from '#src/viewer/terminal-text.js'
+import {
+  collapsedTabCount,
+  horizontalStatus,
+  numberedTabLabel,
+  tabLabels,
+  verticalStatus,
+  wrapChip,
+} from '#src/viewer/viewer-wording.js'
 
 /**
  * A box drawn between the tabs' text and the footer: the settling slider,
@@ -69,5 +101,321 @@ export interface ReadoutScreenProps {
  * of the Casting or the keep.
  */
 export function ReadoutScreen(props: ReadoutScreenProps): ReactElement {
-  return <Text>{`not built: ${props.title}`}</Text>
+  const { sections, box, colour } = props
+  const { columns, rows } = useWindowSize()
+  const { stdout } = useStdout()
+  // The padding's two columns and the scrollbar's one.
+  const innerColumns = Math.max(1, columns - 3)
+  const viewportRows = Math.max(
+    1,
+    rows - chromeRows - props.queryRows - (box?.rows ?? 0),
+  )
+  const [state, setState] = useState(openingScreen)
+  const active: TabId = sections.locked ? 'casting' : state.active
+  const wrapWidth = Math.max(1, Math.min(innerColumns, props.wrapWidth))
+
+  const castingView = useTabView(sections, 'casting', wrapWidth)
+  const activeView = useTabView(sections, active, wrapWidth)
+  const view = active === 'casting' ? castingView : activeView
+  const boxOverflow =
+    box === undefined ? 0 : Math.max(0, box.columns - innerColumns)
+  const extentOf = (tab: TabView): TabExtent => ({
+    rows: tab.rows.length,
+    columns: tab.columns,
+    viewportRows,
+    viewportColumns: innerColumns,
+    boxOverflow,
+  })
+  const extent = extentOf(view)
+
+  // A new Round's box starts unpanned.
+  const [panResetKey, setPanResetKey] = useState(box?.panResetKey)
+  if (box?.panResetKey !== panResetKey) {
+    setPanResetKey(box?.panResetKey)
+    setState((screen) => ({ ...screen, boxPan: 0 }))
+  }
+
+  // The followed row is seated again only when it, or the viewport it is
+  // seated in, changes, so the user's own scrolling between Lines is kept.
+  const followKey =
+    props.follow === undefined
+      ? undefined
+      : `${String(props.follow)}:${String(viewportRows)}`
+  const [followedKey, setFollowedKey] = useState<string>()
+  if (followKey !== followedKey) {
+    setFollowedKey(followKey)
+    const { follow } = props
+    if (follow !== undefined) {
+      const castingExtent = extentOf(castingView)
+      // The screen's first row is a blank one above the text.
+      setState((screen) => following(screen, follow + 1, castingExtent))
+    }
+  }
+
+  useInput(
+    (input, key) => {
+      const move = screenMoveFor(input, key, {
+        locked: sections.locked,
+        boxPans: boxOverflow > 0,
+        viewportRows,
+      })
+      if (move === undefined) return
+      if (move.move === 'quit') props.onQuit()
+      else if (move.move === 'interrupt') props.onInterrupt()
+      else setState((screen) => moved(screen, move, extent))
+    },
+    { isActive: !props.keysHeld },
+  )
+  // Declared after `useInput`, so it runs once Ink has bound the handler
+  // (ADR-0012), and only once the screen is drawn at its terminal's own
+  // size, so a key never meets a frame a pending resize is about to
+  // replace; the ref keeps it to one call.
+  const ready = useRef(false)
+  useEffect(() => {
+    if (ready.current) return
+    if (stdout.columns !== columns || stdout.rows !== rows) return
+    ready.current = true
+    props.onReady?.()
+  })
+
+  // Scrolling by nothing clamps the tab's position to what the terminal
+  // now shows, as after a resize, without moving it.
+  const { row, column } = moved(
+    { ...state, active },
+    { move: 'scroll', by: 0 },
+    extent,
+  ).positions[active]
+  const shown = view.rows
+    .slice(row, row + viewportRows)
+    .map((line) => columnWindow(line, column, innerColumns))
+  const status = [
+    ...(extent.rows > viewportRows
+      ? [
+          verticalStatus(
+            row + 1,
+            Math.min(row + viewportRows, extent.rows),
+            extent.rows,
+          ),
+        ]
+      : []),
+    ...(extent.columns > innerColumns
+      ? [
+          horizontalStatus(
+            column + 1,
+            Math.min(column + innerColumns, extent.columns),
+            extent.columns,
+          ),
+        ]
+      : []),
+    ...(view.wrappedAt === undefined ? [] : [wrapChip(view.wrappedAt)]),
+  ]
+  const grey = colour ? 'gray' : undefined
+
+  return (
+    <Box
+      flexDirection="column"
+      paddingX={1}
+      width={columns}
+      height={rows}
+      overflow="hidden"
+    >
+      <Box height={1} flexShrink={0}>
+        <Text bold color={grey} wrap="truncate-end">
+          {props.title}
+        </Text>
+      </Box>
+      <Box
+        height={props.queryRows}
+        width={innerColumns}
+        flexShrink={0}
+        flexDirection="column"
+        overflow="hidden"
+      >
+        {props.query(innerColumns)}
+      </Box>
+      <Box marginTop={1} height={1} flexShrink={0}>
+        <TabBar
+          active={active}
+          locked={sections.locked}
+          innerColumns={innerColumns}
+        />
+      </Box>
+      <Box height={viewportRows} flexShrink={0} flexDirection="row">
+        <Box width={innerColumns} flexDirection="column" overflow="hidden">
+          {props.dimmed ? (
+            <Text dimColor>{withoutCodes(shown.join('\n'))}</Text>
+          ) : (
+            <Text>{shown.join('\n')}</Text>
+          )}
+        </Box>
+        <Box width={1} flexShrink={0}>
+          <Scrollbar row={row} rows={extent.rows} viewportRows={viewportRows} />
+        </Box>
+      </Box>
+      {box === undefined ? null : (
+        <Box marginTop={1} height={box.rows} flexShrink={0} overflow="hidden">
+          {box.render(innerColumns, Math.min(state.boxPan, boxOverflow))}
+        </Box>
+      )}
+      <Footer
+        content={{ ...props.footer, status }}
+        innerColumns={innerColumns}
+        colour={colour}
+        spaced={box === undefined}
+      />
+    </Box>
+  )
+}
+
+/**
+ * The rows the screen takes besides the Query slot, the tabs' text and the
+ * box: the title, the blank row and the tab bar above the text, and the
+ * blank row and the footer's two below it.
+ */
+const chromeRows = 6
+
+/**
+ * A tab's text as the screen scrolls through it: its rows, wrapped or not,
+ * between a blank row above and one below, as today; the widest row's
+ * columns; and the width it wraps at when that is narrower than its text.
+ */
+interface TabView {
+  readonly rows: readonly string[]
+  readonly columns: number
+  readonly wrappedAt: number | undefined
+}
+
+/** A tab's text; while locked, only the Casting tab has any. */
+function textOf(sections: ScreenSections, tab: TabId): string {
+  if (!sections.locked) return sections.sections[tab]
+  return tab === 'casting' ? sections.casting : ''
+}
+
+function useTabView(
+  sections: ScreenSections,
+  tab: TabId,
+  wrapWidth: number,
+): TabView {
+  const text = textOf(sections, tab)
+  const wraps = wrapsText(tab)
+  return useMemo(() => {
+    const textColumns = Math.max(0, ...text.split('\n').map(columnsOf))
+    const wrappedAt = wraps && wrapWidth < textColumns ? wrapWidth : undefined
+    const rows = ['', ...rowsOf(text, wraps ? wrapWidth : undefined), '']
+    return {
+      rows,
+      columns: Math.max(...rows.map(columnsOf)),
+      wrappedAt,
+    }
+  }, [text, wraps, wrapWidth])
+}
+
+/**
+ * Every tab, numbered, the active one bold and inverse and the others dim
+ * between dim ` · `; when too narrow for them all, the active one and its
+ * count; while locked, the active one alone. As today.
+ */
+function TabBar(props: {
+  readonly active: TabId
+  readonly locked: boolean
+  readonly innerColumns: number
+}): ReactElement {
+  const position = tabIds.indexOf(props.active) + 1
+  const cell = (tab: TabId): string =>
+    ` ${numberedTabLabel(tabIds.indexOf(tab) + 1, tabLabels[tab])} `
+  const activeCell = (
+    <Text bold inverse>
+      {cell(props.active)}
+    </Text>
+  )
+  if (props.locked) return activeCell
+  const separator = ' · '
+  const allColumns =
+    tabIds.reduce((sum, tab) => sum + textWidth(cell(tab)), 0) +
+    textWidth(separator) * (tabIds.length - 1)
+  if (allColumns > props.innerColumns)
+    return (
+      <Text wrap="truncate-end">
+        {activeCell}
+        <Text dimColor>{collapsedTabCount(position, tabIds.length)}</Text>
+      </Text>
+    )
+  return (
+    <Text>
+      {tabIds.map((tab, index) => (
+        <Text key={tab}>
+          {index === 0 ? '' : <Text dimColor>{separator}</Text>}
+          {tab === props.active ? (
+            activeCell
+          ) : (
+            <Text dimColor>{cell(tab)}</Text>
+          )}
+        </Text>
+      ))}
+    </Text>
+  )
+}
+
+/**
+ * The scrollbar beside the tabs' text: a handle the share of the text in
+ * view, over a track, when the text is taller than the viewport; blank
+ * otherwise, so nothing beside it moves. As today.
+ */
+function Scrollbar(props: {
+  readonly row: number
+  readonly rows: number
+  readonly viewportRows: number
+}): ReactElement {
+  const { row, rows, viewportRows } = props
+  if (rows <= viewportRows)
+    return (
+      <Text>{Array.from({ length: viewportRows }, () => ' ').join('\n')}</Text>
+    )
+  const handleRows = Math.max(
+    1,
+    Math.floor((viewportRows * viewportRows) / rows),
+  )
+  const handleTop = Math.floor(
+    (row * (viewportRows - handleRows)) / Math.max(1, rows - viewportRows),
+  )
+  const cells = Array.from({ length: viewportRows }, (_, index) =>
+    index >= handleTop && index < handleTop + handleRows ? '█' : '░',
+  )
+  return <Text dimColor>{cells.join('\n')}</Text>
+}
+
+/**
+ * The footer's two rows: the key hints, dim, with the status to their
+ * right, cut at the end; then the bottom line, bold and grey (bold alone
+ * without colour), cut at its start. A blank row sets it off from the
+ * tabs' text unless a box stands between them.
+ */
+function Footer(props: {
+  readonly content: FooterContent
+  readonly innerColumns: number
+  readonly colour: boolean
+  readonly spaced: boolean
+}): ReactElement {
+  const { keyHints, status, bottomLine } = props.content
+  const hintRow =
+    status.length === 0 ? keyHints : `${keyHints}   ${status.join('   ')}`
+  return (
+    <Box
+      marginTop={props.spaced ? 1 : 0}
+      height={2}
+      flexShrink={0}
+      flexDirection="column"
+    >
+      <Text dimColor wrap="truncate-end">
+        {cutAtEnd(hintRow, props.innerColumns)}
+      </Text>
+      <Text
+        bold
+        color={props.colour ? 'gray' : undefined}
+        wrap="truncate-start"
+      >
+        {cutAtStart(bottomLine, props.innerColumns)}
+      </Text>
+    </Box>
+  )
 }

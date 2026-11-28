@@ -48,7 +48,7 @@ export const tabLabels = {
  * that jumps to it: `<2> Transformation`. As today.
  */
 export function numberedTabLabel(position: number, label: string): string {
-  throw new Error('not built', { cause: { position, label } })
+  return `<${String(position)}> ${label}`
 }
 
 /**
@@ -56,7 +56,7 @@ export function numberedTabLabel(position: number, label: string): string {
  * four: ` (2/4)`. As today.
  */
 export function collapsedTabCount(position: number, tabs: number): string {
-  throw new Error('not built', { cause: { position, tabs } })
+  return ` (${String(position)}/${String(tabs)})`
 }
 
 /**
@@ -154,7 +154,7 @@ export function verticalStatus(
   last: number,
   rows: number,
 ): string {
-  throw new Error('not built', { cause: { first, last, rows } })
+  return `▲ ${String(first)}–${String(last)} of ${String(rows)} ▼`
 }
 
 /** The footer's pan status: `◀ 1–117 of 132 ▶`. As today. */
@@ -163,12 +163,12 @@ export function horizontalStatus(
   last: number,
   columns: number,
 ): string {
-  throw new Error('not built', { cause: { first, last, columns } })
+  return `◀ ${String(first)}–${String(last)} of ${String(columns)} ▶`
 }
 
 /** The footer's chip when a tab's text wraps narrower than it is: `wrap 96`. As today. */
 export function wrapChip(width: number): string {
-  throw new Error('not built', { cause: { width } })
+  return `wrap ${String(width)}`
 }
 
 /**
