@@ -50,7 +50,6 @@ import {
 } from '../support/ink-terminal.js'
 import { waitFor, waitForReady, yieldMacrotask } from '../support/ink-waits.js'
 import { CTRL_C, ENTER, ESCAPE, SPACE } from '../support/keystrokes.js'
-import { noFullScreen } from '../support/no-full-screen.js'
 import {
   brokenPipe,
   filesIn,
@@ -141,14 +140,18 @@ function withKeepHeld(ports: CommandPorts) {
 /**
  * A TTY whose streams the test drives: stdin can end or fail, stdout and
  * stderr can fail, and a SIGINT can come from outside the terminal's keys.
- * What is written to stderr goes into `log` too, after any `unmounted` the
- * recording mount writes there, so the order of the two can be checked.
- * Its own `mountFullScreen` throws: the run is given its mount directly.
+ * Its `mountFullScreen` is the recording mount's, which the run mounts its
+ * Viewer on. What is written to stderr goes into `log` too, after any
+ * `unmounted` the recording mount writes there, so the order of the two can
+ * be checked.
  */
-function fullScreenTerminal(env: CommandIo['env']) {
+function fullScreenTerminal(
+  env: CommandIo['env'],
+  screen: RecordingMount,
+  log: string[],
+) {
   const stdout: string[] = []
   const stderr: string[] = []
-  const log: string[] = []
   const stdinEvents = {
     data: new Set<Listener>(),
     end: new Set<Listener>(),
@@ -216,7 +219,7 @@ function fullScreenTerminal(env: CommandIo['env']) {
     rows: 40,
     columns: 220,
     env,
-    mountFullScreen: noFullScreen,
+    mountFullScreen: screen.mount,
   }
   const fail = (listeners: ReadonlySet<Listener>, error: Error): void => {
     if (!emit(listeners, [error])) unheardErrors += 1
@@ -301,8 +304,9 @@ async function start(options: {
   readonly env?: CommandIo['env']
   readonly pace?: RandomFullScreenOptions['pace']
 }): Promise<Started> {
-  const terminal = fullScreenTerminal(options.env ?? {})
-  const screen = recordingMount({ columns: 220, rows: 40 }, terminal.log)
+  const log: string[] = []
+  const screen = recordingMount({ columns: 220, rows: 40 }, log)
+  const terminal = fullScreenTerminal(options.env ?? {}, screen, log)
   mounts.push(screen)
   const settled = Promise.allSettled([
     // Called on a later microtask, so a run that throws as it is called
@@ -310,7 +314,6 @@ async function start(options: {
     Promise.resolve().then(() =>
       randomFullScreenRun(
         terminal.io,
-        screen.mount,
         options.ports,
         defaultReadingPreference,
         {
