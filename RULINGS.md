@@ -7302,3 +7302,34 @@ test:stress:once`; whether the script itself changes is referred to the
 - Reason: R-306, R-350, R-388, R-521, R-531 Q-14, R-532, R-536, R-537,
   R-556, R-558, R-563; ADR-0012, ADR-0044; manual §2, §6.1; AGENTS.md §5, §6.
 - Folded into: not yet
+
+### R-566: M-017 slice 3's review items
+
+- Date: 2026-11-29
+- Raised in: M-017 slice 3 review (78dda36 to 5c2b10f)
+- Ruled by: delegate (R-423)
+- Ruling: (1) fix now: the run records an untagged error from a step itself
+  and, on a stream ending, writes the Catalogue line if any, the kept or
+  Journal line, the stream line, then rethrows it. (2) fix now with a
+  Tier-B guard, no usage refusal (R-401 has no upper bound): every pace
+  value the Viewer turns into a timer or bounce count is clamped with
+  `Math.min` to Node's timer maximum (2,147,483,647 ms), in one helper in
+  `playback-pace.ts`, applied inside the Viewer. (3) accepted as built and
+  pinned: at the keep-failed screen a stream ending writes the Journal
+  line, then the stream line; the Catalogue fails then a stream ends during
+  the keep → Catalogue line, kept (or Journal) line, stream line; a stream
+  ends while the Readout is built → the owed keep completes, kept line,
+  stream line; each exit 1. (4) fix now without changing
+  `MountedFullScreen`: `AutomaticViewer` has its own error boundary that
+  reports a caught error as `threw`; a keep already running completes
+  first; an owed keep not yet started is lost (a known limit). (5) a stream
+  ending in the one-commit window before `readout` runs keeps nothing
+  (accepted); `processMount` takes `waitUntilExit()` before unmounting;
+  `processMount` documented as verified by reading Ink 7.0.3. A tester pins
+  (1) to (4) first. For the owner's digest: the clamp, the three endings,
+  the error boundary and its limit, the accepted window. Owner questions
+  (not blocking): an upper bound on numeric options (recommended no), and
+  whether the run should keep an owed Consultation after a Viewer crash
+  (recommended no).
+- Reason: R-350, R-401, R-534 Q-20, R-536, R-537, R-556, R-565; AGENTS.md §6.
+- Folded into: not yet
