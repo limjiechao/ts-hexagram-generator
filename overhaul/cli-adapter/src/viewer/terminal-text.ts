@@ -49,7 +49,9 @@ export function columnsOf(text: string): number {
 /**
  * `text`'s rows, each line wrapped at `width` columns when one is given:
  * at a space where one falls within the width, and inside a word longer
- * than the width; a line's own indent is kept. Each row opens the colours
+ * than the width, a character wider than the width taking a row of its
+ * own; a line's own indent is kept where it fits, and no row is left empty
+ * but an empty line's. Each row opens the colours
  * still open from the rows above it and closes its own, so any one row
  * can be drawn alone.
  */
@@ -80,19 +82,22 @@ function wrapped(line: string, width: number): readonly string[] {
       row.push(...piece)
       used += pieceWidth
     } else if (piece.some((token) => token.text === ' ')) {
-      // The spaces a row breaks at are dropped; their codes are kept.
+      // The spaces a row breaks at, or an indent wider than the width,
+      // are dropped; their codes are kept.
       row.push(...piece.filter((token) => token.kind === 'code'))
-      endRow()
+      if (used > 0) endRow()
     } else {
       if (used > 0 && pieceWidth <= width) endRow()
       for (const token of piece) {
-        if (token.kind === 'char' && used + token.width > width) endRow()
+        if (token.kind === 'char' && used > 0 && used + token.width > width)
+          endRow()
         row.push(token)
         if (token.kind === 'char') used += token.width
       }
     }
   }
-  endRow()
+  if (used > 0 || rows.length === 0) endRow()
+  else if (row.length > 0) rows.push(`${rows.pop() ?? ''}${joined(row)}`)
   return rows
 }
 
