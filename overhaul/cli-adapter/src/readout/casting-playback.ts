@@ -1,6 +1,10 @@
 import type { CompleteCasting } from '@hexagram/oracle/casting'
+import type { LinePosition } from '@hexagram/oracle/line-position'
+import { ledgerOf } from '@hexagram/presentation/ledger'
 
+import type { LedgerRow, RoundToCome } from '#src/readout/ledger-grid.js'
 import type { Palette } from '#src/readout/palette.js'
+import { ledgerSection } from '#src/readout/readout-sections.js'
 
 /*
  * The Casting tab while Automatic Division plays back (CLI manual, section
@@ -24,8 +28,38 @@ export function castingPlaybackSection(
   roundsShown: number,
   palette: Palette,
 ): string {
-  throw new Error('not built', { cause: { casting, roundsShown, palette } })
+  const rows: readonly LedgerRow[] = (
+    casting ? ledgerOf(casting) : roundsToCome
+  ).map((row) =>
+    roundIndexOf(row) < roundsShown
+      ? row
+      : { toCome: true, line: row.line, round: row.round },
+  )
+  return ledgerSection('automatic', rows, palette)
 }
+
+/** Every Round as still to come, in the ledger's order. */
+const roundsToCome: readonly RoundToCome[] = (
+  [6, 5, 4, 3, 2, 1] as const
+).flatMap((line: LinePosition) =>
+  ([3, 2, 1] as const).map(
+    (round): RoundToCome => ({ toCome: true, line, round }),
+  ),
+)
+
+/** A Round's place in the Casting, 0 being Line 1's first. */
+const roundIndexOf = ({ line, round }: LedgerRow): number =>
+  (line - 1) * 3 + round - 1
+
+/**
+ * The rows of `castingPlaybackSection`'s text above Line 6's third Round:
+ * the title, a blank row, the Division Method line, a blank row, the
+ * banner, the two heading rows and the rule.
+ */
+const headRows = 8
+
+/** The ledger's rows for a Line: its three Rounds and the rule below. */
+const rowsPerLine = 4
 
 /**
  * The row of `castingPlaybackSection`'s text, from its first, that the
@@ -34,5 +68,7 @@ export function castingPlaybackSection(
  * Round.
  */
 export function playbackFollowRow(roundsShown: number): number {
-  throw new Error('not built', { cause: { roundsShown } })
+  const followed = Math.max(1, Math.floor(roundsShown / 3))
+  // A Line's first Round is its third row, below its third and second.
+  return headRows + (6 - followed) * rowsPerLine + 2
 }

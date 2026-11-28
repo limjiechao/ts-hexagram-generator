@@ -17,7 +17,7 @@ import {
   standingLineWidth,
   transformationRows,
 } from '#src/readout/figure-rows.js'
-import { ledgerGrid } from '#src/readout/ledger-grid.js'
+import { ledgerGrid, type LedgerRow } from '#src/readout/ledger-grid.js'
 import type { Palette } from '#src/readout/palette.js'
 import { padToColumn, textWidth } from '#src/readout/text-width.js'
 
@@ -68,11 +68,28 @@ export const divisionMethodNames: Readonly<Record<DivisionMethod, string>> = {
   virtual: 'Virtual',
 }
 
+const castingTitle = (palette: Palette): string =>
+  `${palette.heading}${wording.casting}:${palette.reset}\n\n${palette.reset}`
+
 function castingSection(casting: CastingTab, palette: Palette): string {
-  const title = `${palette.heading}${wording.casting}:${palette.reset}\n\n${palette.reset}`
-  if (casting.origin === 'recorded') return `${title}${wording.noCasting}`
-  const method = divisionMethodNames[casting.divisionMethod]
-  return `${title}${wording.divisionMethod}${method}\n\n${ledgerGrid(casting.rounds, palette)}`
+  if (casting.origin === 'recorded')
+    return `${castingTitle(palette)}${wording.noCasting}`
+  return ledgerSection(casting.divisionMethod, casting.rounds, palette)
+}
+
+/**
+ * A Cast Consultation's Casting tab: its title, its Division Method line
+ * and its ledger. The Automatic Division playback draws the same, with the
+ * Rounds still to come among its rows, so nothing moves when the Readout
+ * replaces it.
+ */
+export function ledgerSection(
+  divisionMethod: DivisionMethod,
+  rows: readonly LedgerRow[],
+  palette: Palette,
+): string {
+  const method = divisionMethodNames[divisionMethod]
+  return `${castingTitle(palette)}${wording.divisionMethod}${method}\n\n${ledgerGrid(rows, palette)}`
 }
 
 /**

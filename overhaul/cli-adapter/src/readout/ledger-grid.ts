@@ -12,14 +12,30 @@ import { centre, padStart, textWidth } from '#src/readout/text-width.js'
 
 type PaintKey = keyof Omit<Palette, 'reset'>
 
-interface Column {
+/**
+ * A Round the Automatic Division playback has still to show: its row keeps
+ * its Line and Round cells and holds `·` in every other.
+ */
+export interface RoundToCome {
+  readonly toCome: true
+  readonly line: LinePosition
+  readonly round: 1 | 2 | 3
+}
+
+/** A row of the ledger: a Round shown, or one still to come. */
+export type LedgerRow = LedgerRound | RoundToCome
+
+interface Column<Shown = LedgerRound> {
   readonly chinese: string
   readonly english: string
   /** The cell's text for a Round, before it is right-aligned. */
-  readonly cell: (round: LedgerRound) => string
+  readonly cell: (round: Shown) => string
   /** The cell's colour; a column without one is left unpainted. */
-  readonly paint?: (round: LedgerRound) => PaintKey | undefined
+  readonly paint?: (round: Shown) => PaintKey | undefined
 }
+
+/** What every row has, a Round still to come too. */
+type Position = Pick<LedgerRound, 'line' | 'round'>
 
 const lineLabels: Readonly<Record<LinePosition, string>> = {
   1: '初1',
@@ -32,7 +48,8 @@ const lineLabels: Readonly<Record<LinePosition, string>> = {
 
 const always = (paint: PaintKey) => (): PaintKey => paint
 
-const columns: readonly Column[] = [
+/** The Line and Round columns, which a Round still to come keeps. */
+const positionColumns: readonly Column<Position>[] = [
   {
     chinese: '爻',
     english: 'Line',
@@ -45,6 +62,10 @@ const columns: readonly Column[] = [
     cell: (round) => String(round.round),
     paint: always('muted'),
   },
+]
+
+/** The columns from Stalks to Tally, which a Round still to come holds `·` in. */
+const roundColumns: readonly Column[] = [
   {
     chinese: '蓍',
     english: 'Stalks',
@@ -107,6 +128,8 @@ const columns: readonly Column[] = [
   },
 ]
 
+const columns: readonly Column[] = [...positionColumns, ...roundColumns]
+
 const widthOf = (column: Column): number =>
   Math.max(textWidth(column.chinese), textWidth(column.english))
 
@@ -118,7 +141,7 @@ const rightHeapColumns = [6, 7, 8, 9] as const
 
 /** The ledger's rows, from Line 6's third Round down to Line 1's first. */
 export function ledgerGrid(
-  rounds: readonly LedgerRound[],
+  rounds: readonly LedgerRow[],
   palette: Palette,
 ): string {
   const { reset } = palette
@@ -149,15 +172,25 @@ export function ledgerGrid(
   const ruleRow = (line: string, joint: string): string =>
     indent + rule(widths.map((each) => line.repeat(each)).join(joint))
 
-  const roundRow = (round: LedgerRound): string =>
+  const cellOf = <Shown>(
+    column: Column<Shown>,
+    round: Shown,
+    index: number,
+  ): string => {
+    const text = padStart(column.cell(round), width(index))
+    const paint = column.paint?.(round)
+    return paint === undefined ? text : `${palette[paint]}${text}${reset}`
+  }
+  const roundRow = (round: LedgerRow): string =>
     indent +
-    columns
-      .map((column, index) => {
-        const text = padStart(column.cell(round), width(index))
-        const paint = column.paint?.(round)
-        return paint === undefined ? text : `${palette[paint]}${text}${reset}`
-      })
-      .join(gutter)
+    [
+      ...positionColumns.map((column, index) => cellOf(column, round, index)),
+      ...roundColumns.map((column, index) =>
+        'toCome' in round
+          ? `${palette.muted}${padStart('·', width(positionColumns.length + index))}${reset}`
+          : cellOf(column, round, positionColumns.length + index),
+      ),
+    ].join(gutter)
 
   const body = rounds
     .map((round, index) =>
