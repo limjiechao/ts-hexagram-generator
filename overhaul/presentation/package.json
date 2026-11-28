@@ -13,6 +13,11 @@
       "types": "./dist/build-readout.d.mts",
       "import": "./dist/build-readout.mjs"
     },
+    "./ledger": {
+      "source": "./src/ledger.ts",
+      "types": "./dist/ledger.d.mts",
+      "import": "./dist/ledger.mjs"
+    },
     "./moving-line-marks": {
       "source": "./src/moving-line-marks.ts",
       "types": "./dist/moving-line-marks.d.mts",

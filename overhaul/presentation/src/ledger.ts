@@ -38,7 +38,10 @@ function ledgerRound(
 
 /**
  * A complete Casting's eighteen Rounds as the ledger orders them: Line 6
- * first, down to Line 1, each Line's third Round above its first.
+ * first, down to Line 1, each Line's third Round above its first. Public,
+ * so a Viewer can show a Casting's ledger Round by Round as it plays back,
+ * before the Readout, which needs the Catalogue, is built; the Readout's
+ * Casting tab holds the same rounds.
  */
 export function ledgerOf(casting: CompleteCasting): readonly LedgerRound[] {
   const [l1, l2, l3, l4, l5, l6] = casting.rounds
