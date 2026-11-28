@@ -83,5 +83,8 @@ export const defaultVirtualPace: VirtualPace = {
  * keep, as `timerSafePace` holds the Automatic one, by the same clamp.
  */
 export function timerSafeVirtualPace(pace: VirtualPace): VirtualPace {
-  throw new Error('not built', { cause: { pace } })
+  return {
+    sliderSweepMs: Math.min(pace.sliderSweepMs, longestTimerMs),
+    pickShownMs: Math.min(pace.pickShownMs, longestTimerMs),
+  }
 }
