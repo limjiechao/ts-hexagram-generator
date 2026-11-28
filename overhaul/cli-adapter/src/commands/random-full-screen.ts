@@ -16,13 +16,12 @@ import type {
   ExitCode,
 } from '#src/commands/entry-point.js'
 import { isSet } from '#src/commands/frame.js'
-import { journalFailureLine } from '#src/commands/maintenance-reports.js'
 import {
-  consultationKeptLine,
-  portFailureLine,
-  stdinUnreadableLine,
-  stdoutUnwritableLine,
-} from '#src/commands/plain-casting-wording.js'
+  endingWith,
+  watchedSteps,
+  watchingStreams,
+  type RunEnding,
+} from '#src/commands/full-screen-endings.js'
 import {
   buildingFailure,
   castAutomatically,
@@ -34,12 +33,8 @@ import {
 } from '#src/commands/random-source-failure.js'
 import { composeCli } from '#src/composition-root.js'
 import { inkSections } from '#src/readout/ink-sections.js'
-import { paletteFor, type Palette } from '#src/readout/palette.js'
-import type {
-  AutomaticDivisionSteps,
-  AutomaticEnding,
-  KeepOutcome,
-} from '#src/viewer/automatic-flow.js'
+import { paletteFor } from '#src/readout/palette.js'
+import type { AutomaticDivisionSteps } from '#src/viewer/automatic-flow.js'
 import { AutomaticViewer } from '#src/viewer/automatic-viewer.js'
 import { defaultPace, type PlaybackPace } from '#src/viewer/playback-pace.js'
 
@@ -90,6 +85,8 @@ export interface RandomFullScreenOptions {
   readonly pace: Omit<PlaybackPace, 'settledHoldMs'>
 }
 
+const command = 'hexagram-random'
+
 /** `hexagram-random` full-screen: the Viewer, then its ending. */
 export async function randomFullScreenRun(
   io: CommandIo,
@@ -98,22 +95,25 @@ export async function randomFullScreenRun(
   options: RandomFullScreenOptions,
 ): Promise<ExitCode> {
   const colour = !isSet(io.env.NO_COLOR)
-  const watched = watchedSteps(
-    automaticDivisionSteps(ports, preference, colour),
-  )
+  const steps = automaticDivisionSteps(ports, preference, colour)
+  const watched = watchedSteps(steps)
+  const watchedCasting: AutomaticDivisionSteps = {
+    ...watched.steps,
+    cast: watched.remembering(steps.cast),
+  }
   // The first ending wins: the Viewer's own, or a stream's.
   let settle: ((ending: RunEnding) => void) | undefined
   const ended = new Promise<RunEnding>((resolve) => {
     settle = resolve
   })
-  const streams = watchingStreams(io, (line) => {
+  const streams = watchingStreams(io, command, (line) => {
     settle?.({ by: 'stream', line })
   })
   try {
     const mounted = io.mountFullScreen({
       mode: options.mode,
       viewer: createElement(AutomaticViewer, {
-        steps: watched.steps,
+        steps: watchedCasting,
         typedInput: options.mode === 'full-screen, typed input',
         colour,
         wrapWidth: options.wrapWidth,
@@ -146,197 +146,11 @@ export async function randomFullScreenRun(
       })
     }
     await mounted.unmount()
-    return endingWith(io, paletteFor(colour), ending, watched.record())
+    return endingWith(io, command, paletteFor(colour), ending, watched.record())
   } finally {
     streams.release()
   }
 }
-
-/** How the run ended: as the Viewer ended, or by a stream's line. */
-type RunEnding =
-  | { readonly by: 'viewer'; readonly ending: AutomaticEnding }
-  | { readonly by: 'stream'; readonly line: string }
-
-/** What the steps met, for an ending the Viewer did not choose. */
-interface StepsRecord {
-  readonly catalogueFailed: boolean
-  /** The last keep's outcome, if a keep settled. */
-  readonly keep: KeepOutcome | undefined
-  /** The first error a step threw that is no port's failure. */
-  readonly threw: { readonly error: unknown } | undefined
-}
-
-const command = 'hexagram-random'
-
-/**
- * Writes the ending's lines to stderr, below the restored screen, and
- * gives its exit code; an error that is no port's failure is thrown after
- * its lines.
- */
-function endingWith(
-  io: CommandIo,
-  palette: Palette,
-  ending: RunEnding,
-  record: StepsRecord,
-): ExitCode {
-  const write = (text: string): void => {
-    io.stderr.write(`${text}\n`)
-  }
-  const keepLine = (keep: KeepOutcome | undefined): void => {
-    if (keep?.outcome === 'kept')
-      write(consultationKeptLine(keep.file, palette))
-    else if (keep?.outcome === 'failed')
-      write(journalFailureLine(command, 'written'))
-  }
-  if (ending.by === 'stream') {
-    if (record.catalogueFailed)
-      write(portFailureLine(command, 'the Scripture Catalogue cannot be read'))
-    keepLine(record.keep)
-    write(ending.line)
-    if (record.threw !== undefined) throw record.threw.error
-    return 1
-  }
-  const viewer = ending.ending
-  switch (viewer.ending) {
-    case 'quit':
-    case 'abandoned':
-    case 'discarded':
-      return 0
-    case 'quit once kept':
-      write(consultationKeptLine(viewer.file, palette))
-      return 0
-    case 'cast failed':
-      write(portFailureLine(command, viewer.failure))
-      return 1
-    case 'catalogue failed':
-      write(portFailureLine(command, 'the Scripture Catalogue cannot be read'))
-      keepLine(viewer.keep)
-      return 1
-    case 'threw':
-      keepLine(viewer.keep)
-      // The first error met is the one thrown: a step's, should it have
-      // come before the Viewer failed as it was drawn.
-      throw record.threw?.error ?? viewer.error
-  }
-}
-
-/**
- * The steps, watched so the run knows when no keep is running or owed: a
- * Readout being built always leads to a keep, whatever its outcome. Once
- * the Viewer has ended, it runs no more steps, so nothing is owed.
- */
-function watchedSteps(steps: AutomaticDivisionSteps): {
-  readonly steps: AutomaticDivisionSteps
-  readonly idle: () => Promise<void>
-  readonly stop: () => void
-  readonly record: () => StepsRecord
-  /** Remembers an error that is no port's failure, unless one already is. */
-  readonly remember: (error: unknown) => void
-} {
-  let owed = false
-  let keeping = 0
-  let stopped = false
-  let catalogueFailed = false
-  let lastKeep: KeepOutcome | undefined
-  let threw: { readonly error: unknown } | undefined
-  // Each step's error that is no port's failure is remembered, the first
-  // kept, for an ending the Viewer did not choose, then passed on.
-  const remembered = (error: unknown): unknown => {
-    threw ??= { error }
-    return error
-  }
-  let waiting: (() => void)[] = []
-  const isIdle = (): boolean => stopped || (!owed && keeping === 0)
-  const wake = (): void => {
-    if (!isIdle()) return
-    const woken = waiting
-    waiting = []
-    for (const resolve of woken) resolve()
-  }
-  return {
-    steps: {
-      cast: (query) => {
-        try {
-          return steps.cast(query)
-        } catch (error) {
-          throw remembered(error)
-        }
-      },
-      readout: async (consultation) => {
-        owed = true
-        let readout: Awaited<ReturnType<AutomaticDivisionSteps['readout']>>
-        try {
-          readout = await steps.readout(consultation)
-        } catch (error) {
-          throw remembered(error)
-        }
-        if (readout.outcome === 'failed') catalogueFailed = true
-        return readout
-      },
-      keep: async (consultation) => {
-        owed = false
-        keeping += 1
-        try {
-          lastKeep = await steps.keep(consultation)
-          return lastKeep
-        } catch (error) {
-          throw remembered(error)
-        } finally {
-          keeping -= 1
-          wake()
-        }
-      },
-    },
-    idle: () =>
-      isIdle()
-        ? Promise.resolve()
-        : new Promise((resolve) => {
-            waiting.push(resolve)
-          }),
-    stop: () => {
-      stopped = true
-      wake()
-    },
-    record: () => ({ catalogueFailed, keep: lastKeep, threw }),
-    remember: (error) => {
-      remembered(error)
-    },
-  }
-}
-
-/**
- * What the run hears from the terminal's streams while the Viewer is up:
- * stdin's end or error, and stdout's error, each end the run with its
- * line; a stderr error is heard and ignored, since there is nowhere left
- * to say so. Unheard, a stream's error would end the process. stdin's
- * bytes are the Viewer's, so no `data` listener is added here.
- */
-function watchingStreams(
-  io: CommandIo,
-  ends: (line: string) => void,
-): { readonly release: () => void } {
-  const onStdin = (): void => {
-    ends(stdinUnreadableLine(command))
-  }
-  const onStdoutError = (): void => {
-    ends(stdoutUnwritableLine(command))
-  }
-  io.stdin.on('end', onStdin)
-  io.stdin.on('error', onStdin)
-  io.stdout.on('error', onStdoutError)
-  io.stderr.on('error', heardAndIgnored)
-  return {
-    release: () => {
-      io.stdin.off('end', onStdin)
-      io.stdin.off('error', onStdin)
-      io.stdout.off('error', onStdoutError)
-      io.stderr.off('error', heardAndIgnored)
-    },
-  }
-}
-
-/** A stderr error's listener: there is nowhere left to say so. */
-function heardAndIgnored(): void {}
 
 /**
  * The Viewer's steps over the ports: casting draws through use case 1's
