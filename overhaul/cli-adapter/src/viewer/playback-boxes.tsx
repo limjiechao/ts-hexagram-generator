@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { centre, textWidth } from '#src/readout/text-width.js'
 import type { RoundShown } from '#src/viewer/automatic-flow.js'
 import { columnWindow, rowsOf } from '#src/viewer/terminal-text.js'
+import { useLatest } from '#src/viewer/use-latest.js'
 import {
   queryPlaceholder,
   sliderHeaps,
@@ -324,18 +325,6 @@ function settlingStepOf(round: RoundShown, bounceSteps: number): number {
   for (let step = bounceSteps; step < bounceSteps + period; step += 1)
     if (sweptTo(step, min, max) === round.pick) return step
   return bounceSteps
-}
-
-/**
- * A ref always holding the latest `value`, so a timer reads the caller's
- * latest callback without starting again when its identity changes.
- */
-function useLatest<Value>(value: Value): { readonly current: Value } {
-  const ref = useRef(value)
-  useEffect(() => {
-    ref.current = value
-  })
-  return ref
 }
 
 export interface TypedRevealProps {
