@@ -41,6 +41,9 @@ export type MountFullScreen = (screen: FullScreen) => MountedFullScreen
  * `hexagram-interactive` run full-screen with typed input under `CI`
  * (ADR-0044). Ink sets raw mode while a key handler is bound and follows
  * the terminal's resizes itself.
+ *
+ * No test mounts it, since no test runs a bin on a real terminal: it is
+ * verified by reading Ink 7.0.3's `render`, `unmount` and `waitUntilExit`.
  */
 export function processMount(process: NodeJS.Process): MountFullScreen {
   return ({ viewer }) => {
@@ -55,10 +58,12 @@ export function processMount(process: NodeJS.Process): MountFullScreen {
     })
     return {
       unmount: async () => {
-        instance.unmount()
-        // Settles once Ink has written its last frame and left the
+        // Taken before unmounting, so it is the promise of this exit: it
+        // settles once Ink has written its last frame and left the
         // alternate screen.
-        await instance.waitUntilExit()
+        const exited = instance.waitUntilExit()
+        instance.unmount()
+        await exited
       },
     }
   }
