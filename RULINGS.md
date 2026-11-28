@@ -7247,3 +7247,32 @@ test:stress:once`; whether the script itself changes is referred to the
   Q-52 A.
 - Reason: R-360, R-375, R-382, R-522, R-556, R-561; ADR-0012; AGENTS.md §6.
 - Folded into: not yet
+
+### R-564: M-017 slice 2's review items
+
+- Date: 2026-11-29
+- Raised in: M-017 slice 2 review (e4dacd1 to 002f1e4)
+- Ruled by: delegate (R-423)
+- Ruling: (1) fix now: the Query box builds each draft from the latest
+  state — `onDraft` becomes an edit `(draft) => string` the Viewer applies
+  to its state ref; rows for `abc` + Backspace → `ab`, `xyz` + two
+  Backspaces → `x`, `a`,`b`,`c` back to back → `abc`. (2) fix now: the
+  building/keeping effect depends on the stage alone, reading the steps and
+  `onEnd` through latest-value refs; a row: a new `onEnd` during the keep
+  still keeps once. (3) B: with typed input the Pick that appears is the
+  ledger's Pick cell on the Casting tab; the reveal box's own `— Pick N`
+  row and `typedRevealPick` are removed (revising R-556 Q-23 for that
+  string); a Viewer row shows the cell `·` before `--cast-reveal-ms` and
+  the Pick after (manual §6.3, §8's 0.7 s a Round). (4) accepted: a steady
+  cursor; `·` cells in `muted`; `ceil` for the settle step; Forward-Delete
+  as Backspace (with a comment). New: in a pasted chunk of more than one
+  character, each run of line breaks and each tab becomes one space, other
+  control characters are dropped, the rest is typed; a chunk that is
+  exactly Enter is still Enter; a row: `"one\r\ntwo\tthree\u0007"` types
+  `one two three`. Fix now: during building and keeping the key-hints line
+  is empty. A confirmation during playback sharing the slider's pan is
+  accepted. For the owner's digest: (3), the paste handling, and the
+  accepted Tier-B items.
+- Reason: R-346, R-556 Q-6, Q-9, Q-17, Q-23, R-561 (6), R-563 Q-45, Q-49;
+  manual §6.1, §6.3, §7, §8; ADR-0044; AGENTS.md §4 to §7.
+- Folded into: not yet
