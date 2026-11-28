@@ -1,7 +1,42 @@
 import { Box, Text, useInput } from 'ink'
 import { useEffect, useRef, type ReactElement } from 'react'
 
+import { rowsOf } from '#src/viewer/terminal-text.js'
 import type { ConfirmationWording } from '#src/viewer/viewer-wording.js'
+
+/** The columns the box's border takes from its width, one each side. */
+const borderColumns = 2
+
+/** The box's title, body and prompt, each wrapped inside its border. */
+function wrappedWording(
+  wording: ConfirmationWording,
+  innerColumns: number,
+): {
+  readonly title: readonly string[]
+  readonly body: readonly string[]
+  readonly prompt: readonly string[]
+} {
+  const width = Math.max(1, innerColumns - borderColumns)
+  return {
+    title: rowsOf(wording.title, width),
+    body: wording.body.flatMap((line) => rowsOf(line, width)),
+    prompt: rowsOf(wording.prompt, width),
+  }
+}
+
+/**
+ * The rows a confirmation takes at `innerColumns`, its border's two
+ * included: its wording wrapped inside the border, so a narrow terminal
+ * cuts none of it. A caller showing it below the tabs sets
+ * `BelowTabsBox.rows` from this, so the tabs above never jump.
+ */
+export function confirmationRows(
+  wording: ConfirmationWording,
+  innerColumns: number,
+): number {
+  const { title, body, prompt } = wrappedWording(wording, innerColumns)
+  return title.length + body.length + prompt.length + 2
+}
 
 export interface ConfirmationProps {
   readonly wording: ConfirmationWording
@@ -41,6 +76,8 @@ export function Confirmation(props: ConfirmationProps): ReactElement {
     onReady?.()
   })
   const red = colour ? 'red' : undefined
+  // The rows `confirmationRows` counts, each drawn alone.
+  const { title, body, prompt } = wrappedWording(wording, innerColumns)
   return (
     <Box
       borderStyle="round"
@@ -49,13 +86,21 @@ export function Confirmation(props: ConfirmationProps): ReactElement {
       flexShrink={0}
       flexDirection="column"
     >
-      <Text bold color={red}>
-        {wording.title}
-      </Text>
-      {wording.body.map((line) => (
-        <Text key={line}>{line}</Text>
+      {title.map((row, index) => (
+        <Text key={index} bold color={red} wrap="truncate-end">
+          {row}
+        </Text>
       ))}
-      <Text dimColor>{wording.prompt}</Text>
+      {body.map((row, index) => (
+        <Text key={index} wrap="truncate-end">
+          {row}
+        </Text>
+      ))}
+      {prompt.map((row, index) => (
+        <Text key={index} dimColor wrap="truncate-end">
+          {row}
+        </Text>
+      ))}
     </Box>
   )
 }

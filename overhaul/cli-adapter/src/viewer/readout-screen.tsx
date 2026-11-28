@@ -46,6 +46,7 @@ import {
  * sets the pan back to 0.
  */
 export interface BelowTabsBox {
+  /** The rows it takes; a confirmation's are `confirmationRows`'. */
   readonly rows: number
   readonly columns: number
   readonly panResetKey: string
