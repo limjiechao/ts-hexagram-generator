@@ -7276,3 +7276,29 @@ test:stress:once`; whether the script itself changes is referred to the
 - Reason: R-346, R-556 Q-6, Q-9, Q-17, Q-23, R-561 (6), R-563 Q-45, Q-49;
   manual §6.1, §6.3, §7, §8; ADR-0044; AGENTS.md §4 to §7.
 - Folded into: not yet
+
+### R-565: M-017 slice 3's tests; Q-M-017-53 to -62
+
+- Date: 2026-11-29
+- Raised in: M-017 slice 3 (tester's fbb1036, 5c410ae, 8369bd9)
+- Ruled by: delegate (R-423)
+- Ruling: approve fbb1036 and 5c410ae (20 frame rows: 15 `full-screen`, 5
+  `full-screen, typed input`, following manual §2; R-521 holds); approve
+  8369bd9 with amendments: the run reads its mount from `io.mountFullScreen`
+  (Q-59 B: `randomFullScreenRun` loses its `mount` parameter, revising
+  R-556's surface); an untagged error while the Readout is built still keeps
+  first, then the kept line, then the rejection (Q-56 A, a Viewer change);
+  new rows for stdin ending or stdout failing after the keep (the kept line,
+  then the stream's line, exit 1); relabel the typed-input row that never
+  passes `--numeric-input`. Q-53 A (the run passes the Viewer element
+  itself); Q-54 A (one stdin line); Q-55 A (kept line, then the stream's
+  line); Q-57 A (a discard writes nothing); Q-58 A (the kept line coloured
+  unless NO_COLOR); Q-60 B (a tester lifts the X之X draws and expected
+  Consultation into `tests/support/` now); Q-61 A (a tester fixes
+  `scripted-terminal.ts`'s `emit` to count listeners before calling them);
+  Q-62 A. For the owner's digest: Q-59, Q-56, the stream-after-keep
+  endings, and manual §2's `hexagram-random` NO_COLOR cell not saying "no
+  colour" though ADR-0044 removes it.
+- Reason: R-306, R-350, R-388, R-521, R-531 Q-14, R-532, R-536, R-537,
+  R-556, R-558, R-563; ADR-0012, ADR-0044; manual §2, §6.1; AGENTS.md §5, §6.
+- Folded into: not yet
