@@ -1,0 +1,368 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import type { CommandSignals } from '#src/commands/entry-point.js'
+import type {
+  AutomaticDivisionSteps,
+  AutomaticEnding,
+} from '#src/viewer/automatic-flow.js'
+import {
+  AutomaticViewer,
+  type AutomaticViewerProps,
+} from '#src/viewer/automatic-viewer.js'
+import { defaultPace } from '#src/viewer/playback-pace.js'
+import {
+  automaticViewerTitle,
+  blankQueryLine,
+  keyHints,
+  leaveQuery,
+  queryHint,
+  queryPlaceholder,
+} from '#src/viewer/viewer-wording.js'
+
+import { plainFrame, renderAt } from '../support/ink-terminal.js'
+import { waitFor, waitForReady, yieldMacrotask } from '../support/ink-waits.js'
+import {
+  ARROW_DOWN,
+  ARROW_UP,
+  BACKSPACE,
+  CTRL_C,
+  ENTER,
+  ESCAPE,
+  TAB,
+} from '../support/keystrokes.js'
+import { inkSectionsFixture, readoutCases } from '../support/readout-cases.js'
+
+// `hexagram-random`'s Viewer at its Query box (CLI manual, sections 6.1
+// and 6.3): the Query typed, a blank one refused with plain casting's
+// line, every key held by the box while it is open, the tabs behind it
+// unmoved, and quitting with a Query typed asking first. The Viewer is
+// mounted at a size, so its `onReady` fires once it is drawn at that
+// size, and runs over fake steps: no port, no Journal, no bin.
+
+await vi.hoisted(async () => {
+  const { env } = await import('node:process')
+  env.FORCE_COLOR = '1'
+})
+
+const PAGE_DOWN = '\u001B[6~'
+const PAGE_UP = '\u001B[5~'
+const HOME = '\u001B[H'
+const END = '\u001B[F'
+
+const cast = readoutCases.find((each) => each.name === 'cast-x-zhi-x')
+if (cast?.consultation.origin !== 'cast') throw new Error('no cast case')
+const consultation = cast.consultation
+const sections = inkSectionsFixture('ink-cast-x-zhi-x.json')
+
+/** A SIGINT the test sends, as from outside the terminal's keys. */
+function fakeSignals() {
+  const listeners = new Set<() => void>()
+  const signals = {
+    on: vi.fn((_event: 'SIGINT', listener: () => void) => {
+      listeners.add(listener)
+    }),
+    off: vi.fn((_event: 'SIGINT', listener: () => void) => {
+      listeners.delete(listener)
+    }),
+  } satisfies CommandSignals
+  return {
+    signals,
+    listeners,
+    interrupt: () => {
+      for (const listener of listeners) listener()
+    },
+  }
+}
+
+function fakeSteps() {
+  return {
+    cast: vi.fn<AutomaticDivisionSteps['cast']>(() => ({
+      outcome: 'cast',
+      consultation,
+    })),
+    readout: vi.fn<AutomaticDivisionSteps['readout']>(() =>
+      Promise.resolve({ outcome: 'built', sections }),
+    ),
+    keep: vi.fn<AutomaticDivisionSteps['keep']>(() =>
+      Promise.resolve({ outcome: 'kept', file: 'journal/a.md' }),
+    ),
+  } satisfies AutomaticDivisionSteps
+}
+
+const mounted: { unmount: () => void }[] = []
+
+afterEach(() => {
+  for (const each of mounted.splice(0)) each.unmount()
+})
+
+async function viewer(
+  overrides: Partial<AutomaticViewerProps> = {},
+  columns = 80,
+  rows = 20,
+) {
+  const steps = fakeSteps()
+  const { signals, listeners, interrupt } = fakeSignals()
+  const onEnd = vi.fn<(ending: AutomaticEnding) => void>()
+  const onReady = vi.fn()
+  const props: AutomaticViewerProps = {
+    steps,
+    typedInput: true,
+    colour: true,
+    wrapWidth: 120,
+    pace: defaultPace,
+    signals,
+    onEnd,
+    onReady,
+    ...overrides,
+  }
+  const screen = await renderAt(<AutomaticViewer {...props} />, columns, rows)
+  mounted.push(screen)
+  await waitForReady(onReady)
+  const plain = (): string => plainFrame(screen.lastFrame() ?? '')
+  return { ...screen, steps, signals, listeners, interrupt, onEnd, plain }
+}
+
+/** Writes each key alone, as a person types. */
+async function type(
+  stdin: { readonly write: (data: string) => void },
+  keys: readonly string[],
+): Promise<void> {
+  for (const key of keys) {
+    stdin.write(key)
+    await yieldMacrotask()
+  }
+}
+
+/** The frame's rows but the Query box's, whose rows start with its bar. */
+const behindTheQuery = (plain: string): readonly string[] =>
+  plain.split('\n').filter((row) => !row.includes('▌'))
+
+/** Waits for a confirmation's wording, then for its key handler to bind. */
+async function confirmationShown(plain: () => string): Promise<void> {
+  await waitFor(() => {
+    expect(plain()).toContain(leaveQuery.title)
+    for (const line of leaveQuery.body) expect(plain()).toContain(line)
+    expect(plain()).toContain(leaveQuery.prompt)
+  })
+  // The Viewer gives no witness for the confirmation's own handler; one
+  // macrotask lets its binding effect run (ADR-0012).
+  await yieldMacrotask()
+}
+
+describe('the Viewer as it opens', () => {
+  it('shows its title, the empty Query box and the Query hint', async () => {
+    const screen = await viewer()
+    const plain = screen.plain()
+    expect(plain).toContain(automaticViewerTitle)
+    expect(plain).toContain('▌')
+    expect(plain).toContain(queryPlaceholder)
+    expect(plain).toContain(queryHint)
+    expect(plain).toContain(keyHints.query)
+  })
+
+  it('shows the Casting tab’s ledger with every Round to come', async () => {
+    const screen = await viewer()
+    expect(screen.plain()).toContain('·')
+  })
+
+  it('casts nothing before Enter', async () => {
+    const screen = await viewer()
+    await type(screen.stdin, ['W', 'i', 'l', 'l'])
+    await waitFor(() => expect(screen.plain()).toContain('Will'))
+    expect(screen.steps.cast).not.toHaveBeenCalled()
+    expect(screen.onEnd).not.toHaveBeenCalled()
+  })
+
+  it('listens for a SIGINT from outside the terminal', async () => {
+    const screen = await viewer()
+    expect(screen.listeners.size).toBe(1)
+  })
+})
+
+describe('typing the Query', () => {
+  it('types q and Space as text, never quitting or skipping', async () => {
+    const screen = await viewer()
+    await type(screen.stdin, ['q', ' ', 'q'])
+    await waitFor(() => expect(screen.plain()).toContain('q q'))
+    expect(screen.onEnd).not.toHaveBeenCalled()
+  })
+
+  it('takes a character off the end on Backspace', async () => {
+    const screen = await viewer()
+    await type(screen.stdin, ['W', 'i', 'l', 'l', BACKSPACE])
+    await waitFor(() => {
+      expect(screen.plain()).toContain('Wil')
+      expect(screen.plain()).not.toContain('Will')
+    })
+  })
+})
+
+describe('while the Query box is open it holds every key', () => {
+  it('leaves the Casting tab where it was and the Query exactly as typed', async () => {
+    const screen = await viewer()
+    const before = behindTheQuery(screen.plain())
+    await type(screen.stdin, [
+      'G',
+      'o',
+      'i',
+      'n',
+      'g',
+      ' ',
+      'G',
+      '4',
+      TAB,
+      PAGE_DOWN,
+      END,
+      ARROW_DOWN,
+      ARROW_UP,
+      PAGE_UP,
+      HOME,
+    ])
+    await waitFor(() => expect(screen.plain()).toContain('Going G4'))
+    expect(behindTheQuery(screen.plain())).toEqual(before)
+  })
+
+  it('scrolls nothing on Home, ↑ and PgUp, which would move a followed ledger', async () => {
+    const screen = await viewer()
+    const before = behindTheQuery(screen.plain())
+    await type(screen.stdin, [HOME, ARROW_UP, PAGE_UP, 'g'])
+    await waitFor(() => expect(screen.plain()).toMatch(/▌.*g/u))
+    expect(behindTheQuery(screen.plain())).toEqual(before)
+  })
+})
+
+describe('a blank Query', () => {
+  it('is refused on Enter with plain casting’s line in the footer', async () => {
+    const screen = await viewer()
+    screen.stdin.write(ENTER)
+    await waitFor(() => expect(screen.plain()).toContain(blankQueryLine))
+    expect(screen.steps.cast).not.toHaveBeenCalled()
+  })
+
+  it('is refused when it holds spaces alone', async () => {
+    const screen = await viewer()
+    await type(screen.stdin, [' ', ' ', ENTER])
+    await waitFor(() => expect(screen.plain()).toContain(blankQueryLine))
+    expect(screen.steps.cast).not.toHaveBeenCalled()
+  })
+
+  it('shows the line only until the next key', async () => {
+    const screen = await viewer()
+    screen.stdin.write(ENTER)
+    await waitFor(() => expect(screen.plain()).toContain(blankQueryLine))
+    screen.stdin.write('W')
+    await waitFor(() => {
+      expect(screen.plain()).not.toContain(blankQueryLine)
+      expect(screen.plain()).toContain(queryHint)
+    })
+  })
+})
+
+describe('Enter on a Query', () => {
+  it('casts once, with the Query typed', async () => {
+    const screen = await viewer()
+    await type(screen.stdin, [...'Will the ford hold?'])
+    await waitFor(() => expect(screen.plain()).toContain('Will the ford hold?'))
+    screen.stdin.write(ENTER)
+    await waitFor(() => expect(screen.steps.cast).toHaveBeenCalledTimes(1))
+    expect(screen.steps.cast).toHaveBeenCalledWith('Will the ford hold?')
+  })
+})
+
+describe('quitting at the Query box (CLI manual, section 6.1)', () => {
+  it('quits at once on Escape with nothing typed, keeping nothing', async () => {
+    const screen = await viewer()
+    screen.stdin.write(ESCAPE)
+    await waitFor(() =>
+      expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({ ending: 'quit' }),
+    )
+    expect(screen.plain()).not.toContain(leaveQuery.title)
+    expect(screen.steps.cast).not.toHaveBeenCalled()
+  })
+
+  it('quits at once on Ctrl+C with nothing typed', async () => {
+    const screen = await viewer()
+    screen.stdin.write(CTRL_C)
+    await waitFor(() =>
+      expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({ ending: 'quit' }),
+    )
+  })
+
+  it('quits at once when the Query holds spaces alone', async () => {
+    const screen = await viewer()
+    await type(screen.stdin, [' ', ' '])
+    screen.stdin.write(ESCAPE)
+    await waitFor(() =>
+      expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({ ending: 'quit' }),
+    )
+  })
+
+  it('asks before leaving a typed Query on Escape', async () => {
+    const screen = await viewer()
+    await type(screen.stdin, ['W', 'i', 'l', 'l'])
+    screen.stdin.write(ESCAPE)
+    await confirmationShown(screen.plain)
+    expect(screen.onEnd).not.toHaveBeenCalled()
+  })
+
+  it('asks before leaving a typed Query on Ctrl+C', async () => {
+    const screen = await viewer()
+    await type(screen.stdin, ['W', 'i', 'l', 'l'])
+    screen.stdin.write(CTRL_C)
+    await confirmationShown(screen.plain)
+    expect(screen.onEnd).not.toHaveBeenCalled()
+  })
+
+  it('asks before leaving a typed Query on a SIGINT from outside', async () => {
+    const screen = await viewer()
+    await type(screen.stdin, ['W', 'i', 'l', 'l'])
+    await waitFor(() => expect(screen.plain()).toContain('Will'))
+    screen.interrupt()
+    await confirmationShown(screen.plain)
+    expect(screen.onEnd).not.toHaveBeenCalled()
+  })
+
+  it('quits keeping nothing once confirmed', async () => {
+    const screen = await viewer()
+    await type(screen.stdin, ['W', 'i', 'l', 'l'])
+    screen.stdin.write(ESCAPE)
+    await confirmationShown(screen.plain)
+    screen.stdin.write('y')
+    await waitFor(() =>
+      expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({ ending: 'quit' }),
+    )
+    expect(screen.steps.cast).not.toHaveBeenCalled()
+  })
+
+  it('goes back to the Query as typed on N, and typing goes on', async () => {
+    const screen = await viewer()
+    await type(screen.stdin, ['W', 'i', 'l', 'l'])
+    screen.stdin.write(ESCAPE)
+    await confirmationShown(screen.plain)
+    screen.stdin.write('n')
+    await waitFor(() => expect(screen.plain()).not.toContain(leaveQuery.title))
+    await yieldMacrotask()
+    screen.stdin.write('s')
+    await waitFor(() => expect(screen.plain()).toContain('Wills'))
+    expect(screen.onEnd).not.toHaveBeenCalled()
+  })
+
+  it('types nothing into the Query while the confirmation is open', async () => {
+    const screen = await viewer()
+    await type(screen.stdin, ['W', 'i', 'l', 'l'])
+    screen.stdin.write(ESCAPE)
+    await confirmationShown(screen.plain)
+    await type(screen.stdin, ['x', ENTER])
+    expect(screen.plain()).not.toContain('Willx')
+    expect(screen.steps.cast).not.toHaveBeenCalled()
+    expect(screen.onEnd).not.toHaveBeenCalled()
+  })
+
+  it('stops listening for a SIGINT once it has ended and closed', async () => {
+    const screen = await viewer()
+    screen.stdin.write(ESCAPE)
+    await waitFor(() => expect(screen.onEnd).toHaveBeenCalled())
+    screen.unmount()
+    await waitFor(() => expect(screen.listeners.size).toBe(0))
+  })
+})
