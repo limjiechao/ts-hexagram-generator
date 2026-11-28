@@ -61,13 +61,18 @@ export function collapsedTabCount(position: number, tabs: number): string {
   return ` (${String(position)}/${String(tabs)})`
 }
 
+/** A Round named by its Line and Round: `Line 2/6 · Round 3/3`. */
+function roundName(line: LinePosition, round: 1 | 2 | 3): string {
+  return `Line ${String(line)}/6 · Round ${String(round)}/3`
+}
+
 /** A Round named by its Line and Round, then what it shows. */
 function roundHeading(
   line: LinePosition,
   round: 1 | 2 | 3,
   shown: string,
 ): string {
-  return `Line ${String(line)}/6 · Round ${String(round)}/3 — ${shown}`
+  return `${roundName(line, round)} — ${shown}`
 }
 
 /**
@@ -275,7 +280,7 @@ export function sweepingSliderTitle(
   line: LinePosition,
   round: 1 | 2 | 3,
 ): string {
-  throw new Error('not built', { cause: { line, round } })
+  return roundHeading(line, round, 'press Space to divide the stalks')
 }
 
 /**
@@ -287,7 +292,7 @@ export function sweepingSliderTitle(
  * its refusal `Pick a number from 1 to 47.`
  */
 export function typedPickHeading(line: LinePosition, round: 1 | 2 | 3): string {
-  throw new Error('not built', { cause: { line, round } })
+  return roundName(line, round)
 }
 
 /** The footer's key hints while the user divides, one line each. */
