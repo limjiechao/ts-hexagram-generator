@@ -392,10 +392,12 @@ describe('quitting at the Query box (CLI manual, section 6.1)', () => {
 /** A step's outcome the test settles when it chooses. */
 function deferred<T>() {
   let settle: (value: T) => void = () => {}
-  const promise = new Promise<T>((resolve) => {
+  let fail: (error: Error) => void = () => {}
+  const promise = new Promise<T>((resolve, reject) => {
     settle = resolve
+    fail = reject
   })
-  return { promise, settle }
+  return { promise, settle, fail }
 }
 
 /** A row's cells, without their padding. */
@@ -579,4 +581,67 @@ describe('while the Readout is built and the Consultation kept', () => {
     expect(screen.plain()).not.toContain('quit')
     keep.settle({ outcome: 'kept', file: 'journal/a.md' })
   })
+})
+
+describe('once the Viewer has failed as it was drawn', () => {
+  type Readout = Awaited<ReturnType<AutomaticDivisionSteps['readout']>>
+  const finishes: readonly {
+    readonly shown: string
+    readonly finish: (readout: ReturnType<typeof deferred<Readout>>) => void
+  }[] = [
+    {
+      shown: 'the Catalogue then fails',
+      finish: (readout) => {
+        readout.settle({ outcome: 'failed' })
+      },
+    },
+    {
+      shown:
+        'building the Readout then meets an error that is no port’s failure',
+      finish: (readout) => {
+        readout.fail(new Error('bug'))
+      },
+    },
+    {
+      shown: 'the Readout is then built',
+      finish: (readout) => {
+        readout.settle({ outcome: 'built', sections })
+      },
+    },
+  ]
+
+  it.each(finishes)(
+    'while the Readout is built, and $shown: it ends once with threw, and no keep starts',
+    async ({ finish }) => {
+      // React reports the error the boundary catches on the console.
+      const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+      try {
+        const onRoundReady = vi.fn()
+        const readout = deferred<Readout>()
+        const steps = fakeSteps()
+        steps.readout.mockImplementation(() => readout.promise)
+        const screen = await viewer({ steps, onRoundReady })
+        await castAndSkip(screen, onRoundReady)
+        await waitFor(() => expect(screen.plain()).toContain(keepingLine))
+
+        // An effect that throws, which the Viewer's boundary catches.
+        const failing: CommandSignals = {
+          on: () => {
+            throw new Error('render boom')
+          },
+          off: () => {},
+        }
+        screen.rerender(<AutomaticViewer {...screen.props} signals={failing} />)
+        await waitFor(() => expect(screen.onEnd).toHaveBeenCalledTimes(1))
+        expect(screen.onEnd.mock.calls[0]?.[0]?.ending).toBe('threw')
+
+        finish(readout)
+        await yieldMacrotask(200)
+        expect(steps.keep).toHaveBeenCalledTimes(0)
+        expect(screen.onEnd).toHaveBeenCalledTimes(1)
+      } finally {
+        quiet.mockRestore()
+      }
+    },
+  )
 })
