@@ -255,7 +255,8 @@ pnpm build && pnpm test
 Also run drift signals 1–4 (`pnpm drift:check`) once M-002 has landed, and
 the provers (`pnpm drift:prove`, R-387). Judge each command by its exit code,
 not its last line. If the diff touches an Ink component, also run
-`pnpm test:stress:once`.
+`TURBO_FORCE=true pnpm test:stress:once`, so turbo executes every task rather
+than replaying its cache, and confirm no "FULL TURBO" line (R-554, R-555).
 
 ### Step 7: Land and record
 

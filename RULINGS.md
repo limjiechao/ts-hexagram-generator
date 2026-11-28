@@ -7071,3 +7071,14 @@ test:stress:once`; whether the script itself changes is referred to the
 - Reason: R-350, R-353, R-544, R-547, R-551 (4), R-553; ADR-0042; AGENTS.md
   §3, §6.
 - Folded into: `docs/manual/cli.md` §6.7, §8 (the measured time was in §8)
+
+### R-555: The stress check is forced by the clerk, not the script
+
+- Date: 2026-11-28
+- Raised in: M-016 (the delegate's referral in R-554 (2))
+- Ruled by: owner
+- Ruling: a — the `test:stress*` scripts stay as they are; the clerk runs
+  `TURBO_FORCE=true pnpm test:stress:once` and confirms no "FULL TURBO"
+  line. `docs/agents/clerk.md` step 6 says so.
+- Reason: smallest change; nothing in the repository's tooling moves.
+- Folded into: `docs/agents/clerk.md` step 6
