@@ -7333,3 +7333,21 @@ test:stress:once`; whether the script itself changes is referred to the
   (recommended no).
 - Reason: R-350, R-401, R-534 Q-20, R-536, R-537, R-556, R-565; AGENTS.md §6.
 - Folded into: not yet
+
+### R-567: A Viewer crash after a stream ending is still thrown
+
+- Date: 2026-11-29
+- Raised in: M-017 slice 3, final review of the R-566 fixes
+- Ruled by: delegate (R-423)
+- Ruling: A — if the Viewer's error boundary reports `threw` after a stream
+  ending has settled the run but while the run still waits on the keep, the
+  run records it as it records a step error; once the keep completes it
+  writes the Catalogue line (if any), the kept or Journal line and the
+  stream line, then rethrows the drawing error. The first error recorded is
+  the one rethrown; a `threw` after the run has fully settled is out of
+  scope; an owed keep not started is still lost (R-566 (4)). A tester pins
+  four rows first. Separately, the reviewer's blocking finding — a keep
+  starting after the Viewer crashed — is fixed as a direct application of
+  R-566 (4). For the owner's digest.
+- Reason: R-536 (1), R-565 Q-56, R-566 (1), (4); AGENTS.md §6, §7.
+- Folded into: not yet
