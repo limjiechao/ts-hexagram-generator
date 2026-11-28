@@ -134,8 +134,13 @@ export async function randomFullScreenRun(
     if (ending.by === 'stream') {
       await watched.idle()
       // The Viewer reports a failure it caught meanwhile only as the keep
-      // settles, a few promise turns later: one turn of the event loop
-      // lets that report land before the lines are chosen.
+      // settles, a few promise turns after `idle` resolves. One turn of the
+      // event loop is enough because Ink 7.0.3 renders in React's legacy
+      // root, where the error boundary's `componentDidCatch` runs
+      // synchronously in the commit, so the report is a chain of
+      // microtasks, all drained before the next macrotask. Were the report
+      // ever delayed by a macrotask, as under concurrent rendering, this
+      // wait would no longer be enough.
       await new Promise((resolve) => {
         setImmediate(resolve)
       })
