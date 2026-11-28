@@ -21,7 +21,7 @@ function castCase(name: string): CastConsultation {
 }
 
 /** X之X, cast by Automatic Division, the one such case among the fixtures. */
-export const xZhiX = castCase('cast-x-zhi-x')
+export const xZhiX: CastConsultation = castCase('cast-x-zhi-x')
 
 const remainders: readonly Remainder[] = [1, 2, 3, 4]
 
