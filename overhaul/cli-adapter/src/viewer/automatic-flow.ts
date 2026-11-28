@@ -320,6 +320,8 @@ export type AutomaticEnding =
    * An error that is no port's failure. Met while the Readout was built,
    * the keep ran all the same, with `keep`'s outcome, so the error never
    * costs the Consultation; `keep` is absent when the keep itself threw.
+   * Thrown while the Viewer was drawn, `keep` is the last keep's outcome,
+   * once a keep already running has settled.
    */
   | {
       readonly ending: 'threw'

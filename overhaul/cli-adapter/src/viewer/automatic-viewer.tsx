@@ -1,8 +1,10 @@
 import { isQuery } from '@hexagram/consultation-journal/query'
 import { Box, Text, useInput, useWindowSize } from 'ink'
 import {
+  Component,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactElement,
@@ -102,8 +104,92 @@ export interface AutomaticViewerProps {
  * with the failure, `r` retrying; quitting then asks to discard it. Its
  * states are `automatic-flow.ts`'s; it runs the steps the state asks for,
  * and the timers of the playback.
+ *
+ * Should drawing it throw, it ends with `threw`, so the run can take it
+ * down: a keep already running completes first, and the ending carries
+ * the last keep's outcome; a keep owed but not yet started is not run.
  */
 export function AutomaticViewer(props: AutomaticViewerProps): ReactElement {
+  const ended = useRef(false)
+  const onEnd = useLatest(props.onEnd)
+  const end = useCallback(
+    (ending: AutomaticEnding): void => {
+      if (ended.current) return
+      ended.current = true
+      onEnd.current(ending)
+    },
+    [onEnd],
+  )
+  // The keep running, if any, and the last one's outcome, which outlive
+  // the drawn Viewer should it throw.
+  const keeps = useRef<{
+    running: Promise<unknown> | undefined
+    last: KeepOutcome | undefined
+  }>({ running: undefined, last: undefined })
+  const { steps } = props
+  const watched = useMemo(
+    (): AutomaticDivisionSteps => ({
+      cast: (query) => steps.cast(query),
+      readout: (consultation) => steps.readout(consultation),
+      keep: (consultation) => {
+        const keeping = steps.keep(consultation).then((outcome) => {
+          keeps.current.last = outcome
+          return outcome
+        })
+        keeps.current.running = keeping
+        return keeping
+      },
+    }),
+    [steps],
+  )
+  const drawingThrew = useCallback(
+    (error: unknown): void => {
+      const endWithKeep = (): void => {
+        const keep = keeps.current.last
+        end(
+          keep === undefined
+            ? { ending: 'threw', error }
+            : { ending: 'threw', error, keep },
+        )
+      }
+      // Whether the keep settles or rejects, the drawing's error is the one
+      // to end with.
+      Promise.resolve(keeps.current.running).then(endWithKeep, endWithKeep)
+    },
+    [end],
+  )
+  return (
+    <DrawingBoundary onError={drawingThrew}>
+      <ViewerBody {...props} steps={watched} onEnd={end} />
+    </DrawingBoundary>
+  )
+}
+
+/**
+ * Catches an error thrown while the Viewer is drawn, or by its effects,
+ * draws nothing after it, and hands the error on.
+ */
+class DrawingBoundary extends Component<
+  { readonly onError: (error: unknown) => void; readonly children: ReactNode },
+  { readonly failed: boolean }
+> {
+  override state = { failed: false }
+
+  static getDerivedStateFromError(): { readonly failed: boolean } {
+    return { failed: true }
+  }
+
+  override componentDidCatch(error: unknown): void {
+    this.props.onError(error)
+  }
+
+  override render(): ReactNode {
+    return this.state.failed ? null : this.props.children
+  }
+}
+
+/** The Viewer as drawn, inside its boundary. */
+function ViewerBody(props: AutomaticViewerProps): ReactElement {
   const { steps, typedInput, colour } = props
   const pace = timerSafePace(props.pace)
   const { columns } = useWindowSize()
