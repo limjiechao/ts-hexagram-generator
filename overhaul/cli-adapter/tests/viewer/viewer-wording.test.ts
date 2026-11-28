@@ -21,8 +21,12 @@ import {
   tabLabels,
   typedRevealHeading,
   typedRevealRound,
+  typedPickHeading,
   typedRevealSkip,
   verticalStatus,
+  virtualKeyHints,
+  virtualViewerTitle,
+  sweepingSliderTitle,
   wrapChip,
 } from '#src/viewer/viewer-wording.js'
 
@@ -223,5 +227,32 @@ describe('the typed reveal', () => {
 
   it('says how to skip', () => {
     expect(typedRevealSkip).toBe('Press Space to skip the rest.')
+  })
+})
+
+describe('hexagram-interactive’s own strings', () => {
+  it('titles the Viewer for Virtual Division', () => {
+    expect(virtualViewerTitle).toBe('Consultation · Virtual Division')
+  })
+
+  it('titles the sweeping slider by the Round and the key that divides', () => {
+    expect(sweepingSliderTitle(2, 3)).toBe(
+      'Line 2/6 · Round 3/3 — press Space to divide the stalks',
+    )
+    expect(sweepingSliderTitle(1, 1)).toBe(
+      'Line 1/6 · Round 1/3 — press Space to divide the stalks',
+    )
+  })
+
+  it('heads the typed Pick box by the Round alone', () => {
+    expect(typedPickHeading(2, 3)).toBe('Line 2/6 · Round 3/3')
+    expect(typedPickHeading(6, 1)).toBe('Line 6/6 · Round 1/3')
+  })
+
+  it('reads the key hints while the user divides', () => {
+    expect(virtualKeyHints).toEqual({
+      slider: 'Space: divide   </>: pan   Esc: quit   Ctrl+C: quit',
+      typed: 'Enter: divide   Esc: quit   Ctrl+C: quit',
+    })
   })
 })
