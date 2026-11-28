@@ -244,3 +244,63 @@ export const discardConsultation: ConfirmationWording = {
   ],
   prompt: 'Press Y to discard · N to go back',
 }
+
+/*
+ * `hexagram-interactive`'s Viewer (CLI manual, section 6.4) draws every
+ * string above too, but for the title, the sweeping slider's title, the
+ * typed Pick's box and the key hints while the user divides, below. The
+ * Query box, the progress line, the heaps row, the keep's lines and the
+ * three confirmations are the same knowledge and are reused, not repeated:
+ * an abandoned Virtual Casting keeps nothing, as an abandoned Automatic
+ * one does. The typed Pick's prompt and refusal are plain casting's
+ * `pickPrompt` and `invalidPickLine`, so a Pick is asked for in one
+ * wording whichever mode asks.
+ */
+
+/**
+ * The title line above the Query in `hexagram-interactive`'s Viewer.
+ * Today's is `Consultation · interactive`, which names Virtual Division by
+ * a word the glossary avoids.
+ */
+export const virtualViewerTitle = 'Consultation · Virtual Division'
+
+/**
+ * The sweeping slider's title, while the user makes a Round's Division
+ * and while its Pick is shown: `Line 2/6 · Round 3/3 — press Space to
+ * divide the stalks`. Today's is `Line 2/6 · Cast 3/3: — Press SPACE to
+ * part the stalks`, which names a Round, a Division and the key by forms
+ * the glossary and the manual avoid.
+ */
+export function sweepingSliderTitle(
+  line: LinePosition,
+  round: 1 | 2 | 3,
+): string {
+  throw new Error('not built', { cause: { line, round } })
+}
+
+/**
+ * The typed Pick box's first row, the Round awaiting a Pick: `Line 2/6 ·
+ * Round 3/3`. Today's is `Line 2/6 · Cast 3/3`. The row under it is plain
+ * casting's `pickPrompt` with the Pick typed so far, and under that, after
+ * a refused Pick until the next key, plain casting's `invalidPickLine`.
+ * Today's prompt is `Divide the stalks. Pick a number from 1 to 47: ` and
+ * its refusal `Pick a number from 1 to 47.`
+ */
+export function typedPickHeading(line: LinePosition, round: 1 | 2 | 3): string {
+  throw new Error('not built', { cause: { line, round } })
+}
+
+/** The footer's key hints while the user divides, one line each. */
+export const virtualKeyHints = {
+  /**
+   * While the sweeping slider awaits `Space`, and while the Pick it made
+   * is shown. Today's reads `SPACE: part …`, which names the key and the
+   * Division by forms the manual and the glossary avoid.
+   */
+  slider: 'Space: divide   </>: pan   Esc: quit   Ctrl+C: quit',
+  /**
+   * While the typed Pick box awaits `Enter`. Today's reads `Enter: commit
+   * …`.
+   */
+  typed: 'Enter: divide   Esc: quit   Ctrl+C: quit',
+} as const
