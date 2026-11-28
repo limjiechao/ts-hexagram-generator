@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { defaultPace, sliderStepMs } from '#src/viewer/playback-pace.js'
+import {
+  defaultPace,
+  defaultVirtualPace,
+  sliderStepMs,
+  timerSafeVirtualPace,
+} from '#src/viewer/playback-pace.js'
 
 // The pace Automatic Division plays back at (CLI manual, sections 7 and
 // 8). Ported from today's `deriveTickMs` rows, whose `max` with a minimum
@@ -67,5 +72,36 @@ describe('one step of the slider', () => {
         expect(step).toBeGreaterThanOrEqual(30)
         expect(step).toBeLessThanOrEqual(250)
       }
+  })
+})
+
+describe('the Virtual pace', () => {
+  it('is the manual’s by default: a 1.8 s sweep, each Pick shown for 1 s', () => {
+    expect(defaultVirtualPace).toEqual({
+      sliderSweepMs: 1800,
+      pickShownMs: 1000,
+    })
+  })
+
+  it('keeps every time a timer can wait as it is', () => {
+    expect(timerSafeVirtualPace({ sliderSweepMs: 1, pickShownMs: 0 })).toEqual({
+      sliderSweepMs: 1,
+      pickShownMs: 0,
+    })
+    expect(
+      timerSafeVirtualPace({
+        sliderSweepMs: 2_147_483_647,
+        pickShownMs: 2_147_483_647,
+      }),
+    ).toEqual({ sliderSweepMs: 2_147_483_647, pickShownMs: 2_147_483_647 })
+  })
+
+  it('holds a time past the longest delay Node’s timers keep to that delay', () => {
+    expect(
+      timerSafeVirtualPace({
+        sliderSweepMs: 2_147_483_648,
+        pickShownMs: Number.MAX_VALUE,
+      }),
+    ).toEqual({ sliderSweepMs: 2_147_483_647, pickShownMs: 2_147_483_647 })
   })
 })
