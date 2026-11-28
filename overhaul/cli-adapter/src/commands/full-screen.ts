@@ -1,3 +1,4 @@
+import { render } from 'ink'
 import type { ReactElement } from 'react'
 
 import type { Mode } from '#src/commands/not-built.js'
@@ -8,9 +9,7 @@ import type { Mode } from '#src/commands/not-built.js'
  * fakes both fit them; Ink needs Node's streams, and no assertion may make
  * a fake one (ADR-0042's ban on type assertions). So the terminal brings
  * its own way to mount: the bin's draws with Ink on the process's streams,
- * a test's with `ink-testing-library`. Once ratified, `CommandIo` gains
- * `readonly mountFullScreen: MountFullScreen` and `processIo` passes
- * `processMount(process)`.
+ * a test's with `ink-testing-library`.
  */
 
 /** What a full-screen command asks the terminal to draw. */
@@ -44,5 +43,23 @@ export type MountFullScreen = (screen: FullScreen) => MountedFullScreen
  * the terminal's resizes itself.
  */
 export function processMount(process: NodeJS.Process): MountFullScreen {
-  throw new Error('not built', { cause: { process } })
+  return ({ viewer }) => {
+    const instance = render(viewer, {
+      stdin: process.stdin,
+      stdout: process.stdout,
+      stderr: process.stderr,
+      interactive: true,
+      alternateScreen: true,
+      exitOnCtrlC: false,
+      patchConsole: false,
+    })
+    return {
+      unmount: async () => {
+        instance.unmount()
+        // Settles once Ink has written its last frame and left the
+        // alternate screen.
+        await instance.waitUntilExit()
+      },
+    }
+  }
 }

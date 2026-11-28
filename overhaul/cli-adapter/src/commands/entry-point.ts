@@ -2,6 +2,7 @@ import type { Buffer } from 'node:buffer'
 
 import type { MarkdownConsultationStore } from '@hexagram/store-markdown/markdown-consultation-store'
 
+import type { MountFullScreen } from '#src/commands/full-screen.js'
 import type { composeCli } from '#src/composition-root.js'
 import type { CompilePdf } from '#src/typst-pdf.js'
 
@@ -92,6 +93,11 @@ export interface CommandIo {
     readonly NO_COLOR?: string | undefined
     readonly CI?: string | undefined
   }
+  /**
+   * How a full-screen command draws its Viewer on this terminal: the
+   * process's own with Ink, a test's in process.
+   */
+  readonly mountFullScreen: MountFullScreen
 }
 
 /**

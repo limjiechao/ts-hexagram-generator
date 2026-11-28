@@ -4,14 +4,15 @@ import { systemClock } from '@hexagram/node-effects/system-clock'
 import { markdownConsultationStore } from '@hexagram/store-markdown/markdown-consultation-store'
 
 import type { CommandIo, CommandPorts } from '#src/commands/entry-point.js'
+import { processMount } from '#src/commands/full-screen.js'
 import { journalFolder } from '#src/journal-folder.js'
 import { markdownBodyRenderer } from '#src/readout/markdown-body.js'
 import { exportFontFolder, typstPdfCompiler } from '#src/typst-pdf.js'
 
 /**
  * The process's own terminal, as a command takes it: stdout decides the mode
- * (ADR-0010, amended by ADR-0044), and the environment is read for `NO_COLOR`
- * and `CI` only.
+ * (ADR-0010, amended by ADR-0044), the environment is read for `NO_COLOR`
+ * and `CI` only, and a Viewer is drawn with Ink on the process's streams.
  */
 export function processIo(process: NodeJS.Process): CommandIo {
   // A piped stdout has no `isTTY` at all, whatever Node's types say.
@@ -25,6 +26,7 @@ export function processIo(process: NodeJS.Process): CommandIo {
     rows: isTTY ? process.stdout.rows : undefined,
     columns: isTTY ? process.stdout.columns : undefined,
     env: { NO_COLOR: process.env.NO_COLOR, CI: process.env.CI },
+    mountFullScreen: processMount(process),
   }
 }
 
