@@ -8,6 +8,10 @@ import {
   queryPlaceholder,
   sliderHeaps,
   sliderTitle,
+  typedRevealHeading,
+  typedRevealPick,
+  typedRevealRound,
+  typedRevealSkip,
 } from '#src/viewer/viewer-wording.js'
 
 /*
@@ -233,6 +237,9 @@ export function SettlingSlider(props: SettlingSliderProps): ReactElement {
 /** The columns a box's border takes from its width, one each side. */
 const borderColumns = 2
 
+/** The rows a box's border takes, one above and one below. */
+const borderRows = 2
+
 /**
  * The rows and the whole width the settling slider takes for a Round, its
  * border included: wider than the terminal, the box pans.
@@ -249,7 +256,7 @@ export function settlingSliderSize(round: RoundShown): {
       sliderHeaps(round.stalks, { settled: false, glyph: turningGlyphs[0] }),
     ),
   )
-  return { rows: 5 + borderColumns, columns: widest + borderColumns }
+  return { rows: 5 + borderRows, columns: widest + borderColumns }
 }
 
 /** The glyphs each heap turns through while the slider moves, as today. */
@@ -330,5 +337,53 @@ export interface TypedRevealProps {
  * is never left watching an animation (ADR-0010, ADR-0044).
  */
 export function TypedReveal(props: TypedRevealProps): ReactElement {
-  return <Text>{`not built: ${String(props.round.pick)}`}</Text>
+  const { round, revealMs, innerColumns, active } = props
+  const [appeared, setAppeared] = useState(false)
+  const onShown = useLatest(props.onShown)
+
+  useEffect(() => {
+    if (!active || appeared) return
+    // Stopped by a confirmation and started again, the pause starts again
+    // in full.
+    const pause = setTimeout(() => {
+      setAppeared(true)
+      onShown.current()
+    }, revealMs)
+    return () => {
+      clearTimeout(pause)
+    }
+  }, [active, appeared, revealMs, onShown])
+
+  useInput(
+    (input, key) => {
+      if (input === ' ' && !key.ctrl && !key.meta) props.onSkip()
+    },
+    { isActive: active },
+  )
+  useReadyOnce(active, props.onReady)
+
+  const rows = [
+    typedRevealHeading,
+    appeared
+      ? typedRevealPick(round.line, round.round, round.pick)
+      : typedRevealRound(round.line, round.round),
+    typedRevealSkip,
+  ]
+  return (
+    <Box
+      borderStyle="round"
+      width={innerColumns}
+      flexShrink={0}
+      flexDirection="column"
+    >
+      {rows.map((row, index) => (
+        <Text key={index} bold={index === 0} wrap="truncate-end">
+          {row}
+        </Text>
+      ))}
+    </Box>
+  )
 }
+
+/** The rows the typed reveal takes: its three and its border's two. */
+export const typedRevealRows: number = 3 + borderRows
