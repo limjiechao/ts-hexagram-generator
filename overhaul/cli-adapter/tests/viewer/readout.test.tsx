@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import type { InkSections } from '#src/readout/ink-sections.js'
 import { textWidth } from '#src/readout/text-width.js'
-import { Confirmation } from '#src/viewer/confirmation.js'
+import { Confirmation, confirmationRows } from '#src/viewer/confirmation.js'
 import type { TabId } from '#src/viewer/readout-screen-model.js'
 import {
   ReadoutScreen,
@@ -1030,6 +1030,51 @@ describe('quitting', () => {
     await waitFor(() => expect(onQuit).toHaveBeenCalledTimes(1))
     screen.stdin.write(CTRL_C)
     await waitFor(() => expect(onInterrupt).toHaveBeenCalledTimes(1))
+    screen.unmount()
+  })
+})
+
+describe('a narrow confirmation', () => {
+  it('shows its whole wording on a 30-column screen, every line within it', async () => {
+    // The screen's inner columns: 30 less its padding and scrollbar.
+    const innerColumns = 27
+    const confirmationReady = vi.fn()
+    const screen = await mount(
+      {
+        keysHeld: true,
+        box: {
+          rows: confirmationRows(abandonCasting, innerColumns),
+          columns: innerColumns,
+          panResetKey: 'confirm',
+          render: (columns) => (
+            <Confirmation
+              wording={abandonCasting}
+              innerColumns={columns}
+              colour
+              onConfirm={() => {}}
+              onCancel={() => {}}
+              onReady={confirmationReady}
+            />
+          ),
+        },
+      },
+      30,
+      20,
+    )
+    await waitForReady(confirmationReady)
+    await waitFor(() => {
+      const words = screen
+        .plain()
+        .replaceAll(/[│╭╮╰╯─]/gu, ' ')
+        .replaceAll(/\s+/gu, ' ')
+      for (const text of [
+        abandonCasting.title,
+        ...abandonCasting.body,
+        abandonCasting.prompt,
+      ])
+        expect(words).toContain(text)
+    })
+    expect(fitsTerminal(screen.frame(), 30, 20)).toBe(true)
     screen.unmount()
   })
 })
