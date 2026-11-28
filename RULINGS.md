@@ -7187,3 +7187,25 @@ test:stress:once`; whether the script itself changes is referred to the
   whole width.
 - Reason: R-375, R-382, R-559; manual §6.1, §7; ADR-0042; AGENTS.md §6.
 - Folded into: not yet
+
+### R-561: M-017 slice 1's review items
+
+- Date: 2026-11-29
+- Raised in: M-017 slice 1 review (41c1482 to 75de54d)
+- Ruled by: delegate (R-423)
+- Ruling: (1) fix now: the screen's key updater computes the extent for the
+  tab it is given, so two keys in one read (e.g. `4` then End) move by the
+  new tab's extent; a tester pins a one-chunk row. (2) the confirmation
+  box's rows follow its wrapped lines (pre-wrapped with `rowsOf` at the
+  box's inner width, each row truncated), so its title and body survive on
+  terminals under about 46 columns; one row at about 30 columns. (3)
+  `wrapped()` never ends an empty row: a character wider than the width
+  opens its own row, an over-wide indent is dropped without a blank row;
+  two unit rows. (4) a 1-column terminal overflowing by one column is
+  accepted as a known limit. (5) control characters in outside text on
+  terminal output are referred to the owner; slice 2 is not blocked, but
+  the history viewer and any import-facing display wait for the answer. (6)
+  for slice 2: while the Query box is open it holds every key, so typing
+  never scrolls the Readout. For the owner's digest: (2) and (4).
+- Reason: R-346, R-531, R-557, R-559; manual §6.1; AGENTS.md §5, §6.
+- Folded into: not yet
