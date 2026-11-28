@@ -52,15 +52,18 @@ export function QueryBox(props: QueryBoxProps): ReactElement {
         props.onEnter()
         return
       }
+      // The cursor always sits at the end of the draft, so Forward-Delete
+      // has nothing after it to take and takes the character before it.
       if (key.backspace || key.delete) {
         props.onDraft(withoutLastCharacter)
         return
       }
       if (key.escape || key.ctrl || key.meta) return
+      const typed = [...input].length > 1 ? pasted(input) : input
       // Every other key that types nothing (Tab, the arrows, the page keys)
       // comes as no input or a control character, and is the screen's.
-      if (input !== '' && !/\p{Cc}/u.test(input))
-        props.onDraft((latest) => latest + input)
+      if (typed !== '' && !/\p{Cc}/u.test(typed))
+        props.onDraft((latest) => latest + typed)
     },
     { isActive: editing },
   )
@@ -87,6 +90,18 @@ export function QueryBox(props: QueryBoxProps): ReactElement {
       ))}
     </Box>
   )
+}
+
+/**
+ * A chunk of more than one character, as a paste comes, typed on the
+ * Query's one line: each run of line breaks and each tab becomes one space,
+ * and every other control character is dropped.
+ */
+function pasted(chunk: string): string {
+  return chunk
+    .replaceAll(/[\r\n]+/gu, ' ')
+    .replaceAll('\t', ' ')
+    .replaceAll(/\p{Cc}/gu, '')
 }
 
 /** A draft less its last character; an empty draft stays empty. */
