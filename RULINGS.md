@@ -7168,3 +7168,22 @@ test:stress:once`; whether the script itself changes is referred to the
 - Reason: R-360, R-375, R-382, R-519, R-524 to R-527, R-556; ADR-0009,
   ADR-0012, ADR-0044; manual §5, §6.1; AGENTS.md §6.
 - Folded into: not yet
+
+### R-560: M-017 slice 1's footer conflict and Tier-B choices
+
+- Date: 2026-11-29
+- Raised in: M-017 slice 1 (implementer's 41c1482 to 75de54d)
+- Ruled by: delegate (R-423)
+- Ruling: Q-40 A — the five pan rows in `readout.test.tsx` mount at 100
+  columns instead of 60 (the status, not the hints, is what gets cut, so at
+  60 no pan status can show); their intent is kept. Q-41 — "pans by
+  terminal column" expects `ING:`, not `TING:`, after four columns. The
+  implementer's choices are ratified: a resize during playback re-seats the
+  followed row; `onReady` fires once the key handler is bound and the screen
+  is drawn at its stdout's size (slice 2 mounts the same way); the wrap
+  width is the smaller of the inner columns and `wrapWidth`, with no
+  100-column floor (manual §7, "capped to the terminal"; for the owner's
+  digest, a departure from today); `BelowTabsBox.columns` is the box's
+  whole width.
+- Reason: R-375, R-382, R-559; manual §6.1, §7; ADR-0042; AGENTS.md §6.
+- Folded into: not yet
