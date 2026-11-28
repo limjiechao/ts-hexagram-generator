@@ -4,12 +4,6 @@ import { setImmediate } from 'node:timers'
 
 import type { ConsultationStore } from '@hexagram/application/consultation-store'
 import { bundledScriptureCatalogue } from '@hexagram/catalogue-bundled/bundled-scripture-catalogue'
-import type { CastConsultation } from '@hexagram/consultation-journal/cast-consultation'
-import { isConsultationId } from '@hexagram/consultation-journal/consultation-id'
-import { isQuery } from '@hexagram/consultation-journal/query'
-import type { CompleteCasting, PartialCasting } from '@hexagram/oracle/casting'
-import { divide, emptyCasting, nextRound } from '@hexagram/oracle/division'
-import type { Remainder } from '@hexagram/oracle/remainder'
 import { defaultReadingPreference } from '@hexagram/scripture-catalogue/default-reading-preference'
 import { consultationFileName } from '@hexagram/store-markdown/markdown-consultation-store'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -60,19 +54,21 @@ import { noFullScreen } from '../support/no-full-screen.js'
 import {
   brokenPipe,
   filesIn,
-  idDraws,
-  idRandomPart,
   keptIn,
   recordingPorts,
   removeTemporaryJournals,
   temporaryJournal as temporaryJournalIn,
   throwingList,
-  timeCharacters,
   unwritableJournal as unwritableJournalIn,
   type PortOptions,
 } from '../support/plain-casting-ports.js'
-import { inkSectionsFixture, readoutCases } from '../support/readout-cases.js'
+import { inkSectionsFixture } from '../support/readout-cases.js'
 import { emit, type Listener } from '../support/scripted-terminal.js'
+import {
+  allDraws,
+  expectedConsultation,
+  xZhiX,
+} from '../support/x-zhi-x-cast.js'
 
 // `hexagram-random` full-screen (CLI manual, sections 6.1 and 6.3):
 // `randomFullScreenRun` driven in process, its Viewer mounted on a
@@ -93,52 +89,7 @@ await vi.hoisted(async () => {
 
 const line = (text: string): string => `${text}\n`
 
-const castCase = readoutCases.find((each) => each.name === 'cast-x-zhi-x')
-if (castCase?.consultation.origin !== 'cast') throw new Error('no cast case')
-/** X之X, cast by Automatic Division, the one such case among the fixtures. */
-const xZhiX = castCase.consultation
 const xZhiXSections = inkSectionsFixture('ink-cast-x-zhi-x.json')
-
-// The draws and the Consultation below repeat `random-plain.test.ts`'s:
-// both runs cast through use case 1's steps from the Empty Casting
-// (ADR-0038), so they draw alike.
-
-const remainders: readonly Remainder[] = [1, 2, 3, 4]
-
-/**
- * The draws by which the Remainder-Group policy makes this Casting's Picks
- * (ADR-0023): for each Round, the draw of the Pick's Remainder Group, then
- * its place within the group.
- */
-function pickDraws(casting: CompleteCasting): number[] {
-  const draws: number[] = []
-  let partial: PartialCasting = emptyCasting
-  for (const pick of casting.rounds.flat().map((round) => round.pick)) {
-    const next = nextRound(partial)
-    if (next.outcome !== 'next') throw new Error('the Casting did not replay')
-    const at = remainders.findIndex((remainder) =>
-      next.round.remainderGroups[remainder].includes(pick),
-    )
-    const remainder = remainders[at]
-    if (remainder === undefined) throw new Error(`no group holds ${pick}`)
-    draws.push(at, next.round.remainderGroups[remainder].indexOf(pick))
-    const result = divide(partial, pick)
-    if (result.outcome !== 'divided') throw new Error(`refused Pick ${pick}`)
-    if (result.casting.state === 'partial') partial = result.casting
-  }
-  return draws
-}
-
-/** Every draw a run makes: the eighteen Picks, then the Id's sixteen. */
-const allDraws = [...pickDraws(xZhiX.casting), ...idDraws]
-
-/** The Cast Consultation a run keeps of X之X's Query, by Automatic Division. */
-function expectedConsultation(): CastConsultation {
-  if (!isQuery(xZhiX.query)) throw new Error('a blank Query')
-  const id = `${timeCharacters(xZhiX.divinedAt.epochMilliseconds)}${idRandomPart}`
-  if (!isConsultationId(id)) throw new Error(`${id} is no ULID`)
-  return { ...xZhiX, id, divisionMethod: 'automatic' }
-}
 
 afterEach(removeTemporaryJournals)
 

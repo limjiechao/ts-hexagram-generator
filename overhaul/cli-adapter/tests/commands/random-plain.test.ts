@@ -5,11 +5,6 @@ import { consultationReadoutFor } from '@hexagram/application/consultation-reado
 import type { ScriptureCatalogue } from '@hexagram/application/scripture-catalogue'
 import { bundledScriptureCatalogue } from '@hexagram/catalogue-bundled/bundled-scripture-catalogue'
 import type { CastConsultation } from '@hexagram/consultation-journal/cast-consultation'
-import { isConsultationId } from '@hexagram/consultation-journal/consultation-id'
-import { isQuery } from '@hexagram/consultation-journal/query'
-import type { CompleteCasting, PartialCasting } from '@hexagram/oracle/casting'
-import { divide, emptyCasting, nextRound } from '@hexagram/oracle/division'
-import type { Remainder } from '@hexagram/oracle/remainder'
 import { defaultReadingPreference } from '@hexagram/scripture-catalogue/default-reading-preference'
 import type { ReadingPreference } from '@hexagram/scripture-catalogue/reading-preference'
 import { consultationFileName } from '@hexagram/store-markdown/markdown-consultation-store'
@@ -32,19 +27,16 @@ import {
   brokenPipe,
   editionId,
   filesIn,
-  idDraws,
-  idRandomPart,
   keptConsultations,
   keptIn,
   recordingPorts,
   removeTemporaryJournals,
   temporaryJournal as temporaryJournalIn,
   throwingList,
-  timeCharacters,
   unwritableJournal as unwritableJournalIn,
   type PortOptions,
 } from '../support/plain-casting-ports.js'
-import { readoutCases, readoutFixture } from '../support/readout-cases.js'
+import { readoutFixture } from '../support/readout-cases.js'
 import {
   chunk,
   ctrlC,
@@ -55,6 +47,11 @@ import {
   type ScriptedTerminal,
   type Step,
 } from '../support/scripted-terminal.js'
+import {
+  allDraws,
+  expectedConsultation,
+  xZhiX,
+} from '../support/x-zhi-x-cast.js'
 
 // `hexagram-random` in plain mode (CLI manual, sections 6.3 and 7), driven
 // in process through its entry point over a Journal in a fresh folder under
@@ -65,58 +62,7 @@ import {
 
 const line = (text: string): string => `${text}\n`
 
-function castCase(name: string): CastConsultation {
-  const found = readoutCases.find((each) => each.name === name)
-  if (found?.consultation.origin !== 'cast')
-    throw new Error(`no cast Readout case ${name}`)
-  return found.consultation
-}
-
-/** X之X, cast by Automatic Division, the one such case among the fixtures. */
-const xZhiX = castCase('cast-x-zhi-x')
 const xZhiXFixture = readoutFixture('plain-cast-x-zhi-x.txt')
-
-const remainders: readonly Remainder[] = [1, 2, 3, 4]
-
-/**
- * The draws by which the Remainder-Group policy makes this Casting's Picks
- * (ADR-0023): for each Round, the draw of the Pick's Remainder Group, 0 to
- * 3 for Remainders 1 to 4, then its place within the group.
- */
-function pickDraws(casting: CompleteCasting): number[] {
-  const draws: number[] = []
-  let partial: PartialCasting = emptyCasting
-  for (const pick of casting.rounds.flat().map((round) => round.pick)) {
-    const next = nextRound(partial)
-    if (next.outcome !== 'next') throw new Error('the Casting did not replay')
-    const at = remainders.findIndex((remainder) =>
-      next.round.remainderGroups[remainder].includes(pick),
-    )
-    const remainder = remainders[at]
-    if (remainder === undefined) throw new Error(`no group holds ${pick}`)
-    draws.push(at, next.round.remainderGroups[remainder].indexOf(pick))
-    const result = divide(partial, pick)
-    if (result.outcome !== 'divided') throw new Error(`refused Pick ${pick}`)
-    if (result.casting.state === 'partial') partial = result.casting
-  }
-  return draws
-}
-
-/** Every draw a run makes: the eighteen Picks, then the Id's sixteen. */
-const allDraws = [...pickDraws(xZhiX.casting), ...idDraws]
-
-/** The Cast Consultation a run keeps of this Query, by Automatic Division. */
-function expectedConsultation(query: string = xZhiX.query): CastConsultation {
-  if (!isQuery(query)) throw new Error('a blank Query')
-  const id = `${timeCharacters(xZhiX.divinedAt.epochMilliseconds)}${idRandomPart}`
-  if (!isConsultationId(id)) throw new Error(`${id} is no ULID`)
-  return {
-    ...xZhiX,
-    id,
-    query,
-    divisionMethod: 'automatic',
-  }
-}
 
 /** The plain Readout of a Consultation, from the bundled Catalogue. */
 async function readoutOf(
