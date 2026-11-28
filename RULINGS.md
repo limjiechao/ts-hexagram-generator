@@ -7120,3 +7120,27 @@ test:stress:once`; whether the script itself changes is referred to the
   R-524, R-527, R-531, R-532, R-534, R-536, R-542, R-543; ADR-0009,
   ADR-0012, ADR-0044; manual §2, §3, §4, §6.1, §6.3, §7; AGENTS.md §4 to §6.
 - Folded into: not yet
+
+### R-557: Quitting with a typed Query asks first
+
+- Date: 2026-11-29
+- Raised in: M-017, question Q-M-017-8 (referred by the delegate)
+- Ruled by: owner
+- Ruling: B — quitting at the Query box with a non-blank typed Query asks
+  for confirmation, as today; a third confirmation's wording is drafted for
+  ratification. Manual §6.1's "unsaved work" includes a typed Query.
+- Reason: a long Query lost to a stray Escape is the loss §6.1 guards
+  against.
+- Folded into: not yet
+
+### R-558: The kept line is printed after the full-screen view closes
+
+- Date: 2026-11-29
+- Raised in: M-017, question Q-M-017-12 (referred by the delegate)
+- Ruled by: owner
+- Ruling: B — when the user quits a full-screen casting after the
+  Consultation is kept, the kept line ("Consultation kept in <path>.") is
+  written to stderr below the restored terminal, exit 0, as plain mode does.
+- Reason: the alternate screen erases the footer; the path should survive
+  the screen.
+- Folded into: not yet
