@@ -777,3 +777,13 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Owner touches: 2 (R-557, R-558); delegate rulings: 6 (R-556, R-559 to R-562, test approvals)
 - Landed: 26 commits ending 24cbae2
 - Notes: an earlier cherry-pick of R-556 onto m/M-017 silently stopped on an already-present commit; the clerk now checks each Ruling arrived. A tester ran `git stash list` once (read-only). Pending with the owner: R-557's third confirmation wording; R-561 (5) on control characters.
+
+### Iteration 51 — M-017 — 2026-11-29
+
+- Attempt: 1/2 (slice 2 of 3; R-058) · Outcome: landed on matters
+- Tests: the playback flow, pace, ledger during playback (equal to the Ink fixture once complete), Query box, settling slider, typed reveal and Viewer (the Query box holds every key); approved R-563 with six amendments; R-564 rows.
+- Build: the flow, pace, playback ledger, Query box, slider, typed reveal and `AutomaticViewer`; `ledgerSection` shared with the Readout; `useLatest` shared. Review `CHANGES` found keys lost when two arrive before a re-render, `keep` able to run twice on a new `onEnd`, and the typed reveal's Pick never drawn in the Viewer; fixed under R-564 (the Pick shows in the ledger alone; pastes turn line breaks and tabs into spaces). Re-review `APPROVE`.
+- Verify: Viewer tests · type:check · lint:check · format · drift:check · drift:prove · build and test forced 23/23 and 46/46 · `TURBO_FORCE=true pnpm test:stress:once` (no FULL TURBO), on matters; no `consultations/`
+- Owner touches: 0; delegate rulings: 2 (R-563, R-564)
+- Landed: 25 commits ending f0dffa9
+- Notes: the implementer amended one unpushed commit (a type error) with `--amend`. Pending with the owner: R-557's third confirmation wording; R-561 (5) on control characters in outside text.
