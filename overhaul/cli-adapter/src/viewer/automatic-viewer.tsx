@@ -379,7 +379,8 @@ function footerFor(
       }
     case 'building':
     case 'keeping':
-      return { keyHints: keyHints.query, bottomLine: keepingLine }
+      // Quitting is held until the keep settles, so no key is offered.
+      return { keyHints: '', bottomLine: keepingLine }
     case 'kept':
       return {
         keyHints: keyHints.readout,

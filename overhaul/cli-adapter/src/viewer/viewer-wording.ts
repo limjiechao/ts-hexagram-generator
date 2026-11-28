@@ -147,7 +147,10 @@ export const typedRevealSkip = 'Press Space to skip the rest.'
 
 /** The footer's key hints, one line each, by what the Viewer is doing. */
 export const keyHints = {
-  /** At the Query box, and while the Readout is built and kept. As today. */
+  /**
+   * At the Query box. As today; while the Readout is built and kept, the
+   * key hints line is empty.
+   */
   query: 'Esc: quit   Ctrl+C: quit',
   /**
    * While the settling slider plays back. Today's reads `SPACE: skip …`;
