@@ -765,3 +765,15 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - The owner said "land"; `main` fast-forwarded 0b3697e..2c78596 (M-016: export to Typst and PDF; fonts through Git LFS). No delegate ruling overturned.
 - CI's first LFS run failed on Windows only: the LFS rows built git paths with backslashes; fixed in the test (2c78596) and re-run green on Ubuntu and Windows.
 - Owner touches: 1 (R-555: the clerk forces the stress check).
+
+### Iteration 50 — M-017 — 2026-11-29
+
+- Attempt: 1/2 (slice 1 of 3; R-058) · Outcome: landed on matters
+- Draft: the Viewer's wording, Readout screen, playback and run; ruled R-556 (delegate), R-557 and R-558 (owner); redraft with the third confirmation, Ink and React declared from the lockfile, `Mode` as its own union, `presentation/ledger`.
+- Tests: the copied Ink helpers (R-360); the screen model, wording, confirmation and Acceptance rows (four tabs, tab text equal to M-013's Ink fixtures, keys, scroll, pan through colour and wide characters, footer, resize, NO_COLOR); approved R-559 with four rows; R-560 moved five pan rows to 100 columns (no footer could show the pan status at 60); R-561, R-562 rows.
+- Build: the screen model, an ANSI-aware wrap and slice over `text-width.ts`, the Readout screen, the confirmation; fixes for two keys in one read, a confirmation cut on narrow terminals, and empty wrapped rows.
+- Review: `CHANGES` (Tier B) then fixed; R-561 referred to the owner how control characters in outside text reach a terminal (pending; slice 2 not blocked, the history viewer and import-facing display wait).
+- Verify: Viewer tests · type:check · lint:check · format · drift:check · drift:prove · build and test forced 23/23 and 46/46 · `TURBO_FORCE=true pnpm test:stress:once` (no FULL TURBO), on matters; no `consultations/`
+- Owner touches: 2 (R-557, R-558); delegate rulings: 6 (R-556, R-559 to R-562, test approvals)
+- Landed: 26 commits ending 24cbae2
+- Notes: an earlier cherry-pick of R-556 onto m/M-017 silently stopped on an already-present commit; the clerk now checks each Ruling arrived. A tester ran `git stash list` once (read-only). Pending with the owner: R-557's third confirmation wording; R-561 (5) on control characters.

@@ -488,7 +488,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-017: The Viewer and full-screen Automatic Division
 
-- Status: pending
+- Status: in-progress
 - Phase: 4
 - Licensed by: ADR-0009, ADR-0010, ADR-0012, ADR-0013, ADR-0023, ADR-0027;
   manual sections 5, 6.1, 6.3, 7, 8; R-332, R-342, R-343, R-350
