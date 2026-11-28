@@ -10,7 +10,6 @@ import {
   sliderHeaps,
   sliderTitle,
   typedRevealHeading,
-  typedRevealPick,
   typedRevealRound,
   typedRevealSkip,
 } from '#src/viewer/viewer-wording.js'
@@ -329,12 +328,15 @@ function settlingStepOf(round: RoundShown, bounceSteps: number): number {
 
 export interface TypedRevealProps {
   readonly round: RoundShown
-  /** The pause before the Pick appears (`--cast-reveal-ms`). */
+  /**
+   * The pause before the Round is shown, its Pick then appearing in the
+   * Casting tab's ledger (`--cast-reveal-ms`).
+   */
   readonly revealMs: number
   readonly innerColumns: number
   /** False while a confirmation is open: the pause stops and hears nothing. */
   readonly active: boolean
-  /** The Pick has appeared: the Round is shown. */
+  /** The pause is over: the Round is shown. */
   readonly onShown: () => void
   /** `Space`. */
   readonly onSkip: () => void
@@ -343,27 +345,28 @@ export interface TypedRevealProps {
 
 /**
  * The typed reveal, with typed input in place of the slider (CLI manual,
- * section 2): three rows, the heading, the Round with its Pick once it
- * appears, and how to skip. Nothing moves, so a screen reader or a script
+ * section 2): three rows, the heading, the Round, and how to skip. The
+ * Pick is never named here: once the pause is over the Round is shown and
+ * its Pick appears in the Casting tab's ledger. Nothing moves, so a screen reader or a script
  * is never left watching an animation (ADR-0010, ADR-0044).
  */
 export function TypedReveal(props: TypedRevealProps): ReactElement {
   const { round, revealMs, innerColumns, active } = props
-  const [appeared, setAppeared] = useState(false)
+  const shownRef = useRef(false)
   const onShown = useLatest(props.onShown)
 
   useEffect(() => {
-    if (!active || appeared) return
+    if (!active || shownRef.current) return
     // Stopped by a confirmation and started again, the pause starts again
     // in full.
     const pause = setTimeout(() => {
-      setAppeared(true)
+      shownRef.current = true
       onShown.current()
     }, revealMs)
     return () => {
       clearTimeout(pause)
     }
-  }, [active, appeared, revealMs, onShown])
+  }, [active, revealMs, onShown])
 
   useInput(
     (input, key) => {
@@ -375,9 +378,7 @@ export function TypedReveal(props: TypedRevealProps): ReactElement {
 
   const rows = [
     typedRevealHeading,
-    appeared
-      ? typedRevealPick(round.line, round.round, round.pick)
-      : typedRevealRound(round.line, round.round),
+    typedRevealRound(round.line, round.round),
     typedRevealSkip,
   ]
   return (

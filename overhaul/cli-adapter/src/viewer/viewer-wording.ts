@@ -119,24 +119,12 @@ export function sliderHeaps(
 export const typedRevealHeading = 'Automatic Division in progress'
 
 /**
- * The typed reveal's second row while the Round's Pick is still to appear:
- * `Line 2/6 · Round 3/3 — the machine divides the stalks`. Today's is
- * `Casting · Line 2/6 · Cast 3/3 — parting the stalks`.
+ * The typed reveal's second row, the Round it plays back, whose Pick shows
+ * in the ledger alone: `Line 2/6 · Round 3/3 — the machine divides the
+ * stalks`. Today's is `Casting · Line 2/6 · Cast 3/3 — parting the stalks`.
  */
 export function typedRevealRound(line: LinePosition, round: 1 | 2 | 3): string {
   return roundHeading(line, round, 'the machine divides the stalks')
-}
-
-/**
- * The typed reveal's second row once the Round's Pick appears: `Line 2/6 ·
- * Round 3/3 — Pick 24`. Today's never shows the Pick.
- */
-export function typedRevealPick(
-  line: LinePosition,
-  round: 1 | 2 | 3,
-  pick: number,
-): string {
-  return roundHeading(line, round, `Pick ${String(pick)}`)
 }
 
 /**
