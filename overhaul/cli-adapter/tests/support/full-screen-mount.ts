@@ -40,22 +40,30 @@ export interface RecordingMount {
   readonly cleanUp: () => void
 }
 
+/** What a witness does besides recording its call, when a row says so. */
+export interface WitnessOverrides {
+  readonly onRoundReady?: () => void
+  readonly onConfirmationReady?: () => void
+}
+
 /**
  * A recording mount at `columns` by `rows`. `log`, when given, gets
  * `unmounted` as each Viewer is taken down, so a test can order it among
- * the lines the command writes.
+ * the lines the command writes. `overrides` give a witness its own body,
+ * such as one that throws, so a row can make the drawn Viewer fail.
  */
 export function recordingMount(
   size: { readonly columns: number; readonly rows: number },
   log?: string[],
+  overrides: WitnessOverrides = {},
 ): RecordingMount {
   const screens: MountedScreen[] = []
   const instances: ReturnType<typeof render>[] = []
   const mount: MountFullScreen = ({ mode, viewer }) => {
     const witnesses = {
       onReady: vi.fn(),
-      onRoundReady: vi.fn(),
-      onConfirmationReady: vi.fn(),
+      onRoundReady: vi.fn(overrides.onRoundReady),
+      onConfirmationReady: vi.fn(overrides.onConfirmationReady),
     }
     const instance = render(cloneElement(viewer, witnesses))
     instances.push(instance)

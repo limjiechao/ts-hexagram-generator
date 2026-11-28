@@ -47,6 +47,11 @@ describe('one step of the slider', () => {
     expect(sliderStepMs(1800, 2)).toBe(250)
   })
 
+  it('holds a sweep past any double, which parses as Infinity, at 250 ms', () => {
+    expect(sliderStepMs(Number('9'.repeat(309)), 47)).toBe(250)
+    expect(sliderStepMs(Infinity, 2)).toBe(250)
+  })
+
   it('keeps a step that is exactly at either bound', () => {
     expect(sliderStepMs(30 * 46, 47)).toBe(30)
     expect(sliderStepMs(250 * 46, 47)).toBe(250)

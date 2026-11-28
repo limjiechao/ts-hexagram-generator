@@ -18,6 +18,7 @@ import {
   leaveQuery,
   queryHint,
   queryPlaceholder,
+  sliderTitle,
 } from '#src/viewer/viewer-wording.js'
 
 import { plainFrame, renderAt } from '../support/ink-terminal.js'
@@ -485,6 +486,40 @@ describe('the typed reveal’s Pick, on the ledger', () => {
       vi.useRealTimers()
     }
   })
+})
+
+describe('a bounce longer than any timer Node keeps', () => {
+  it(
+    'draws the slider and settles on no Pick after seconds',
+    { timeout: 15_000 },
+    async () => {
+      const onRoundReady = vi.fn()
+      const screen = await viewer({
+        onRoundReady,
+        typedInput: false,
+        pace: { ...defaultPace, castBounceMs: Number.MAX_VALUE },
+      })
+      screen.stdin.write('Will the ford hold?')
+      await waitFor(() =>
+        expect(screen.plain()).toContain('Will the ford hold?'),
+      )
+      // Only the timers: `waitFor` reads the real clock for its deadline.
+      vi.useFakeTimers({
+        toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
+      })
+      try {
+        screen.stdin.write(ENTER)
+        await waitForReady(onRoundReady)
+        await waitFor(() => expect(screen.plain()).toContain(sliderTitle(1, 1)))
+        vi.advanceTimersByTime(5000)
+        await yieldMacrotask()
+        expect(lineOneFirstPick(screen.plain())).toBe('·')
+        expect(screen.onEnd).not.toHaveBeenCalled()
+      } finally {
+        vi.useRealTimers()
+      }
+    },
+  )
 })
 
 /** Casts, then skips the playback, so the Readout is built and kept. */

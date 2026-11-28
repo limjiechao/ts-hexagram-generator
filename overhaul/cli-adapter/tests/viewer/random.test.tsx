@@ -13,6 +13,7 @@ import type {
   CommandPorts,
   ExitCode,
 } from '#src/commands/entry-point.js'
+import * as randomCommand from '#src/commands/hexagram-random.js'
 import { journalFailureLine } from '#src/commands/maintenance-reports.js'
 import {
   consultationKeptLine,
@@ -30,6 +31,7 @@ import {
   blankQueryLine,
   discardConsultation,
   keepFailedLine,
+  keepingLine,
   keyHints,
   leaveQuery,
   progressLine,
@@ -42,6 +44,7 @@ import {
   recordingMount,
   type MountedScreen,
   type RecordingMount,
+  type WitnessOverrides,
 } from '../support/full-screen-mount.js'
 import {
   colourParameters,
@@ -303,25 +306,34 @@ async function start(options: {
   readonly mode?: RandomFullScreenOptions['mode']
   readonly env?: CommandIo['env']
   readonly pace?: RandomFullScreenOptions['pace']
+  /** `hexagram-random`'s own entry point with these arguments, instead. */
+  readonly argv?: readonly string[]
+  readonly witnesses?: WitnessOverrides
 }): Promise<Started> {
   const log: string[] = []
-  const screen = recordingMount({ columns: 220, rows: 40 }, log)
+  const screen = recordingMount(
+    { columns: 220, rows: 40 },
+    log,
+    options.witnesses,
+  )
   const terminal = fullScreenTerminal(options.env ?? {}, screen, log)
   mounts.push(screen)
   const settled = Promise.allSettled([
     // Called on a later microtask, so a run that throws as it is called
     // settles as a rejection too.
     Promise.resolve().then(() =>
-      randomFullScreenRun(
-        terminal.io,
-        options.ports,
-        defaultReadingPreference,
-        {
-          mode: options.mode ?? 'full-screen, typed input',
-          wrapWidth: 120,
-          pace: options.pace ?? typedPace(100_000),
-        },
-      ),
+      options.argv === undefined
+        ? randomFullScreenRun(
+            terminal.io,
+            options.ports,
+            defaultReadingPreference,
+            {
+              mode: options.mode ?? 'full-screen, typed input',
+              wrapWidth: 120,
+              pace: options.pace ?? typedPace(100_000),
+            },
+          )
+        : randomCommand.run(options.argv, terminal.io, options.ports),
     ),
   ]).then(([outcome]) => {
     if (outcome === undefined) throw new Error('no outcome')
@@ -1048,4 +1060,336 @@ describe('a resize while the Casting plays back', () => {
     expect(run.terminal.stderr()).toBe(keptLine(journalFolder))
     await expectKept(journalFolder)
   })
+})
+
+/** Each stream's ending a row can choose, with the line it ends with. */
+const streamEndings = [
+  {
+    stream: 'stdin ends',
+    act: (terminal: Terminal) => terminal.endStdin(),
+    expected: stdinLine,
+  },
+  {
+    stream: 'stdin cannot be read',
+    act: (terminal: Terminal) =>
+      terminal.failStdin(new Error('EIO: i/o error, read')),
+    expected: stdinLine,
+  },
+  {
+    stream: 'stdout cannot be written',
+    act: (terminal: Terminal) => terminal.failStdout(brokenPipe()),
+    expected: stdoutLine,
+  },
+] as const
+
+/**
+ * The bundled Catalogue with its Passage texts held until `release` is
+ * called, so the Readout stays being built while a row acts.
+ */
+function passagesHeld() {
+  const held = deferred()
+  return {
+    scriptureCatalogue: {
+      ...bundledScriptureCatalogue,
+      passageTexts: async (
+        ...args: Parameters<typeof bundledScriptureCatalogue.passageTexts>
+      ) => {
+        await held.promise
+        return bundledScriptureCatalogue.passageTexts(...args)
+      },
+    },
+    release: held.settle,
+  }
+}
+
+describe('a stream that ends while the Readout is built', () => {
+  it.each(
+    streamEndings.filter((each) => each.stream !== 'stdin cannot be read'),
+  )(
+    '$stream, then an error that is no port’s failure: kept, the kept line and its line, then the error thrown',
+    async ({ act, expected }) => {
+      const bug = new Error('an invented bug in building the Readout')
+      const held = deferred()
+      const journalFolder = await temporaryJournal()
+      const run = await start({
+        ports: portsOver(
+          {
+            journalFolder,
+            scriptureCatalogue: {
+              ...bundledScriptureCatalogue,
+              trigramNames: async () => {
+                await held.promise
+                return throwingList(bug)
+              },
+            },
+          },
+          [],
+        ),
+      })
+      await castAndSkip(run.viewer)
+      await waitFor(() => expect(run.viewer.plain()).toContain(keepingLine))
+      act(run.terminal)
+      await yieldMacrotask()
+      held.settle()
+
+      const outcome = await run.ended()
+      expect(outcome.status === 'rejected' && outcome.reason).toBe(bug)
+      expect(run.terminal.stderr()).toBe(keptLine(journalFolder) + expected)
+      expect(run.terminal.stdout()).toBe('')
+      expectWrittenBelowTheScreen(run.terminal)
+      await expectKept(journalFolder)
+    },
+  )
+
+  it.each(
+    streamEndings.filter((each) => each.stream !== 'stdin cannot be read'),
+  )(
+    '$stream: the keep the Readout owes completes; the kept line, then its line, exit 1',
+    async ({ act, expected }) => {
+      const journalFolder = await temporaryJournal()
+      const catalogue = passagesHeld()
+      const run = await start({
+        ports: portsOver(
+          { journalFolder, scriptureCatalogue: catalogue.scriptureCatalogue },
+          [],
+        ),
+      })
+      await castAndSkip(run.viewer)
+      await waitFor(() => expect(run.viewer.plain()).toContain(keepingLine))
+      act(run.terminal)
+      await yieldMacrotask()
+      expect(run.terminal.stderr()).toBe('')
+      catalogue.release()
+
+      expect(await run.exitCode()).toBe(1)
+      expect(run.terminal.stderr()).toBe(keptLine(journalFolder) + expected)
+      expectWrittenBelowTheScreen(run.terminal)
+      await expectKept(journalFolder)
+    },
+  )
+})
+
+describe('a stream that ends once the keep failed', () => {
+  it.each(streamEndings)(
+    '$stream at the failed keep: the Journal line, then its line, exit 1, nothing kept',
+    async ({ act, expected }) => {
+      const journalFolder = await unwritableJournal()
+      const run = await start({ ports: portsOver({ journalFolder }, []) })
+      await castAndSkip(run.viewer)
+      await waitFor(() => expect(run.viewer.plain()).toContain(keepFailedLine))
+      act(run.terminal)
+
+      expect(await run.exitCode()).toBe(1)
+      expect(run.terminal.stderr()).toBe(journalFailed + expected)
+      expectWrittenBelowTheScreen(run.terminal)
+      expect(await filesIn(path.dirname(path.dirname(journalFolder)))).toEqual([
+        'a-file',
+      ])
+    },
+  )
+})
+
+describe('a stream that ends during the keep after the Catalogue failed', () => {
+  const failingCatalogue = {
+    ...bundledScriptureCatalogue,
+    passageTexts: () => Promise.reject(new Error('the Catalogue failed')),
+  }
+
+  it.each(
+    streamEndings.filter((each) => each.stream !== 'stdin cannot be read'),
+  )(
+    '$stream: the Catalogue line, the kept line, then its line, exit 1',
+    async ({ act, expected }) => {
+      const journalFolder = await temporaryJournal()
+      const held = withKeepHeld(
+        portsOver({ journalFolder, scriptureCatalogue: failingCatalogue }, []),
+      )
+      const run = await start({ ports: held.ports })
+      await castAndSkip(run.viewer)
+      await held.started
+      act(run.terminal)
+      await yieldMacrotask()
+      held.release()
+
+      expect(await run.exitCode()).toBe(1)
+      expect(run.terminal.stderr()).toBe(
+        catalogueFailed + keptLine(journalFolder) + expected,
+      )
+      expectWrittenBelowTheScreen(run.terminal)
+      await expectKept(journalFolder)
+    },
+  )
+
+  it.each(
+    streamEndings.filter((each) => each.stream !== 'stdin cannot be read'),
+  )(
+    '$stream, and the keep fails too: the Catalogue line, the Journal line, then its line, exit 1',
+    async ({ act, expected }) => {
+      const journalFolder = await unwritableJournal()
+      const held = withKeepHeld(
+        portsOver({ journalFolder, scriptureCatalogue: failingCatalogue }, []),
+      )
+      const run = await start({ ports: held.ports })
+      await castAndSkip(run.viewer)
+      await held.started
+      act(run.terminal)
+      await yieldMacrotask()
+      held.release()
+
+      expect(await run.exitCode()).toBe(1)
+      expect(run.terminal.stderr()).toBe(
+        catalogueFailed + journalFailed + expected,
+      )
+      expectWrittenBelowTheScreen(run.terminal)
+    },
+  )
+})
+
+/** A row's cells, without their padding. */
+const cellsOf = (row: string): readonly string[] =>
+  row.split('│').map((cell) => cell.trim())
+
+/**
+ * The 左 Heap cell, the Pick, of Line 1's first Round: the lowest ledger
+ * row in view whose Round cell is 1, while the tab follows Line 1.
+ */
+function lineOneFirstPick(plain: string): string | undefined {
+  const rows = plain
+    .split('\n')
+    .map(cellsOf)
+    .filter((cells) => cells.length >= 4 && cells[1] === '1')
+  return rows.at(-1)?.[3]
+}
+
+/** A whole number of 309 digits, past the largest a double can hold. */
+const beyondAnyDouble = '9'.repeat(309)
+
+describe('a pace past any timer Node keeps', () => {
+  // Each row's timeout fails a playback that never draws or waits for
+  // ever; it cannot stop a computation that never yields, such as a
+  // search for the settling step stepping by one past 2^53, which stalls
+  // the whole file instead.
+  it.each([
+    {
+      shown: '--cast-bounce-ms 10000000000000000000',
+      argv: ['--cast-bounce-ms', '10000000000000000000'],
+      box: sliderTitle(1, 1),
+    },
+    {
+      shown: '--numeric-input --cast-reveal-ms of 309 digits',
+      argv: ['--numeric-input', '--cast-reveal-ms', beyondAnyDouble],
+      box: typedRevealHeading,
+    },
+    {
+      shown: '--numeric-input --cast-reveal-ms 2147483648',
+      argv: ['--numeric-input', '--cast-reveal-ms', '2147483648'],
+      box: typedRevealHeading,
+    },
+  ])(
+    '$shown: the playback box drawn, no Pick after seconds, nothing on stderr',
+    { timeout: 15_000 },
+    async ({ argv, box }) => {
+      const journalFolder = await temporaryJournal()
+      const run = await start({ ports: portsOver({ journalFolder }, []), argv })
+      await typeQuery(run.viewer, xZhiX.query)
+      // Only the timers: `waitFor` reads the real clock for its deadline.
+      vi.useFakeTimers({
+        toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
+      })
+      try {
+        run.viewer.stdin.write(ENTER)
+        await waitForReady(run.viewer.onRoundReady)
+        await waitFor(() => expect(run.viewer.plain()).toContain(box))
+        await waitFor(() =>
+          expect(lineOneFirstPick(run.viewer.plain())).toBe('·'),
+        )
+        vi.advanceTimersByTime(5000)
+        await yieldMacrotask()
+        expect(lineOneFirstPick(run.viewer.plain())).toBe('·')
+        expect(run.viewer.plain()).toContain(progressLine(0))
+        expect(run.terminal.stderr()).toBe('')
+        expect(run.viewer.unmounted()).toBe(false)
+      } finally {
+        vi.useRealTimers()
+      }
+      run.viewer.stdin.write(ESCAPE)
+      await confirmationShown(run.viewer, abandonCasting)
+      run.viewer.stdin.write('y')
+      expect(await run.exitCode()).toBe(0)
+      expect(run.terminal.stderr()).toBe('')
+    },
+  )
+
+  it(
+    '--slider-sweep-ms of 309 digits: the slider drawn and stepping, nothing on stderr',
+    { timeout: 15_000 },
+    async () => {
+      const journalFolder = await temporaryJournal()
+      const run = await start({
+        ports: portsOver({ journalFolder }, []),
+        argv: ['--slider-sweep-ms', beyondAnyDouble],
+      })
+      await cast(run.viewer)
+      await waitForReady(run.viewer.onRoundReady)
+      await waitFor(() =>
+        expect(run.viewer.plain()).toContain(sliderTitle(1, 1)),
+      )
+      expect(run.terminal.stderr()).toBe('')
+      run.viewer.stdin.write(ESCAPE)
+      await confirmationShown(run.viewer, abandonCasting)
+      run.viewer.stdin.write('y')
+      expect(await run.exitCode()).toBe(0)
+    },
+  )
+})
+
+describe('a Viewer that fails as it is drawn', () => {
+  it(
+    'while the Casting plays back: taken down, every listener released, the error thrown, nothing written',
+    { timeout: 15_000 },
+    async () => {
+      const crash = new Error('an invented failure drawing a Round')
+      const journalFolder = await temporaryJournal()
+      const run = await start({
+        ports: portsOver({ journalFolder }, []),
+        witnesses: {
+          onRoundReady: () => {
+            throw crash
+          },
+        },
+      })
+      await cast(run.viewer)
+
+      const outcome = await run.ended()
+      expect(outcome.status === 'rejected' && outcome.reason).toBe(crash)
+      expect(run.terminal.stderr()).toBe('')
+      expect(run.terminal.stdout()).toBe('')
+      expect(await filesIn(journalFolder)).toEqual([])
+    },
+  )
+
+  it(
+    'once a keep settled: its line below the screen, then the error thrown',
+    { timeout: 15_000 },
+    async () => {
+      const crash = new Error('an invented failure drawing a confirmation')
+      const journalFolder = await unwritableJournal()
+      const run = await start({
+        ports: portsOver({ journalFolder }, []),
+        witnesses: {
+          onConfirmationReady: () => {
+            throw crash
+          },
+        },
+      })
+      await castAndSkip(run.viewer)
+      await waitFor(() => expect(run.viewer.plain()).toContain(keepFailedLine))
+      run.viewer.stdin.write(ESCAPE)
+
+      const outcome = await run.ended()
+      expect(outcome.status === 'rejected' && outcome.reason).toBe(crash)
+      expect(run.terminal.stderr()).toBe(journalFailed)
+      expectWrittenBelowTheScreen(run.terminal)
+    },
+  )
 })
