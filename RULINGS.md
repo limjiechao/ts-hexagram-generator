@@ -7144,3 +7144,27 @@ test:stress:once`; whether the script itself changes is referred to the
 - Reason: the alternate screen erases the footer; the path should survive
   the screen.
 - Folded into: not yet
+
+### R-559: M-017 slice 1's tests; Q-M-017-28 to -39
+
+- Date: 2026-11-29
+- Raised in: M-017 slice 1 (tester's ba05cf1, 6c331af, dea10ca, 566d33d,
+  fbb7c51, cbd46dd)
+- Ruled by: delegate (R-423)
+- Ruling: approve with four new rows (Q-30, Q-31, Q-32, Q-35); the count is
+  149 red and 11 green, not 129. The copied helpers meet R-360 and R-556
+  Q-25; tab text equals the approved Ink fixtures; R-557's wording is
+  pinned only as drafted, pending the owner. All (A): Tab wraps at both
+  ends (Q-28); the model counts the rows the screen scrolls through (Q-29);
+  clamp to the new extent, then move (Q-30); PgUp and PgDn move at least
+  one row (Q-31, departs from today); once unlocked `<` and `>` pan the tab
+  (Q-32); the Query slot and box get the columns less 3 (Q-33); the tab bar
+  as today, only the active tab while locked (Q-34); half a wide character
+  at a pan edge is drawn as a space (Q-35); the two Ink test files set
+  FORCE_COLOR through `vi.hoisted` (Q-36); the screen follows its stdout's
+  `resize` (Q-37); the wrap and slice stay private (Q-38); the ledger can't
+  pan during playback (Q-39). For the owner's digest: Q-31, Q-34, Q-36,
+  Q-39.
+- Reason: R-360, R-375, R-382, R-519, R-524 to R-527, R-556; ADR-0009,
+  ADR-0012, ADR-0044; manual §5, §6.1; AGENTS.md §6.
+- Folded into: not yet
