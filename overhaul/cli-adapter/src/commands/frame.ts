@@ -54,6 +54,28 @@ function isRuleName<Rules extends OptionRules>(
  */
 export const isWholeNumber = (text: string): boolean => /^[1-9]\d*$/.test(text)
 
+/** The names of the options whose rule takes a whole number. */
+type WholeNumberOption<Rules extends OptionRules> = {
+  readonly [Name in Extract<keyof Rules, string>]: Rules[Name] extends {
+    readonly value: 'whole number'
+  }
+    ? Name
+    : never
+}[Extract<keyof Rules, string>]
+
+/**
+ * A whole-number option's value, undefined when it was not given; each
+ * command chooses its own default. `parseOptions` has already checked it
+ * with `isWholeNumber`.
+ */
+export function wholeNumber<Rules extends OptionRules>(
+  given: GivenOptions<Rules>,
+  name: WholeNumberOption<Rules>,
+): number | undefined {
+  const [value] = given.get(name) ?? []
+  return value === undefined ? undefined : Number(value)
+}
+
 function isValid(value: string, rule: OptionValue): boolean {
   if (rule === 'whole number') return isWholeNumber(value)
   if (rule === 'text') return value !== ''

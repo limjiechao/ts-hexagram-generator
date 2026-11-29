@@ -4,8 +4,8 @@ import {
   endWith,
   parseOptions,
   readingPreferenceRules,
-  type GivenOptions,
   type OptionRules,
+  wholeNumber,
 } from '#src/commands/frame.js'
 import { interactiveFullScreenRun } from '#src/commands/interactive-full-screen.js'
 import { interactivePlainRun } from '#src/commands/plain-casting.js'
@@ -49,13 +49,4 @@ export const run: Command = async (argv, io, ports) => {
         defaultVirtualPace.sliderSweepMs,
     },
   })
-}
-
-/** A whole-number option's value, undefined when it was not given. */
-function wholeNumber(
-  given: GivenOptions<typeof rules>,
-  name: '--wrap-width' | '--slider-sweep-ms',
-): number | undefined {
-  const [value] = given.get(name) ?? []
-  return value === undefined ? undefined : Number(value)
 }

@@ -4,8 +4,8 @@ import {
   endWith,
   parseOptions,
   readingPreferenceRules,
-  type GivenOptions,
   type OptionRules,
+  wholeNumber,
 } from '#src/commands/frame.js'
 import { randomPlainRun } from '#src/commands/plain-casting.js'
 import { randomFullScreenRun } from '#src/commands/random-full-screen.js'
@@ -54,17 +54,4 @@ export const run: Command = async (argv, io, ports) => {
         wholeNumber(given, '--cast-reveal-ms') ?? defaultPace.castRevealMs,
     },
   })
-}
-
-/** A whole-number option's value, undefined when it was not given. */
-function wholeNumber(
-  given: GivenOptions<typeof rules>,
-  name:
-    | '--wrap-width'
-    | '--slider-sweep-ms'
-    | '--cast-bounce-ms'
-    | '--cast-reveal-ms',
-): number | undefined {
-  const [value] = given.get(name) ?? []
-  return value === undefined ? undefined : Number(value)
 }
