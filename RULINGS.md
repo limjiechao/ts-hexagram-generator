@@ -7748,3 +7748,24 @@ four counts, then press Enter.` §6.5's "a failing check in the strip"
 - Reason: ADR-0010; manual §2, §6.1, §6.5; R-521, R-556 Q-24, R-569, R-572,
   R-574, R-580, R-581, R-585.
 - Folded into: not yet
+
+### R-587: M-019 slice 2's review items
+
+- Date: 2026-11-29
+- Raised in: M-019 slice 2 review (b3085a99, 28c801e6, 5ce8ab4c to
+  7375353d; CHANGES)
+- Ruled by: delegate (R-423)
+- Ruling: (C1) the help overlay hears no key while a confirmation is open:
+  `PhysicalHelpProps` gains a required `active`, passed `!asking`; a tester
+  first pins the probe (passing counts, `?`, Ctrl+C, `G`, `N` → the help is
+  open again at its top). (1) `roundAwaited` moves into `casting-steps.ts`
+  for both full-screen casting runs, refactor-only. (2) the tester splits the
+  advance in "the Round's while runs on" across the resize (about 1500 ms
+  before, 1000 ms after). (5) `tooShortNotice` builds its "32" from
+  `transcriptionMinimumRows`, bytes unchanged. Noted only: (3) the help
+  reopens at its top after a resize under 32 rows and back; (4) the help and
+  notice use the full inner width; (6) the reveal is clamped twice. For the
+  owner's digest: C1's `active` prop.
+- Reason: ADR-0042; manual §6.1; R-573 (3), R-580 Q-14, Q-16, R-583 Q-47,
+  R-586; AGENTS.md §5.
+- Folded into: not yet
