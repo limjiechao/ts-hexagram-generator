@@ -1,5 +1,5 @@
 import { Box, Text, useInput } from 'ink'
-import type { ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 
 import {
   countOrder,
@@ -14,6 +14,9 @@ import {
   countRange,
   diagramLabels,
   missingStalksValue,
+  physicalHelpHints,
+  physicalHelpLines,
+  physicalHelpTitle,
   roundResolvedLines,
   stripText,
   transcriptionTitle,
@@ -427,7 +430,10 @@ export const transcriptionFormSize: {
 export interface PhysicalHelpProps {
   readonly innerColumns: number
   readonly colour: boolean
-  /** `?` or `Escape`. */
+  /**
+   * `?`. `Escape` closes it too, but is the Viewer's to hear, since the
+   * screen hears it while the overlay holds every other key.
+   */
   readonly onClose: () => void
   /** Called once its key handler is bound (ADR-0012). */
   readonly onReady?: () => void
@@ -439,8 +445,65 @@ export interface PhysicalHelpProps {
  * `physicalHelpHints`. While open it holds every key but `Ctrl+C`.
  */
 export function PhysicalHelp(props: PhysicalHelpProps): ReactElement {
-  throw new Error('not built', { cause: props })
+  const { innerColumns, colour } = props
+  const contentColumns = Math.max(1, innerColumns - borderColumns)
+  const lines = physicalHelpLines.flatMap((line) =>
+    rowsOf(line, contentColumns),
+  )
+  const lastTop = Math.max(0, lines.length - helpTextRows)
+  const [top, setTop] = useState(0)
+  useInput((input, key) => {
+    if (input === '?') {
+      props.onClose()
+      return
+    }
+    const page = Math.max(1, helpTextRows - 1)
+    const by = (moved: number): void => {
+      setTop((latest) => Math.min(lastTop, Math.max(0, latest + moved)))
+    }
+    if (key.upArrow) by(-1)
+    else if (key.downArrow) by(1)
+    else if (key.pageUp) by(-page)
+    else if (key.pageDown) by(page)
+    else if (key.home || input === 'g') setTop(0)
+    else if (key.end || input === 'G') setTop(lastTop)
+  })
+  useReadyOnce(true, props.onReady)
+
+  const shown = Math.min(top, lastTop)
+  const text = Array.from(
+    { length: helpTextRows },
+    (_, index) => lines[shown + index] ?? '',
+  )
+  return (
+    <Box
+      borderStyle="round"
+      borderColor={colour ? 'gray' : undefined}
+      width={innerColumns}
+      flexShrink={0}
+      flexDirection="column"
+    >
+      <Text bold wrap="truncate-end">
+        {physicalHelpTitle}
+      </Text>
+      <Text> </Text>
+      {text.map((row, index) => (
+        <Text key={index} wrap="truncate-end">
+          {row === '' ? ' ' : row}
+        </Text>
+      ))}
+      <Text dimColor wrap="truncate-end">
+        {physicalHelpHints}
+      </Text>
+    </Box>
+  )
 }
+
+/**
+ * The help overlay's text rows: the form's rows less its border, the
+ * title and the blank row under it, and the hints on its last row.
+ */
+const helpTextRows = transcriptionFormSize.rows - 2 - 2 - 1
 
 /**
  * A count's cell in its card: the digits typed, or `?` while empty; the

@@ -35,6 +35,7 @@ import {
 } from '#src/viewer/playback-pace.js'
 import {
   countedStalks,
+  PhysicalHelp,
   TranscriptionForm,
   transcriptionFormSize,
   type TranscriptionFormProps,
@@ -241,8 +242,11 @@ function physicalDivision(
     }),
     // The form takes only digits, the count keys and Enter, which the
     // locked screen leaves alone, so the screen keeps scrolling, panning
-    // and quitting.
-    holdsKeys: () => false,
+    // and quitting. The help overlay holds every key, quitting heard by
+    // the shell, and Escape closes it.
+    holdsKeys: (stage) => helpShown(stage),
+    escape: (stage) =>
+      helpShown(stage) ? { event: 'help', open: false } : undefined,
     roundBox: (stage, { asking, controls }) => {
       // The Round's form stays one form from its Transcription to its
       // resolved showing, so it never draws again from its start.
@@ -250,6 +254,22 @@ function physicalDivision(
         picksTaken(stage) - (stage.stage === 'round resolved' ? 1 : 0)
       const key = String(taken)
       const shown = shownOf(stage)
+      if (helpShown(stage))
+        return {
+          key,
+          rows: transcriptionFormSize.rows,
+          columns: transcriptionFormSize.columns,
+          render: (columnsInside) => (
+            <PhysicalHelp
+              innerColumns={columnsInside}
+              colour={colour}
+              onClose={() => {
+                controls.send({ event: 'help', open: false })
+              }}
+              onReady={props.onHelpReady}
+            />
+          ),
+        }
       return {
         key,
         rows: transcriptionFormSize.rows,
@@ -299,7 +319,9 @@ function physicalDivision(
             onRetract={() => {
               retract(controls)
             }}
-            onHelp={unheard}
+            onHelp={() => {
+              controls.send({ event: 'help', open: true })
+            }}
             onReady={props.onRoundReady}
           />
         ),
@@ -308,10 +330,9 @@ function physicalDivision(
   }
 }
 
-/** A key the form offers that the Viewer does not yet act on. */
-const unheard = (): void => {
-  // The help overlay is not drawn yet.
-}
+/** Whether the help overlay is open in the form's place. */
+const helpShown = (stage: TranscribingStage): boolean =>
+  stage.stage === 'transcribing' && stage.helpOpen
 
 /**
  * The footer's key hints: `Ctrl+R` offered only while `lineRetraction`'s

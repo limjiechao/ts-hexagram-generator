@@ -302,6 +302,8 @@ function nextTranscribing(
       return stage.helpOpen
         ? stage
         : transcribingAt(stage.query, event.casting, event.round, false)
+    case 'help':
+      return { ...stage, helpOpen: event.open }
     case 'transcribed': {
       const { line, round, stalks } = roundAwaitedOf(stage.casting, stage.round)
       return {
