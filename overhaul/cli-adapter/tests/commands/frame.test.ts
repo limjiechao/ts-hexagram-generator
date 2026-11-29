@@ -42,10 +42,10 @@ import { scriptedTerminal, stdinEnds } from '../support/scripted-terminal.js'
 // refusal, a usage line or a not-built line, or, for `hexagram-random` and
 // `hexagram-interactive` in plain mode over a stdin that ends at once, the
 // Query prompt (after `hexagram-interactive`'s welcome) and then the
-// Query-not-given line. `hexagram-random` full-screen mounts its Viewer
-// instead, in process on a recording terminal, in the mode the table
-// names; quitting at its empty Query box ends the run with nothing
-// written, exit 0, and no port touched. Every other ending writes exactly
+// Query-not-given line. `hexagram-random` and `hexagram-interactive`
+// full-screen mount their Viewers instead, in process on a recording
+// terminal, in the mode the table names; quitting at the empty Query box
+// ends the run with nothing written, exit 0, and no port touched. Every other ending writes exactly
 // one line to stderr (after that prompt), nothing to stdout, exits 1, and
 // touches no port, save the
 // built maintenance runs: `--export-journal` and `--export` read the Store,
@@ -204,7 +204,7 @@ async function expectEnding(
 
 const line = (text: string): string => `${text}\n`
 
-/** A cell where `hexagram-random` mounts its Viewer in the mode named. */
+/** A cell where the command mounts its Viewer in the mode named. */
 interface MountsViewer {
   readonly mounts: FullScreen['mode']
 }
@@ -215,10 +215,10 @@ const mounts = (mode: FullScreen['mode']): MountsViewer => ({ mounts: mode })
 type Cell = string | MountsViewer
 
 /**
- * `hexagram-random` full-screen: the Viewer mounted once, in the mode
- * named, on a terminal of the row's size, and `Escape` at its empty Query
- * box. The run takes the Viewer down and ends with nothing on stdout or
- * stderr, exit 0, having touched no port.
+ * `hexagram-random` or `hexagram-interactive` full-screen: the Viewer
+ * mounted once, in the mode named, on a terminal of the row's size, and
+ * `Escape` at its empty Query box. The run takes the Viewer down and ends
+ * with nothing on stdout or stderr, exit 0, having touched no port.
  */
 async function expectQuitAtQuery(
   command: Command,
@@ -502,13 +502,9 @@ describe('the terminal table: each command with no options, in each column', () 
       command: 'hexagram-interactive',
       run: interactiveCommand.run,
       cells: {
-        TTY: line(notBuiltLine('hexagram-interactive', 'full-screen')),
-        'TTY with NO_COLOR': line(
-          notBuiltLine('hexagram-interactive', 'full-screen, typed input'),
-        ),
-        'TTY with CI': line(
-          notBuiltLine('hexagram-interactive', 'full-screen, typed input'),
-        ),
+        TTY: mounts('full-screen'),
+        'TTY with NO_COLOR': mounts('full-screen, typed input'),
+        'TTY with CI': mounts('full-screen, typed input'),
         'stdout not a TTY': interactivePlainEnding(),
       },
     },
@@ -649,7 +645,7 @@ describe('the environment: NO_COLOR and CI count when present and non-empty', ()
       case: 'an empty NO_COLOR on a TTY leaves hexagram-interactive full-screen',
       run: interactiveCommand.run,
       terminal: tty({ NO_COLOR: '' }),
-      expected: line(notBuiltLine('hexagram-interactive', 'full-screen')),
+      expected: mounts('full-screen'),
     },
     {
       case: 'NO_COLOR and CI on a TTY still refuse hexagram-history',
@@ -744,9 +740,7 @@ describe('flags that name a mode', () => {
       run: interactiveCommand.run,
       argv: ['--numeric-input'],
       terminal: tty(),
-      expected: line(
-        notBuiltLine('hexagram-interactive', 'full-screen, typed input'),
-      ),
+      expected: mounts('full-screen, typed input'),
     },
     {
       case: 'hexagram-interactive --numeric-input with stdout not a TTY',
@@ -795,9 +789,7 @@ describe('flags that name a mode', () => {
       run: interactiveCommand.run,
       argv: ['--', '--numeric-input'],
       terminal: tty(),
-      expected: line(
-        notBuiltLine('hexagram-interactive', 'full-screen, typed input'),
-      ),
+      expected: mounts('full-screen, typed input'),
     },
   ]
 
@@ -913,7 +905,7 @@ describe('order: a usage refusal wins over the terminal', () => {
   })
 })
 
-describe('options a command accepts run to its full-screen not-built line, or hexagram-random’s Viewer', () => {
+describe('options a command accepts run to its full-screen not-built line, or its Viewer', () => {
   const huge = '123456789012345678901234567890'
   const rows: readonly {
     readonly name: string
@@ -956,7 +948,7 @@ describe('options a command accepts run to its full-screen not-built line, or he
       name: 'hexagram-interactive',
       run: interactiveCommand.run,
       argv,
-      expected: line(notBuiltLine('hexagram-interactive', 'full-screen')),
+      expected: mounts('full-screen'),
     })),
     ...[
       ['--wrap-width', '80'],
@@ -1036,7 +1028,7 @@ describe.each([
   {
     name: 'hexagram-interactive',
     command: interactiveCommand,
-    checked: line(notBuiltLine('hexagram-interactive', 'full-screen')),
+    checked: mounts('full-screen'),
   },
 ] as const)(
   '$name checks its Reading Preference while parsing, before choosing a mode',
