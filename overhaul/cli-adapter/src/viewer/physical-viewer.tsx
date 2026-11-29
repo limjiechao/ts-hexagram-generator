@@ -1,11 +1,51 @@
-import type { ReactElement } from 'react'
+import type { Casting } from '@hexagram/oracle/casting'
+import type { LinePosition } from '@hexagram/oracle/line-position'
+import { lineValueOf } from '@hexagram/oracle/line-value'
+import type { Round } from '@hexagram/oracle/round'
+import { useEffect, type ReactElement } from 'react'
 
 import type { CommandSignals } from '#src/commands/entry-point.js'
-import type {
-  PhysicalDivisionSteps,
-  PhysicalEnding,
+import {
+  dividingSection,
+  playbackFollowRow,
+} from '#src/readout/casting-playback.js'
+import {
+  CastingViewerShell,
+  type CastingDivision,
+  type DivisionControls,
+} from '#src/viewer/casting-viewer-shell.js'
+import {
+  castingShown,
+  nextPhysicalState,
+  openingPhysicalState,
+  physicalConfirmationFor,
+  picksTaken,
+  transcriptionOf,
+  type PhysicalDivisionSteps,
+  type PhysicalEnding,
+  type PhysicalEvent,
+  type PhysicalStage,
+  type RoundTranscribed,
+  type TranscriptionDraft,
 } from '#src/viewer/physical-flow.js'
-import type { PhysicalPace } from '#src/viewer/playback-pace.js'
+import {
+  timerSafePhysicalPace,
+  type PhysicalPace,
+} from '#src/viewer/playback-pace.js'
+import {
+  countedStalks,
+  TranscriptionForm,
+  transcriptionFormSize,
+  type TranscriptionFormProps,
+} from '#src/viewer/transcription-form.js'
+import { useLatest } from '#src/viewer/use-latest.js'
+import {
+  physicalKeyHints,
+  physicalViewerTitle,
+  progressLine,
+  type StripState,
+} from '#src/viewer/viewer-wording.js'
+import { roundAwaitedOf } from '#src/viewer/virtual-flow.js'
 
 /**
  * The fewest terminal rows the Transcription form is drawn in (ADR-0010,
@@ -68,5 +108,317 @@ export interface PhysicalViewerProps {
  * does, a keep already running completing first.
  */
 export function PhysicalViewer(props: PhysicalViewerProps): ReactElement {
-  throw new Error('not built', { cause: props })
+  return (
+    <CastingViewerShell
+      steps={props.steps}
+      division={physicalDivision(props)}
+      colour={props.colour}
+      wrapWidth={props.wrapWidth}
+      signals={props.signals}
+      onEnd={props.onEnd}
+      onReady={props.onReady}
+      onConfirmationReady={props.onConfirmationReady}
+    />
+  )
+}
+
+/** The stages in which the user transcribes: Physical Division's own. */
+type TranscribingStage = Extract<
+  PhysicalStage,
+  { readonly stage: 'transcribing' | 'round resolved' }
+>
+
+type Controls = DivisionControls<TranscribingStage, PhysicalEvent>
+
+/** What Physical Division supplies the shell: the Transcriptions. */
+function physicalDivision(
+  props: PhysicalViewerProps,
+): CastingDivision<TranscribingStage, PhysicalEvent> {
+  const { steps, colour } = props
+  const pace = timerSafePhysicalPace(props.pace)
+
+  /**
+   * `Enter`, read against the stage the last event left, not a render's:
+   * at a Round awaited, the Transcription is checked and, when every
+   * check passes, its Round committed, the eighteenth building the Cast
+   * Consultation first, the Clock read then, before the Round is shown
+   * resolved; a failed build ends the Viewer at once, nothing kept. At a
+   * resolved Round, it goes on. While a confirmation is open, or opening,
+   * no step runs, the build and its Clock read included.
+   */
+  const enter = ({ stage, asking, send, end }: Controls): void => {
+    if (asking()) return
+    const latest = stage()
+    if (latest.stage === 'round resolved') {
+      send({ event: 'round shown' })
+      return
+    }
+    if (latest.stage !== 'transcribing') return
+    try {
+      const checked = steps.transcribe(
+        latest.casting,
+        transcriptionOf(latest.draft),
+      )
+      // The strip already names the check that failed.
+      if (checked.outcome === 'refused') return
+      if (checked.outcome === 'next') {
+        send({
+          event: 'transcribed',
+          taken: checked.taken,
+          after: {
+            next: 'round',
+            casting: checked.casting,
+            round: checked.round,
+          },
+        })
+        return
+      }
+      const built = steps.build(latest.query, checked.casting)
+      if (built.outcome === 'failed') {
+        end({ ending: 'cast failed', failure: built.failure })
+        return
+      }
+      send({
+        event: 'transcribed',
+        taken: checked.taken,
+        after: { next: 'readout', consultation: built.consultation },
+      })
+    } catch (error) {
+      end({ ending: 'threw', error })
+    }
+  }
+
+  return {
+    title: physicalViewerTitle,
+    opening: openingPhysicalState,
+    next: nextPhysicalState,
+    confirmationFor: physicalConfirmationFor,
+    split: (stage) =>
+      stage.stage === 'transcribing' || stage.stage === 'round resolved'
+        ? { own: stage }
+        : { shell: stage },
+    begin: (_query, { send, end }) => {
+      try {
+        const { casting, round } = steps.begin()
+        send({ event: 'begun', casting, round })
+      } catch (error) {
+        end({ ending: 'threw', error })
+      }
+    },
+    queryOf: (stage) => stage.query,
+    casting: (stage, palette) => ({
+      text: dividingSection('physical', castingShown(stage), palette),
+      follow: playbackFollowRow(picksTaken(stage)),
+    }),
+    footer: (stage) => ({
+      keyHints:
+        stage.stage === 'round resolved'
+          ? physicalKeyHints.resolved
+          : physicalKeyHints.transcribing,
+      bottomLine: progressLine(picksTaken(stage)),
+    }),
+    // The form takes only digits, the count keys and Enter, which the
+    // locked screen leaves alone, so the screen keeps scrolling, panning
+    // and quitting.
+    holdsKeys: () => false,
+    roundBox: (stage, { asking, controls }) => {
+      // The Round's form stays one form from its Transcription to its
+      // resolved showing, so it never draws again from its start.
+      const taken =
+        picksTaken(stage) - (stage.stage === 'round resolved' ? 1 : 0)
+      const key = String(taken)
+      const shown = shownOf(stage)
+      return {
+        key,
+        rows: transcriptionFormSize.rows,
+        columns: transcriptionFormSize.columns,
+        render: (columnsInside, pan) => (
+          <RoundForm
+            key={key}
+            {...shown}
+            check={() =>
+              stage.stage === 'round resolved'
+                ? resolvedStrip(stage)
+                : stripOf(
+                    steps.transcribe(
+                      stage.casting,
+                      transcriptionOf(stage.draft),
+                    ),
+                    stage.draft,
+                    shown.round,
+                  )
+            }
+            onThrew={(error) => {
+              controls.end({ ending: 'threw', error })
+            }}
+            innerColumns={columnsInside}
+            pan={pan}
+            colour={colour}
+            active={!asking}
+            revealMs={pace.revealMs}
+            onShown={() => {
+              controls.send({ event: 'round shown' })
+            }}
+            onTyped={(edit) => {
+              // Applied to the count the last event left, not this render's.
+              const latest = controls.stage()
+              if (latest.stage === 'transcribing')
+                controls.send({
+                  event: 'count typed',
+                  typed: edit(latest.draft.counts[latest.draft.focus]),
+                })
+            }}
+            onMoved={(by) => {
+              controls.send({ event: 'count moved', by })
+            }}
+            onEnter={() => {
+              enter(controls)
+            }}
+            onRetract={unheard}
+            onHelp={unheard}
+            onReady={props.onRoundReady}
+          />
+        ),
+      }
+    },
+  }
+}
+
+/** A key the form offers that the Viewer does not yet act on. */
+const unheard = (): void => {
+  // Line Retraction and the help overlay are not drawn yet.
+}
+
+/** What the form shows of a stage: its Round and its counts. */
+function shownOf(stage: TranscribingStage): {
+  readonly round: RoundTranscribed
+  readonly draft: TranscriptionDraft
+  readonly resolved: boolean
+} {
+  if (stage.stage === 'round resolved') {
+    const { resolved } = stage
+    return { round: resolved, draft: resolved.draft, resolved: true }
+  }
+  const { line, round, stalks } = roundAwaitedOf(stage.casting, stage.round)
+  return { round: { line, round, stalks }, draft: stage.draft, resolved: false }
+}
+
+/**
+ * The resolved Round's strip: its Pick, and the next Round's stalks or,
+ * after a Line's third Round, the Line Value it gives.
+ */
+function resolvedStrip(
+  stage: Extract<PhysicalStage, { readonly stage: 'round resolved' }>,
+): StripState {
+  const { resolved, after } = stage
+  if (after.next === 'round' && resolved.round !== 3)
+    return {
+      strip: 'resolved',
+      pick: resolved.taken.pick,
+      next: { stalks: after.round.stalks },
+    }
+  const casting =
+    after.next === 'round' ? after.casting : after.consultation.casting
+  return {
+    strip: 'resolved',
+    pick: resolved.taken.pick,
+    next: { lineValue: lineValueOf(lineOf(casting, resolved.line)) },
+  }
+}
+
+/**
+ * What the strip names of `transcribe`'s outcome on the draft: the first
+ * failing check, with what it names, or every check passing.
+ */
+function stripOf(
+  checked: ReturnType<PhysicalDivisionSteps['transcribe']>,
+  draft: TranscriptionDraft,
+  round: RoundTranscribed,
+): StripState {
+  if (checked.outcome !== 'refused') return { strip: 'passes' }
+  const counts = transcriptionOf(draft)
+  switch (checked.rule) {
+    case 'complete':
+      return { strip: 'complete' }
+    case 'remainders':
+      return {
+        strip: 'remainders',
+        left: outsideRemainders(counts.remainderLeft),
+        right: outsideRemainders(counts.remainderRight),
+      }
+    case 'set-aside':
+      return {
+        strip: 'set-aside',
+        remainderLeft: counts.remainderLeft ?? 0,
+        remainderRight: counts.remainderRight ?? 0,
+        firstRound: round.round === 1,
+      }
+    case 'conservation':
+      return {
+        strip: 'conservation',
+        counted: countedStalks(draft),
+        stalks: round.stalks,
+      }
+  }
+}
+
+/** A Remainder the strip names: one outside 1 to 4. */
+const outsideRemainders = (count: number | undefined): number | undefined =>
+  count !== undefined && (count < 1 || count > 4) ? count : undefined
+
+/** A finished Line's three Rounds in a Casting. */
+function lineOf(
+  casting: Casting,
+  line: LinePosition,
+): readonly [Round, Round, Round] {
+  const lines: readonly (readonly Round[])[] = casting.rounds
+  const [first, second, third] = lines[line - 1] ?? []
+  if (first === undefined || second === undefined || third === undefined)
+    throw new Error('Defect: a resolved third Round with no finished Line', {
+      cause: { casting, line },
+    })
+  return [first, second, third]
+}
+
+/**
+ * The Round's form, and while it is shown resolved, its wait: `revealMs`,
+ * then `onShown`. Stopped by a confirmation and started again, the wait
+ * starts again in full.
+ *
+ * The strip is `check`'s, run as the form is drawn. Should it throw, the
+ * form is drawn with the placeholder and bound all the same, and the error
+ * is handed to `onThrew` once it is.
+ */
+function RoundForm(
+  props: Omit<TranscriptionFormProps, 'strip'> & {
+    readonly check: () => StripState
+    readonly onThrew: (error: unknown) => void
+    readonly revealMs: number
+    readonly onShown: () => void
+  },
+): ReactElement {
+  const { check, onThrew, revealMs, onShown, ...form } = props
+  const { resolved, active } = form
+  let strip: StripState = { strip: 'complete' }
+  let failure: { readonly error: unknown } | undefined
+  try {
+    strip = check()
+  } catch (error) {
+    failure = { error }
+  }
+  const threw = useLatest(onThrew)
+  useEffect(() => {
+    if (failure !== undefined) threw.current(failure.error)
+  })
+  const shown = useLatest(onShown)
+  useEffect(() => {
+    if (!resolved || !active) return
+    const wait = setTimeout(() => {
+      shown.current()
+    }, revealMs)
+    return () => {
+      clearTimeout(wait)
+    }
+  }, [resolved, active, revealMs, shown])
+  return <TranscriptionForm {...form} strip={strip} />
 }

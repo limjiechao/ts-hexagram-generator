@@ -107,5 +107,5 @@ export const defaultPhysicalPace: PhysicalPace = { revealMs: 2500 }
  * keep, by the same clamp as `timerSafePace`.
  */
 export function timerSafePhysicalPace(pace: PhysicalPace): PhysicalPace {
-  throw new Error('not built', { cause: pace })
+  return { revealMs: Math.min(pace.revealMs, longestTimerMs) }
 }
