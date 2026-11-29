@@ -1,5 +1,5 @@
 import type { CastConsultation } from '@hexagram/consultation-journal/cast-consultation'
-import type { Query } from '@hexagram/consultation-journal/query'
+import { isQuery, type Query } from '@hexagram/consultation-journal/query'
 import type {
   Casting,
   CompleteCasting,
@@ -13,15 +13,19 @@ import type {
 import type { LinePosition } from '@hexagram/oracle/line-position'
 import type { Round } from '@hexagram/oracle/round'
 
-import type {
-  AutomaticDivisionSteps,
-  AutomaticEnding,
-  AutomaticEvent,
-  AutomaticStage,
-  CastFailure,
-  Confirming,
+import {
+  confirmationFor,
+  nextState,
+  roundCount,
+  type AutomaticDivisionSteps,
+  type AutomaticEnding,
+  type AutomaticEvent,
+  type AutomaticStage,
+  type CastFailure,
+  type Confirming,
 } from '#src/viewer/automatic-flow.js'
 import type { CountName } from '#src/viewer/viewer-wording.js'
+import { roundAwaitedOf } from '#src/viewer/virtual-flow.js'
 
 /*
  * `hexagram-manual`'s Viewer as a pure state machine (ADR-0009): the
@@ -72,6 +76,14 @@ export const countOrder: readonly CountName[] = [
   'pilesRight',
   'remainderRight',
 ]
+
+/** The most digits each count takes: two for a pile count, one for a Remainder. */
+const countLength: Readonly<Record<CountName, number>> = {
+  pilesLeft: 2,
+  remainderLeft: 1,
+  pilesRight: 2,
+  remainderRight: 1,
+}
 
 /**
  * The four counts as typed: ASCII digits only, a pile count up to two
@@ -207,7 +219,155 @@ export function nextPhysicalState(
   state: PhysicalState,
   event: PhysicalEvent,
 ): PhysicalState {
-  throw new Error('not built', { cause: { state, event } })
+  if (state.confirming !== 'none') {
+    if (event.event === 'cancelled') return { ...state, confirming: 'none' }
+    return state
+  }
+  if (event.event === 'quit asked') {
+    const asked = physicalConfirmationFor(state.stage)
+    if (asked === 'nothing' || asked === 'held') return state
+    return { ...state, confirming: asked }
+  }
+  const stage = nextPhysicalStage(state.stage, event)
+  return stage === state.stage ? state : { stage, confirming: 'none' }
+}
+
+/**
+ * The stage after an event with no confirmation open; the same stage when
+ * the event does not apply to it. The Query box's stage and the stages
+ * after the Transcriptions move as `hexagram-random`'s do, by its
+ * `nextState`.
+ */
+function nextPhysicalStage(
+  stage: PhysicalStage,
+  event: PhysicalEvent,
+): PhysicalStage {
+  switch (stage.stage) {
+    case 'query':
+      if (event.event === 'begun')
+        return isQuery(stage.draft)
+          ? transcribingAt(stage.draft, event.casting, event.round, false)
+          : stage
+      return sharedNext(stage, event)
+    case 'transcribing':
+      return nextTranscribing(stage, event)
+    case 'round resolved':
+      if (event.event !== 'round shown') return stage
+      return stage.after.next === 'round'
+        ? transcribingAt(
+            stage.query,
+            stage.after.casting,
+            stage.after.round,
+            stage.resolved.round === 3,
+          )
+        : { stage: 'building', consultation: stage.after.consultation }
+    case 'building':
+    case 'keeping':
+    case 'kept':
+    case 'keep failed':
+      return sharedNext(stage, event)
+  }
+}
+
+type TranscribingStage = Extract<
+  PhysicalStage,
+  { readonly stage: 'transcribing' }
+>
+
+/** The Round awaited after an event of its own. */
+function nextTranscribing(
+  stage: TranscribingStage,
+  event: PhysicalEvent,
+): PhysicalStage {
+  const { draft } = stage
+  switch (event.event) {
+    case 'count typed':
+      return isCountTyped(event.typed, countLength[draft.focus])
+        ? {
+            ...stage,
+            draft: {
+              ...draft,
+              counts: { ...draft.counts, [draft.focus]: event.typed },
+            },
+          }
+        : stage
+    case 'count moved': {
+      const at = countOrder.indexOf(draft.focus)
+      const to = (at + event.by + countOrder.length) % countOrder.length
+      const focus = countOrder[to] ?? draft.focus
+      return { ...stage, draft: { ...draft, focus } }
+    }
+    case 'transcribed': {
+      const { line, round, stalks } = roundAwaitedOf(stage.casting, stage.round)
+      return {
+        stage: 'round resolved',
+        query: stage.query,
+        resolved: { line, round, stalks, taken: event.taken, draft },
+        after: event.after,
+      }
+    }
+    default:
+      return stage
+  }
+}
+
+/** ASCII digits only, no more than the count takes; empty clears it. */
+function isCountTyped(typed: string, length: number): boolean {
+  return typed.length <= length && /^\d*$/u.test(typed)
+}
+
+/**
+ * The Query box's stage and the stages after the Transcriptions after one
+ * of `hexagram-random`'s events, by its `nextState`; the Transcriptions'
+ * own events do not apply to them.
+ */
+function sharedNext(
+  stage: QueryStage | SettlingStage,
+  event: PhysicalEvent,
+): PhysicalStage {
+  switch (event.event) {
+    case 'begun':
+    case 'count typed':
+    case 'count moved':
+    case 'transcribed':
+    case 'round shown':
+    case 'line retracted':
+    case 'help':
+      return stage
+    default: {
+      const after = nextState({ stage, confirming: 'none' }, event).stage
+      // No Physical event casts, so `nextState` never plays back here.
+      return after.stage === 'playback' ? stage : after
+    }
+  }
+}
+
+/** The Round awaited, no count typed, the first count focused. */
+function transcribingAt(
+  query: Query,
+  casting: PartialCasting,
+  round: NextRound,
+  lineJustCompleted: boolean,
+): PhysicalStage {
+  return {
+    stage: 'transcribing',
+    query,
+    casting,
+    round,
+    draft: emptyDraft,
+    lineJustCompleted,
+    helpOpen: false,
+  }
+}
+
+const emptyDraft: TranscriptionDraft = {
+  counts: {
+    pilesLeft: '',
+    remainderLeft: '',
+    pilesRight: '',
+    remainderRight: '',
+  },
+  focus: 'pilesLeft',
 }
 
 /**
@@ -219,7 +379,9 @@ export function nextPhysicalState(
 export function physicalConfirmationFor(
   stage: PhysicalStage,
 ): Exclude<Confirming, 'none'> | 'nothing' | 'held' {
-  throw new Error('not built', { cause: stage })
+  if (stage.stage === 'transcribing' || stage.stage === 'round resolved')
+    return 'abandon casting'
+  return confirmationFor(stage)
 }
 
 /**
@@ -227,12 +389,41 @@ export function physicalConfirmationFor(
  * other the whole number its digits give.
  */
 export function transcriptionOf(draft: TranscriptionDraft): Transcription {
-  throw new Error('not built', { cause: draft })
+  const { counts } = draft
+  return {
+    pilesLeft: countOf(counts.pilesLeft),
+    remainderLeft: countOf(counts.remainderLeft),
+    pilesRight: countOf(counts.pilesRight),
+    remainderRight: countOf(counts.remainderRight),
+  }
+}
+
+const countOf = (typed: string): number | undefined =>
+  typed === '' ? undefined : Number(typed)
+
+/** The Rounds a Casting holds. */
+function roundsIn(casting: Casting): number {
+  const lines: readonly (readonly Round[])[] = casting.rounds
+  return lines.reduce((sum, rounds) => sum + rounds.length, 0)
 }
 
 /** The Picks taken so far, which the progress line and the ledger count. */
 export function picksTaken(stage: PhysicalStage): number {
-  throw new Error('not built', { cause: stage })
+  switch (stage.stage) {
+    case 'query':
+      return 0
+    case 'transcribing':
+      return roundsIn(stage.casting)
+    case 'round resolved':
+      return stage.after.next === 'round'
+        ? roundsIn(stage.after.casting)
+        : roundCount
+    case 'building':
+    case 'keeping':
+    case 'kept':
+    case 'keep failed':
+      return roundCount
+  }
 }
 
 /**
@@ -241,7 +432,21 @@ export function picksTaken(stage: PhysicalStage): number {
  * are to come again.
  */
 export function castingShown(stage: PhysicalStage): Casting | undefined {
-  throw new Error('not built', { cause: stage })
+  switch (stage.stage) {
+    case 'query':
+    case 'kept':
+      return undefined
+    case 'transcribing':
+      return stage.casting
+    case 'round resolved':
+      return stage.after.next === 'round'
+        ? stage.after.casting
+        : stage.after.consultation.casting
+    case 'building':
+    case 'keeping':
+    case 'keep failed':
+      return stage.consultation.casting
+  }
 }
 
 /**
