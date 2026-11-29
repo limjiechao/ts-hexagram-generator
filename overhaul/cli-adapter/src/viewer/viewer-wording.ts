@@ -498,9 +498,10 @@ export function tooShortNotice(rows: number): readonly string[] {
 export const physicalHelpTitle = 'Physical Division · the four counts'
 
 /**
- * The help overlay's body, in glossary terms. Today's guide also quotes
- * the 繫辭 in Chinese with English renderings; whether any classical text
- * is shown is the owner's, so this draft quotes none.
+ * The help overlay's body, in glossary terms only. Today's guide also
+ * quotes the 繫辭 in Chinese with English renderings; this one quotes no
+ * classical text. Any classical quote is added later, and only from a
+ * source the owner supplies: agents never transcribe or choose scripture.
  */
 export const physicalHelpLines: readonly string[] = [
   'Each Round, divide the stalks into a left heap and a right heap. Take',
