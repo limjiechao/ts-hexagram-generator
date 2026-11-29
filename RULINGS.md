@@ -7575,3 +7575,18 @@ test:stress:once`; whether the script itself changes is referred to the
   overhaul's Ink-only commands under `NO_COLOR`". Nothing changes.
 - Reason: R-577.
 - Folded into: not yet
+
+### R-579: ADR-0044's citations move to ADR-0010
+
+- Date: 2026-11-29
+- Raised in: R-577 (the ADR-0044 fold)
+- Ruled by: owner
+- Owner's words: "Go ahead."
+- Ruling: in one commit, live citations of ADR-0044 (source and test
+  comments and titles, and `MATTERS.md`'s live entries) move to ADR-0010,
+  as R-574 (Q-FOLD-4) did for ADR-0043; "ADR-0010, amended by ADR-0044" and
+  "ADR-0010, ADR-0044" become "ADR-0010". `frame.ts`'s comment on what
+  counts as a set `NO_COLOR` cites manual §2 instead. History (Rulings,
+  Minutes, ADRs, landed Matters, dated reviews) is left as it is.
+- Reason: R-574, R-577.
+- Folded into: not yet
