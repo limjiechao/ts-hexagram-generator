@@ -7563,3 +7563,15 @@ test:stress:once`; whether the script itself changes is referred to the
   R-384's consolidation is complete.
 - Reason: ADR-0042 (folding); R-384, R-574.
 - Folded into: not yet
+
+### R-578: The ADR-0044 fold's three questions, confirmed
+
+- Date: 2026-11-29
+- Raised in: R-577 (the fold's Q1 to Q3)
+- Ruled by: owner
+- Owner's words: "Q1: yes Q2: yes Q3: yes"
+- Ruling: confirms R-577 as applied: ADR-0010's "Where it's enforced" lists
+  `frame.ts`; the legacy text takes no pointer; the section is titled "The
+  overhaul's Ink-only commands under `NO_COLOR`". Nothing changes.
+- Reason: R-577.
+- Folded into: not yet
