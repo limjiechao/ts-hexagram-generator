@@ -35,6 +35,7 @@ import {
   fakeVirtualSteps,
   mountVirtualViewer,
   roundsReady,
+  typeKeys,
   unmountAll,
   type MountedVirtualViewer,
 } from '../support/virtual-viewer-mount.js'
@@ -201,6 +202,8 @@ describe('the Divisions with typed input', () => {
     expect(screen.steps.keep).toHaveBeenCalledExactlyOnceWith(
       virtualConsultation(query),
     )
+    // Ink binds the newly drawn stage's keys in a passive effect.
+    await yieldMacrotask()
     screen.stdin.write(ESCAPE)
     await waitFor(() =>
       expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({
@@ -271,6 +274,8 @@ describe('the Divisions with the slider', () => {
     await roundsReady(screen, 1)
     screen.stdin.write(SPACE)
     await waitFor(() => expect(screen.plain()).toContain(shownHeaps(49, 1)))
+    // Ink binds the newly drawn stage's keys in a passive effect.
+    await yieldMacrotask()
     screen.stdin.write(SPACE)
     await yieldMacrotask()
     vi.advanceTimersByTime(defaultVirtualPace.pickShownMs - 1)
@@ -387,6 +392,73 @@ describe('quitting while the slider sweeps', () => {
     vi.advanceTimersByTime(100)
     await waitFor(() => expect(pickFromFrame(screen.plain())).toBe(5))
     expect(screen.steps.divide).not.toHaveBeenCalled()
+  })
+})
+
+describe('a Pick that arrives as a confirmation opens', () => {
+  it('with the slider: Space just after a SIGINT takes nothing; after N, Space divides once', async () => {
+    const screen = await mountVirtualViewer({ typedInput: false })
+    await beginCasting(screen)
+    // No re-render between the two: the Space meets a confirmation opening.
+    screen.interrupt()
+    screen.stdin.write(SPACE)
+    await confirmationShown(screen, abandonCasting.title)
+    await yieldMacrotask()
+    expect(screen.steps.divide).not.toHaveBeenCalled()
+    screen.stdin.write('n')
+    await waitFor(() =>
+      expect(screen.plain()).not.toContain(abandonCasting.title),
+    )
+    expect(screen.plain()).not.toMatch(/Left Heap: +\d/u)
+    expect(screen.plain()).toContain(progressLine(0))
+    await yieldMacrotask()
+    screen.stdin.write(SPACE)
+    await waitFor(() => expect(screen.steps.divide).toHaveBeenCalledTimes(1))
+  })
+
+  it('with typed input: Enter just after a SIGINT takes nothing; after N, Enter divides', async () => {
+    const screen = await mountVirtualViewer({ typedInput: true })
+    await beginCasting(screen)
+    await typeKeys(screen.stdin, ['5'])
+    screen.interrupt()
+    screen.stdin.write(ENTER)
+    await confirmationShown(screen, abandonCasting.title)
+    await yieldMacrotask()
+    expect(screen.steps.divide).not.toHaveBeenCalled()
+    screen.stdin.write('n')
+    await waitFor(() =>
+      expect(screen.plain()).not.toContain(abandonCasting.title),
+    )
+    expect(screen.plain()).toContain(progressLine(0))
+    await yieldMacrotask()
+    screen.stdin.write(ENTER)
+    await waitFor(() =>
+      expect(screen.steps.divide).toHaveBeenCalledExactlyOnceWith(
+        emptyCasting,
+        5,
+      ),
+    )
+  })
+
+  it('at the eighteenth Pick: Enter just after a SIGINT builds nothing; after N, Enter builds once, then the Readout', async () => {
+    const steps = fakeVirtualSteps(xZhiXAfter(17))
+    const screen = await mountVirtualViewer({ typedInput: true, steps })
+    await beginCasting(screen)
+    await typeKeys(screen.stdin, [...String(xZhiXPicks[17])])
+    screen.interrupt()
+    screen.stdin.write(ENTER)
+    await confirmationShown(screen, abandonCasting.title)
+    await yieldMacrotask(200)
+    expect(steps.build).toHaveBeenCalledTimes(0)
+    expect(steps.readout).not.toHaveBeenCalled()
+    screen.stdin.write('n')
+    await waitFor(() =>
+      expect(screen.plain()).not.toContain(abandonCasting.title),
+    )
+    await yieldMacrotask()
+    screen.stdin.write(ENTER)
+    await waitFor(() => expect(steps.readout).toHaveBeenCalledTimes(1))
+    expect(steps.build).toHaveBeenCalledExactlyOnceWith(query, xZhiX.casting)
   })
 })
 
@@ -620,6 +692,8 @@ describe('the Readout and the keep, as hexagram-random’s', () => {
     steps.keep.mockResolvedValueOnce({ outcome: 'failed' })
     const screen = await lastPickEntered(steps)
     await waitFor(() => expect(screen.plain()).toContain(keepFailedLine))
+    // Ink binds the newly drawn stage's keys in a passive effect.
+    await yieldMacrotask()
     screen.stdin.write('r')
     await waitFor(() =>
       expect(screen.plain()).toContain(
@@ -635,6 +709,8 @@ describe('the Readout and the keep, as hexagram-random’s', () => {
     steps.keep.mockResolvedValue({ outcome: 'failed' })
     const screen = await lastPickEntered(steps)
     await waitFor(() => expect(screen.plain()).toContain(keepFailedLine))
+    // Ink binds the newly drawn stage's keys in a passive effect.
+    await yieldMacrotask()
     screen.stdin.write(ESCAPE)
     await confirmationShown(screen, discardConsultation.title)
     screen.stdin.write('y')
