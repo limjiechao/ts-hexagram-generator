@@ -798,3 +798,19 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Owner touches: 0 this slice (2 in M-017: R-557, R-558); delegate rulings: 6 (R-565 to R-568, test approvals)
 - Landed: 28 commits ending fdeea41
 - Notes: the implementer ran a bare `git stash` once (an entry `stash@{0}: WIP on m/M-017: 92430fa` remains for the owner to drop); a tester redirected to `/tmp/null` once. Pending with the owner: R-557's third confirmation wording (shipped as drafted); R-561 (5) on control characters; R-566's two optional questions.
+
+### Landing — PR #71 — 2026-11-29
+
+- The owner said "land"; `main` fast-forwarded 2c78596..95aaf4b (M-017: hexagram-random full-screen). No delegate ruling overturned. R-557's third confirmation shipped as drafted.
+
+### Iteration 53 — M-018 — 2026-11-29
+
+- Attempt: 1/2 (slice 1 of 2; R-058) · Outcome: landed on matters
+- Draft: Virtual Division's wording, Viewer and run; ruled R-569 (delegate; all A, the Oracle's `lineValueOf` and `presentation`'s `partialLedgerOf` as new public exports; a Pick shown 1 s per manual §8).
+- Refactors first, tests unchanged: a shared casting-Viewer shell out of `AutomaticViewer`; the full-screen run's endings into a shared module.
+- Tests: `lineValueOf`, `partialLedgerOf`, the Virtual flow, the sweeping slider, the typed Pick box (Acceptance `typed-pick.test.tsx`), the Virtual Viewer; approved R-570 with five amendments; a 20 ms fake-timer advance so Ink delivers a lone Escape; R-571 rows.
+- Build: the exports, the flow, the slider, the typed box, `VirtualViewer` over the shell. Review `CHANGES`: a Pick or the eighteenth build could run while a confirmation opened and then strand the Round or read the Clock twice; fixed under R-571 (`asking()`); a flaky retry row and three more early keys fixed.
+- Verify: Viewer tests · type:check · lint:check · format · drift:check · drift:prove · build and test forced 23/23 and 46/46 · `TURBO_FORCE=true pnpm test:stress:once` (no FULL TURBO), on matters; no `consultations/`
+- Owner touches: 0; delegate rulings: 3 (R-569 to R-571) plus test approvals
+- Landed: 29 commits ending 05afbfe
+- Notes: a reviewer wrote logs to `/tmp/m018rev/` (left for the owner). Pending with the owner: R-561 (5); optional: §8's 1 s vs 0.5 s, a retry after a failed build, R-566's two questions.
