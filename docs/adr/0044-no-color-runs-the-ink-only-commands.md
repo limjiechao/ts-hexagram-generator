@@ -1,8 +1,13 @@
 # With NO_COLOR on a TTY, the Ink-only commands run
 
-Status: Accepted
+Status: Superseded by ADR-0010
 Date: 2026-11-26
 Amends: [ADR-0010](0010-interactive-environment-policy-and-input-modes.md) ("Environment guard"), for the overhaul only
+
+> **Folded into [ADR-0010](0010-interactive-environment-policy-and-input-modes.md) (2026-11-29).**
+> Its decision now reads in ADR-0010, "The overhaul's Ink-only commands under
+> `NO_COLOR`", and ADR-0010 is the single current statement. This text is kept
+> as history.
 
 This amends ADR-0010 on one point only: what `NO_COLOR` does to the Ink-only
 commands. It folds R-332. Everything else in ADR-0010 stands as "What remains

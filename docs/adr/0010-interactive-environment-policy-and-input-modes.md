@@ -3,7 +3,7 @@
 Status: Accepted
 Date: 2026-05-29
 
-> **Amended by [ADR-0044](0044-no-color-runs-the-ink-only-commands.md) (2026-11-26).** For the overhaul, `NO_COLOR` on a TTY no longer makes the Ink-only commands refuse: they run without colour and with typed input. Only a non-TTY stdout or `CI` refuses. For the legacy app, this ADR stands whole, its 2026-06-06 amendment included.
+> **Amended 2026-11-29: [ADR-0044](0044-no-color-runs-the-ink-only-commands.md) is folded in.** ADR-0044 (2026-11-26, R-384) amended this ADR's environment guard for the overhaul only. Its text now reads below, in "The overhaul's Ink-only commands under `NO_COLOR`". For the overhaul, `NO_COLOR` on a TTY no longer makes the Ink-only commands refuse: they run without colour and with typed input. Only a non-TTY stdout or `CI` refuses. For the legacy app, this ADR stands whole, its 2026-06-06 amendment included.
 
 The CLIs make an explicit decision about _when_ a rich terminal UI is appropriate
 and _what input widget_ to present, driven by the environment rather than assumed.
@@ -30,6 +30,54 @@ single frame, so a screen-reader or automation environment must not be left
 watching an animation. This accessibility fallback is the same signal family as the
 environment guard, applied to widget choice instead of startup.
 
+## The overhaul's Ink-only commands under `NO_COLOR`
+
+This section was ADR-0044 (2026-11-26), which folded R-332. It changes this
+ADR on one point only, and for the overhaul only: what `NO_COLOR` does to the
+Ink-only commands. Everything else in this ADR stands as "What binds the
+overhaul" sets out.
+
+In the overhaul's CLI, the Ink-only commands are `hexagram`,
+`hexagram-manual`, `hexagram-playground` and `hexagram-history`. Each one:
+
+- **runs on a TTY with `NO_COLOR` set**, full-screen, without colour, and
+  with typed input in place of any slider;
+- **refuses** when stdout is not a TTY, or when `CI` is set, even on a TTY.
+
+A refusal is as the environment guard above has it: a message on stderr and
+exit 1. The CLI manual's section 2 holds the full table, `hexagram-random` and
+`hexagram-interactive` included.
+
+### Why
+
+The environment guard above treats `NO_COLOR` as a sign of a screen reader.
+Under it, a screen-reader user on a real terminal could not cast with Physical
+Division or browse the Journal at all, since only the Ink-only commands do
+those things. The guard's aim is to spare that user an animation. Typed input
+in place of the slider already does that, as the input modes above show.
+Refusing the whole command goes further than the aim needs.
+
+`CI` is different. It signals that no person is watching, and an Ink-only
+command has no headless meaning ("Two CLI tiers" above). It still refuses.
+
+### What binds the overhaul
+
+- **For the legacy app**, this ADR stands whole, its 2026-06-06 amendment
+  included, until the cutover. This section does not change the legacy app.
+- **For the overhaul**, these parts still hold:
+  - the two tiers: commands with a plain mode, and Ink-only commands that
+    refuse rather than degrade;
+  - the input modes: the slider by default, `--numeric-input` for typed
+    input, and typed input forced by `NO_COLOR`, and by `CI` where a command
+    still runs;
+  - from the 2026-06-06 amendment below: the plain-versus-Ink choice reads
+    only whether stdout is a TTY, and `hexagram-manual` refuses to start in a
+    terminal under 32 rows. A terminal that shrinks below 32 rows during a
+    Casting shows a notice instead (R-339).
+- The environment guard above, true only when stdout is a TTY and neither
+  `NO_COLOR` nor `CI` is set, no longer decides whether an Ink-only command
+  starts. `NO_COLOR` now only removes colour and forces typed input.
+
 ## Considered options
 
 - **Always render Ink** (no guard). Rejected: pipes, CI logs, and screen readers
@@ -41,12 +89,28 @@ environment guard, applied to widget choice instead of startup.
   for sighted interactive use; numeric is the correct fallback for
   accessibility/automation. The environment picks.
 
+For the overhaul's Ink-only commands under `NO_COLOR` (from ADR-0044):
+
+- **Run with `NO_COLOR`, refuse with `CI` (chosen).** The screen-reader user
+  keeps every command; automation still gets a clear refusal.
+- **Keep the legacy guard.** Rejected. It locks a screen-reader user out of
+  Physical Division and the Journal.
+- **Run with `NO_COLOR` or `CI`.** Rejected (R-332, clerk's note). Under `CI`
+  no one can drive a full-screen command.
+
 ## Consequences
 
 - `NO_COLOR` and `CI` are first-class inputs to UX, not just colour toggles — code
   that reads them is making a deliberate accessibility decision.
 - Adding a new interactive bin means choosing a tier; if it has no headless meaning,
   guard it Ink-only.
+
+For the overhaul (from ADR-0044):
+
+- `NO_COLOR` and `CI` are no longer one signal family for the Ink-only
+  commands. Code that checks them must treat each on its own.
+- Every Ink-only command must stay usable without colour, so nothing it
+  shows may rely on colour alone.
 
 ## Where it's enforced
 
@@ -59,6 +123,8 @@ environment guard, applied to widget choice instead of startup.
   and the NO_COLOR/CI overrides.
 - `apps/cli/src/{history,manual,playground}.ts` — the Ink-only non-TTY guards.
 - `apps/cli/src/{random,interactive}.ts` — the `--plain` branch.
+- `overhaul/cli-adapter/src/commands/frame.ts`: `fullScreenOnlyMode` and
+  `castingMode` (the overhaul's rows of the CLI manual's section 2 table).
 
 ## Amendment — 2026-06-06
 
