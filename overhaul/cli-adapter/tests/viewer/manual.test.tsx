@@ -1143,8 +1143,13 @@ describe('every Transcription, each resolved Round shown for no time', () => {
 describe('the screen’s keys while a Round is shown resolved', () => {
   it('↑ scrolls the ledger and > pans the form on a narrow terminal, the Round staying resolved and its while running on', async () => {
     const screen = await resolvedFirstRound(defaultPhysicalPace.revealMs, 80)
+    // Half the while passes before the keys, so a timer they restarted
+    // would still have a whole while to run when the first half is out.
+    const half = Math.floor(defaultPhysicalPace.revealMs / 2)
+    vi.advanceTimersByTime(half)
     // Ink binds the newly drawn stage's keys in a passive effect.
     await yieldMacrotask()
+    expect(screen.plain()).toContain(roundResolvedLines[0])
     const resolvedAt = screen.plain()
     screen.stdin.write(ARROW_UP)
     await waitFor(() => expect(screen.plain()).not.toBe(resolvedAt))
@@ -1156,7 +1161,11 @@ describe('the screen’s keys while a Round is shown resolved', () => {
     expect(screen.plain()).toContain(roundResolvedLines[0])
     expect(screen.plain()).toContain(progressLine(1))
     // The keys restart nothing: the rest of the while brings the next Round.
-    vi.advanceTimersByTime(defaultPhysicalPace.revealMs)
+    const rest = defaultPhysicalPace.revealMs - half
+    vi.advanceTimersByTime(rest - 1)
+    await yieldMacrotask()
+    expect(screen.plain()).toContain(roundResolvedLines[0])
+    vi.advanceTimersByTime(1)
     await awaitingRound(screen, 1, 2)
     expect(screen.plain()).toContain(progressLine(1))
   })
