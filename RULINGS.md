@@ -7662,3 +7662,25 @@ four counts, then press Enter.` §6.5's "a failing check in the strip"
   match R-580 and R-581. For the owner's digest.
 - Reason: manual §6.5; R-580, R-581.
 - Folded into: not yet
+
+### R-583: M-019 slice 1's tests; Q-M-019-32 to -42
+
+- Date: 2026-11-29
+- Raised in: M-019 slice 1 (tester's b574b24f, 373e0f14, cc38843c, 2f12e266)
+- Ruled by: delegate (R-423)
+- Ruling: approved, on one condition: no slice-1 row pins the
+  `transcribing` key hints where a Line will be retractable once slice 2
+  lands; any such row moves to slice 2. Q-32 A (the right-only and
+  both-sides `remainders` lines share the ending). Q-33 A (the Set-aside
+  sum reads `1 + L + R = S`). Q-34 A (conservation counts the Hung Stalk).
+  Q-35 A (an over-count shows `-3`, ASCII hyphen-minus, marked by the usual
+  rule). Q-36 A (a digit chunk longer than the field's room types nothing).
+  Q-37 A (no auto-advance; only Tab and Shift+Tab move focus). Q-38 A (each
+  Round starts empty, focus on the left piles). Q-39 A (a failed build at
+  the eighteenth Enter ends at once). Q-40 A, Q-41 A (slice 2 adds
+  `retractable` and tests retraction and help). Q-42 A (during the reveal
+  ↑/↓ scroll and `<`/`>` pan; the form hears only Enter). For the owner's
+  digest: Q-34, Q-35, Q-36.
+- Reason: ADR-0011; CONTEXT.md (Set-aside); manual §6.1, §6.5; R-521,
+  R-569 Q-13, R-570, R-571, R-573, R-580 to R-582; AGENTS.md §5, §6.
+- Folded into: not yet
