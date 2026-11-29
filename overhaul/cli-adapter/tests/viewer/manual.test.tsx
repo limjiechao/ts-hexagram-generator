@@ -262,6 +262,14 @@ async function typedAt(
  * them, every other strip these rows show fits one.
  */
 function stripRowsOf(strip: StripState): readonly string[] {
+  const rows = wrappedStripRows(strip)
+  // The rows are the ratified wording broken at a space, so a change to the
+  // wording fails here rather than at the wrap.
+  expect(rows.join(' ')).toBe(stripText(strip))
+  return rows
+}
+
+function wrappedStripRows(strip: StripState): readonly string[] {
   if (strip.strip !== 'remainders') return [stripText(strip)]
   const { left, right } = strip
   if (left !== undefined && right !== undefined)
