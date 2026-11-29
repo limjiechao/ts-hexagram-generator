@@ -161,6 +161,12 @@ export interface CastingDivision<
   ) => { readonly text: string; readonly follow: number }
   readonly footer: (stage: Own) => Omit<FooterContent, 'status'>
   /**
+   * The event `Escape` sends in the Division's own stage, if any, in place
+   * of asking to quit, as when it closes an overlay the Division draws.
+   * Unset, or giving undefined, `Escape` asks to quit as `Ctrl+C` does.
+   */
+  readonly escape?: (stage: Own) => Event | undefined
+  /**
    * Whether the Division's box holds every key from the screen, as the
    * Query box does; quitting is then heard by the shell.
    */
@@ -389,6 +395,24 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
     )
   }, [end, send, latestDivision])
 
+  // `Escape` is the Division's first, should it claim it in its own stage;
+  // otherwise it asks to quit.
+  const escape = (): void => {
+    const { stage: latest, confirming: open } = stateRef.current
+    if (open === 'none' && !ended.current) {
+      const escaping = latestDivision.current.split(latest)
+      const claimed =
+        'own' in escaping
+          ? latestDivision.current.escape?.(escaping.own)
+          : undefined
+      if (claimed !== undefined) {
+        send(claimed)
+        return
+      }
+    }
+    quit()
+  }
+
   const confirm = (): void => {
     const { confirming } = stateRef.current
     if (confirming === 'none') return
@@ -472,7 +496,9 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
   // typing never scrolls the tabs; quitting is heard here instead.
   useInput(
     (input, key) => {
-      if (key.escape || (key.ctrl && input === 'c')) {
+      if (key.escape) {
+        if (heldKeys) escape()
+      } else if (key.ctrl && input === 'c') {
         if (heldKeys) quit()
       } else if (retryKey && input === 'r' && !key.ctrl && !key.meta)
         send({ event: 'retried' })
@@ -573,7 +599,7 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
         'own' in split ? division.footer(split.own) : footerFor(split.shell)
       }
       keysHeld={confirming !== 'none' || boxHoldsKeys}
-      onQuit={quit}
+      onQuit={escape}
       onInterrupt={quit}
       onReady={props.onReady}
     />
