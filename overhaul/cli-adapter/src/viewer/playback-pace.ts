@@ -88,3 +88,24 @@ export function timerSafeVirtualPace(pace: VirtualPace): VirtualPace {
     pickShownMs: Math.min(pace.pickShownMs, longestTimerMs),
   }
 }
+
+/**
+ * The pace of Physical Division (CLI manual, sections 6.5, 7 and 8): the
+ * user sets the pace of each Transcription, so only how long a resolved
+ * Round stays highlighted is kept, in milliseconds.
+ */
+export interface PhysicalPace {
+  /** `--manual-reveal-ms`; a second `Enter` cuts it short, a test passes 0. */
+  readonly revealMs: number
+}
+
+/** The manual's default: a resolved Round highlighted for 2.5 s. */
+export const defaultPhysicalPace: PhysicalPace = { revealMs: 2500 }
+
+/**
+ * The Physical pace with its time held to the longest delay Node's timers
+ * keep, by the same clamp as `timerSafePace`.
+ */
+export function timerSafePhysicalPace(pace: PhysicalPace): PhysicalPace {
+  throw new Error('not built', { cause: pace })
+}
