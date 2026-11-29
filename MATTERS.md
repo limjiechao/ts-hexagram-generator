@@ -525,7 +525,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-019: Physical Division: `hexagram-manual`
 
-- Status: pending
+- Status: in-progress
 - Phase: 4
 - Licensed by: ADR-0010, ADR-0011 ("The overhaul's Transcription checks"),
   ADR-0038 (Line Retraction a client policy); manual section 6.5; R-276, R-339
@@ -540,7 +540,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
   reachable.
 - Open questions: none yet. Likely from the tester: Ctrl+R at the first
   Round.
-- Commits: –
+- Commits: slice 1 ending 783f94e
 - Notes: about 1,500 lines, two slices. The clerk has folded ADR-0043
   into ADR-0011 (20367d35, R-574).
 

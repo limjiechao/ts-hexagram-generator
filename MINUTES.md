@@ -824,3 +824,22 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Owner touches: 0; delegate rulings: 2 (R-572, R-573); referred: 1 (Q-M-018-5)
 - Landed: 15 commits ending f8a1594
 - Notes: Q-M-018-5 (a stream ending in the second the slider shows the eighteenth Pick loses the built Consultation) is with the owner, pinned as built. For the owner's digest: a build failure names the Clock even for a defect; a tagged Clock error is recommended for a later Matter.
+
+### Landing — PR #72 — 2026-11-29
+
+- The owner said "land"; `main` fast-forwarded 95aaf4b..c88b335 (M-018: hexagram-interactive full-screen).
+
+### Folds before M-019 — 2026-11-29
+
+- R-574 to R-579: ADR-0043 folded into ADR-0011 (20367d35) and ADR-0044 into ADR-0010 (48651c27), both in place and owner-ratified; live citations moved (14617b2a, 8b9838fb). R-581 folded R-383's markers into manual §6.5 and R-400 into §2 (512de860). Owner answers also recorded: Q-M-018-5 A, rev-5 A (R-574); a later retry for a failed build, no bound on numeric options, no keep after a crash (R-575); a Pick shown for 1 s (R-576).
+
+### Iteration 55 — M-019 — 2026-11-29
+
+- Attempt: 1/2 (slice 1 of 2; R-058) · Outcome: landed on matters
+- Draft: Physical Division's wording, flow, form, Viewer and run stubs; ruled R-580 (delegate) with Q-1, Q-5 and the Line Retraction window referred and answered "All recommended" (R-581); R-582 (the placeholder carries no marker).
+- Tests: the flow, the wording, and `manual.test.tsx` (Acceptance) at the Viewer level; approved R-583 (Q-32 to -42); six rows rewritten to match the wrapped strip and the followed ledger (R-584); three review rows (R-585).
+- Build: the ledger section takes its Division Method (refactor-only); the wording, flow, Transcription form and Physical Viewer over the shell. Review APPROVE; Tier-B items ruled in R-585.
+- Verify: slice-1 tests · type:check · lint:check · format · drift:check · drift:prove · build and test forced 23/23 and 46/46 · `TURBO_FORCE=true pnpm test:stress:once` (no FULL TURBO), on matters; no `consultations/`
+- Owner touches: 1 (R-581); delegate rulings: 6 (R-580, R-582 to R-585) plus test approvals
+- Landed: 25 commits ending 783f94e
+- Notes: a reviewer ran a read-only `git stash list` (recorded in R-585); slice 2 carries the reveal clamp's run row.
