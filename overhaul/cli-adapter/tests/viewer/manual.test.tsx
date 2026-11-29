@@ -214,8 +214,20 @@ describe('the Transcription form', () => {
     expect(plain).toContain(countPrompts.pilesLeft)
     expect(plain).toContain(countRange('pilesLeft', 49))
     expect(plain).toContain(progressLine(0))
-    expect(plain).toContain('Division Method: Physical')
     expect(lowestPick(plain)).toBe('·')
+  })
+
+  it('shows the Division Method Physical above the followed ledger on ↑', async () => {
+    const screen = await mountPhysicalViewer()
+    await beginTranscribing(screen)
+    // The ledger's head is above Line 6, some thirty rows over Line 1.
+    await typeKeys(
+      screen,
+      Array.from({ length: 40 }, () => ARROW_UP),
+    )
+    await waitFor(() =>
+      expect(screen.plain()).toContain('Division Method: Physical'),
+    )
   })
 
   it('shows its key hints while the user transcribes Line 1’s first Round', async () => {
@@ -238,8 +250,50 @@ async function typedAt(
   })
   await beginTranscribing(screen)
   await typeCounts(screen, counts)
-  await waitFor(() => expect(screen.plain()).toContain(stripText(strip)))
+  await waitFor(() => {
+    stripShown(screen.plain(), stripRowsOf(strip))
+  })
   return screen
+}
+
+/**
+ * The strip's rows as the form wraps them within its last three rows, 95
+ * columns inside its border, at a space: a `remainders` strip runs past
+ * them, every other strip these rows show fits one.
+ */
+function stripRowsOf(strip: StripState): readonly string[] {
+  if (strip.strip !== 'remainders') return [stripText(strip)]
+  const { left, right } = strip
+  if (left !== undefined && right !== undefined)
+    return [
+      `✗ The left and right Remainders are ${String(left)} and ${String(right)}, not 1 to 4: a heap that counts off evenly leaves a`,
+      'Remainder of 4, never 0.',
+    ]
+  const [side, remainder] =
+    left === undefined ? ['right', right] : ['left', left]
+  return [
+    `✗ The ${side} Remainder is ${String(remainder)}, not 1 to 4: a heap that counts off evenly leaves a Remainder of 4,`,
+    'never 0.',
+  ]
+}
+
+/**
+ * Each of the strip's rows whole on its own row of the frame, in order,
+ * with nothing but the border and padding beside it, so none is cut off.
+ */
+function stripShown(plain: string, rows: readonly string[]): void {
+  const lines = plain.split('\n')
+  const first = lines.findIndex((line) => line.includes(rows[0] ?? ''))
+  expect(first, `no row holds ${rows[0] ?? ''}`).toBeGreaterThanOrEqual(0)
+  for (const [index, row] of rows.entries()) {
+    const line = lines[first + index] ?? ''
+    const at = line.indexOf(row)
+    expect(at, `row ${String(index + 1)} of the strip`).toBeGreaterThanOrEqual(
+      0,
+    )
+    expect(line.slice(0, at)).toMatch(/^[^\p{L}\p{N}]*$/u)
+    expect(line.slice(at + row.length)).toMatch(/^[^\p{L}\p{N}]*$/u)
+  }
 }
 
 describe('the strip: the first failing check in ADR-0011’s order', () => {
@@ -352,7 +406,8 @@ describe('the strip: the first failing check in ADR-0011’s order', () => {
     'names %s in red, marked with one cross, the gauge unmarked',
     async (_name, counts, strip, start) => {
       const screen = await typedAt(counts, strip, { start })
-      expect(isRed(foregroundAt(screen.frame(), stripText(strip)))).toBe(true)
+      for (const row of stripRowsOf(strip))
+        expect(isRed(foregroundAt(screen.frame(), row))).toBe(true)
       expect(countOf(screen.plain(), '✗')).toBe(1)
       expect(countOf(screen.plain(), '✓')).toBe(0)
     },
@@ -418,16 +473,19 @@ describe('the strip: the first failing check in ADR-0011’s order', () => {
     )
     // Back to the left Remainder: 1 makes the Set-aside 4, not 5 or 9.
     await typeKeys(screen, [SHIFT_TAB, SHIFT_TAB, BACKSPACE, '1'])
-    await waitFor(() =>
-      expect(screen.plain()).toContain(
-        stripText({
+    await waitFor(() => {
+      stripShown(
+        screen.plain(),
+        stripRowsOf({
           strip: 'set-aside',
           remainderLeft: 1,
           remainderRight: 2,
           firstRound: true,
         }),
-      ),
-    )
+      )
+    })
+    // The left Remainder's strip ran onto a second row, now blank.
+    expect(screen.plain()).not.toContain('never 0.')
     expect(screen.steps.build).not.toHaveBeenCalled()
     expect(screen.plain()).toContain(progressLine(0))
   })
