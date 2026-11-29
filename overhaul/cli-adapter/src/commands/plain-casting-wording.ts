@@ -63,6 +63,12 @@ export function consultationKeptLine(file: string, palette: Palette): string {
 export type PlainCastingCommand = 'hexagram-random' | 'hexagram-interactive'
 
 /**
+ * A casting command with a full-screen run: the two with a plain mode,
+ * and `hexagram-manual`, which is full-screen only.
+ */
+export type FullScreenCastingCommand = PlainCastingCommand | 'hexagram-manual'
+
+/**
  * The one line on stderr, before exit 1, when stdin ends before a Query is
  * given. Nothing is kept.
  */
@@ -83,7 +89,7 @@ export function castingUnfinishedLine(command: PlainCastingCommand): string {
  * the run still reads it, at the Query or at any Pick. Nothing is kept.
  * Once nothing more is read, a stdin error is heard and ignored.
  */
-export function stdinUnreadableLine(command: PlainCastingCommand): string {
+export function stdinUnreadableLine(command: FullScreenCastingCommand): string {
   return `${command}: stdin cannot be read`
 }
 
@@ -94,7 +100,7 @@ export function stdinUnreadableLine(command: PlainCastingCommand): string {
  * line; for `hexagram-history --export`, after the file is written.
  */
 export function stdoutUnwritableLine(
-  command: PlainCastingCommand | 'hexagram-history',
+  command: FullScreenCastingCommand | 'hexagram-history',
 ): string {
   return `${command}: stdout cannot be written`
 }
@@ -107,7 +113,7 @@ export function stdoutUnwritableLine(
  * every command shares.
  */
 export function portFailureLine(
-  command: PlainCastingCommand | 'hexagram-history',
+  command: FullScreenCastingCommand | 'hexagram-history',
   failure:
     | 'the Scripture Catalogue cannot be read'
     | 'the Clock cannot be read'

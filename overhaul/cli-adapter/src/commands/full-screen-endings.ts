@@ -10,7 +10,7 @@ import {
   portFailureLine,
   stdinUnreadableLine,
   stdoutUnwritableLine,
-  type PlainCastingCommand,
+  type FullScreenCastingCommand,
 } from '#src/commands/plain-casting-wording.js'
 import { paletteFor, type Palette } from '#src/readout/palette.js'
 import type {
@@ -21,10 +21,11 @@ import type { ShellSteps } from '#src/viewer/casting-viewer-shell.js'
 
 /*
  * The endings of a casting command's full-screen run, shared by
- * `hexagram-random` and `hexagram-interactive` (CLI manual, section 6.1):
- * the steps watched so a stream's ending waits on a keep running or owed,
- * the streams heard while the Viewer is up, and the lines written to
- * stderr once the screen is restored, each naming the command.
+ * `hexagram-random`, `hexagram-interactive` and `hexagram-manual` (CLI
+ * manual, section 6.1): the steps watched so a stream's ending waits on a
+ * keep running or owed, the streams heard while the Viewer is up, and the
+ * lines written to stderr once the screen is restored, each naming the
+ * command.
  */
 
 /**
@@ -38,7 +39,7 @@ import type { ShellSteps } from '#src/viewer/casting-viewer-shell.js'
 export async function fullScreenRun(
   io: CommandIo,
   run: {
-    readonly command: PlainCastingCommand
+    readonly command: FullScreenCastingCommand
     readonly mode: FullScreen['mode']
     readonly colour: boolean
     readonly watched: ReturnType<typeof watchedSteps>
@@ -110,7 +111,7 @@ interface StepsRecord {
  */
 function endingWith(
   io: CommandIo,
-  command: PlainCastingCommand,
+  command: FullScreenCastingCommand,
   palette: Palette,
   ending: RunEnding,
   record: StepsRecord,
@@ -259,7 +260,7 @@ export function watchedSteps(steps: ShellSteps): {
  */
 function watchingStreams(
   io: CommandIo,
-  command: PlainCastingCommand,
+  command: FullScreenCastingCommand,
   ends: (line: string) => void,
 ): { readonly release: () => void } {
   const onStdin = (): void => {
