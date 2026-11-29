@@ -843,3 +843,14 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Owner touches: 1 (R-581); delegate rulings: 6 (R-580, R-582 to R-585) plus test approvals
 - Landed: 25 commits ending 783f94e
 - Notes: a reviewer ran a read-only `git stash list` (recorded in R-585); slice 2 carries the reveal clamp's run row.
+
+### Iteration 56 — M-019 — 2026-11-29
+
+- Attempt: 1/2 (slice 2 of 2; R-058) · Outcome: landed on matters
+- Refactors first, tests unchanged: the shell lets a Division claim Escape; the full-screen run and its lines take `hexagram-manual`.
+- Tests: Line Retraction (`line-retraction.test.tsx`, Acceptance), the help overlay, the notice under 32 rows, the full-screen run over a temporary Journal, and the frame rows; approved R-586 (Q-43 to -51).
+- Build: Line Retraction's strict window (R-581), the help overlay, the notice, `manualFullScreenRun`, the wiring; a React duplicate-key warning in the stress log fixed. Review CHANGES: the help heard keys under a confirmation; fixed under R-587 after a tester pinned it, with `roundAwaited` lifted into `casting-steps.ts` and the notice's row count named once.
+- Verify: Acceptance (`manual.test.tsx`, `line-retraction.test.tsx`) · type:check · lint:check · format · drift:check · drift:prove · build and test forced 23/23 and 46/46 · `TURBO_FORCE=true pnpm test:stress:once` (no FULL TURBO), on matters; no `consultations/`
+- Owner touches: 0 this slice (M-019: 1, R-581); delegate rulings: 2 (R-586, R-587) plus test approvals
+- Landed: 18 commits ending 95d3466
+- Notes: for the owner's digest: R-582, R-583 Q-34 to -36, R-586 Q-44 and Q-48, R-587's `active` prop.
