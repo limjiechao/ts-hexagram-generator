@@ -12,7 +12,8 @@ import { emit, type Listener } from './scripted-terminal.js'
 
 // What the casting commands' full-screen run tests share: a TTY whose
 // streams a test drives, the Store's keep held until a row releases it,
-// and the checks on what the run writes once its Viewer is taken down.
+// the checks on what the run writes once its Viewer is taken down, and a
+// way to make the drawn Viewer fail.
 
 /** A step the test settles when it chooses. */
 export interface Deferred {
@@ -220,4 +221,20 @@ export function expectWrittenBelowTheScreen(terminal: Terminal): void {
   expect(unmounted).toBeGreaterThanOrEqual(0)
   for (const [at, entry] of terminal.log.entries())
     if (entry.startsWith('stderr: ')) expect(at).toBeGreaterThan(unmounted)
+}
+
+/**
+ * Makes the run's Viewer fail as it is drawn: drawn again with a SIGINT
+ * source whose `on` throws, an effect error its boundary reports as
+ * `threw`.
+ */
+export function crashViewer(viewer: MountedScreen, error: Error): void {
+  viewer.rerenderWith({
+    signals: {
+      on: () => {
+        throw error
+      },
+      off: () => {},
+    },
+  })
 }

@@ -45,6 +45,7 @@ import {
 } from '../support/full-screen-mount.js'
 import {
   confirmationShown,
+  crashViewer,
   deferred,
   expectWrittenBelowTheScreen,
   fullScreenTerminal,
@@ -1224,22 +1225,6 @@ describe('a Viewer that fails as it is drawn', () => {
     },
   )
 })
-
-/**
- * Makes the run's Viewer fail as it is drawn: drawn again with a SIGINT
- * source whose `on` throws, an effect error its boundary reports as
- * `threw`.
- */
-function crashViewer(viewer: MountedScreen, error: Error): void {
-  viewer.rerenderWith({
-    signals: {
-      on: () => {
-        throw error
-      },
-      off: () => {},
-    },
-  })
-}
 
 describe('a Viewer that fails after a stream ended the run', () => {
   const ending = streamEndings.filter(
