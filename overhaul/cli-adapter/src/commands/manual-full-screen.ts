@@ -1,12 +1,25 @@
+import type { PartialCasting } from '@hexagram/oracle/casting'
+import type { NextRound } from '@hexagram/oracle/division'
 import type { ReadingPreference } from '@hexagram/scripture-catalogue/reading-preference'
+import { createElement } from 'react'
 
+import { castingUseCases, readoutAndKeep } from '#src/commands/casting-steps.js'
 import type {
   CommandIo,
   CommandPorts,
   ExitCode,
 } from '#src/commands/entry-point.js'
+import {
+  fullScreenRun,
+  watchedSteps,
+} from '#src/commands/full-screen-endings.js'
+import { buildingFailure } from '#src/commands/plain-casting.js'
 import type { PhysicalDivisionSteps } from '#src/viewer/physical-flow.js'
-import type { PhysicalPace } from '#src/viewer/playback-pace.js'
+import { PhysicalViewer } from '#src/viewer/physical-viewer.js'
+import {
+  timerSafePhysicalPace,
+  type PhysicalPace,
+} from '#src/viewer/playback-pace.js'
 
 /*
  * `hexagram-manual` (CLI manual, sections 6.1 and 6.5): the run mounts the
@@ -61,14 +74,42 @@ export interface ManualFullScreenOptions {
 }
 
 /** `hexagram-manual` full-screen: the Viewer, then its ending. */
-export function manualFullScreenRun(
+export async function manualFullScreenRun(
   io: CommandIo,
   ports: CommandPorts,
   preference: ReadingPreference,
   options: ManualFullScreenOptions,
 ): Promise<ExitCode> {
-  throw new Error('not built', { cause: { io, ports, preference, options } })
+  const colour = options.mode === 'full-screen'
+  const steps = physicalDivisionSteps(ports, preference, colour)
+  const watched = watchedSteps(steps)
+  // Nothing is owed while the user transcribes, so only an error a
+  // Transcription's own step throws is watched for there. `build` names
+  // every error it meets as the Random Source's or the Clock's failure and
+  // throws none, so it has nothing to watch.
+  const watchedTranscribing: PhysicalDivisionSteps = {
+    ...watched.steps,
+    begin: watched.remembering(steps.begin),
+    transcribe: watched.remembering(steps.transcribe),
+    roundAwaited: watched.remembering(steps.roundAwaited),
+    build: steps.build,
+  }
+  return await fullScreenRun(
+    io,
+    { command, mode: options.mode, colour, watched },
+    (onEnd) =>
+      createElement(PhysicalViewer, {
+        steps: watchedTranscribing,
+        colour,
+        wrapWidth: options.wrapWidth,
+        pace: timerSafePhysicalPace(options.pace),
+        signals: io.signals,
+        onEnd,
+      }),
+  )
 }
+
+const command = 'hexagram-manual'
 
 /**
  * The Viewer's steps over the ports: the Transcriptions go through use
@@ -83,5 +124,52 @@ export function physicalDivisionSteps(
   preference: ReadingPreference,
   colour: boolean,
 ): PhysicalDivisionSteps {
-  throw new Error('not built', { cause: { ports, preference, colour } })
+  const cli = castingUseCases(ports)
+  /** The Round a Casting made here awaits; one that does not replay is a defect. */
+  const roundAwaited = (casting: PartialCasting): NextRound => {
+    const next = cli.nextRound(casting)
+    if (next.outcome === 'refused')
+      throw new Error('a Casting begun here did not replay', { cause: next })
+    return next.round
+  }
+  return {
+    begin: () => {
+      const casting = cli.beginCasting()
+      return { casting, round: roundAwaited(casting) }
+    },
+    transcribe: (casting, transcription) => {
+      const result = cli.transcribe(casting, transcription)
+      if (result.outcome === 'refused') {
+        const { rule } = result.refusal
+        if (rule === 'valid-pick' || rule === 'replay')
+          throw new Error(`a Casting begun here was refused by ${rule}`, {
+            cause: result,
+          })
+        return { outcome: 'refused', rule }
+      }
+      const taken = result.casting.rounds.flat().at(-1)
+      if (taken === undefined)
+        throw new Error('a Transcription took no Round', { cause: result })
+      if (result.casting.state === 'complete')
+        return { outcome: 'complete', taken, casting: result.casting }
+      return {
+        outcome: 'next',
+        taken,
+        casting: result.casting,
+        round: roundAwaited(result.casting),
+      }
+    },
+    roundAwaited,
+    build: (query, casting) => {
+      try {
+        return {
+          outcome: 'built',
+          consultation: cli.buildCastConsultation(query, casting, 'physical'),
+        }
+      } catch (error) {
+        return { outcome: 'failed', failure: buildingFailure(error) }
+      }
+    },
+    ...readoutAndKeep(cli, ports, preference, colour),
+  }
 }
