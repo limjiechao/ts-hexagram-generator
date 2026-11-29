@@ -10,6 +10,7 @@ import {
   type PhysicalViewerProps,
 } from '#src/viewer/physical-viewer.js'
 import { defaultPhysicalPace } from '#src/viewer/playback-pace.js'
+import { stripText, transcriptionTitle } from '#src/viewer/viewer-wording.js'
 
 import { plainFrame, renderAt } from './ink-terminal.js'
 import { waitFor, waitForReady, yieldMacrotask } from './ink-waits.js'
@@ -112,6 +113,9 @@ export interface MountedPhysicalViewer {
   readonly onEnd: Mock<(ending: PhysicalEnding) => void>
   readonly onRoundReady: Mock<() => void>
   readonly onConfirmationReady: Mock<() => void>
+  readonly onHelpReady: Mock<() => void>
+  /** Gives the terminal `columns` and `rows`, as a person resizes it. */
+  readonly resizeTo: (columns: number, rows: number) => void
   /** The last frame, without its escape codes. */
   readonly plain: () => string
   /** The last frame as drawn, escape codes and all. */
@@ -133,6 +137,7 @@ export async function mountPhysicalViewer(
   const onReady = vi.fn<() => void>()
   const onRoundReady = vi.fn<() => void>()
   const onConfirmationReady = vi.fn<() => void>()
+  const onHelpReady = vi.fn<() => void>()
   const props: PhysicalViewerProps = {
     colour: true,
     wrapWidth: 120,
@@ -144,6 +149,7 @@ export async function mountPhysicalViewer(
     onReady,
     onRoundReady,
     onConfirmationReady,
+    onHelpReady,
   }
   const screen = await renderAt(<PhysicalViewer {...props} />, columns, rows)
   mounted.push(screen)
@@ -156,6 +162,8 @@ export async function mountPhysicalViewer(
     onEnd,
     onRoundReady,
     onConfirmationReady,
+    onHelpReady,
+    resizeTo: screen.resizeTo,
     plain: () => plainFrame(screen.lastFrame() ?? ''),
     frame: () => screen.lastFrame() ?? '',
   }
@@ -221,4 +229,33 @@ export async function physicalConfirmationShown(
       count,
     ),
   )
+}
+
+/**
+ * Waits for the form of Line `line`'s Round `round` to be drawn awaiting
+ * its counts, nothing typed, then a macrotask, as Ink binds the newly
+ * drawn form's keys in a passive effect.
+ */
+export async function roundAwaitedShown(
+  screen: MountedPhysicalViewer,
+  line: 1 | 2 | 3 | 4 | 5 | 6,
+  round: 1 | 2 | 3,
+): Promise<void> {
+  await waitFor(() => {
+    expect(screen.plain()).toContain(transcriptionTitle(line, round))
+    expect(screen.plain()).toContain(stripText({ strip: 'complete' }))
+  })
+  await yieldMacrotask()
+}
+
+/** Types counts that pass every check, waits for the strip to say so, then Enter. */
+export async function commitRound(
+  screen: MountedPhysicalViewer,
+  counts: TypedCounts,
+): Promise<void> {
+  await typeCounts(screen, counts)
+  await waitFor(() =>
+    expect(screen.plain()).toContain(stripText({ strip: 'passes' })),
+  )
+  screen.stdin.write(ENTER)
 }
