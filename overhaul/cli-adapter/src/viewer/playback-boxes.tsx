@@ -1,6 +1,10 @@
 import { Box, Text, useInput } from 'ink'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 
+import {
+  invalidPickLine,
+  pickPrompt,
+} from '#src/commands/plain-casting-wording.js'
 import { centre, textWidth } from '#src/readout/text-width.js'
 import type { RoundShown } from '#src/viewer/automatic-flow.js'
 import { columnWindow, rowsOf } from '#src/viewer/terminal-text.js'
@@ -10,6 +14,7 @@ import {
   sliderHeaps,
   sliderTitle,
   sweepingSliderTitle,
+  typedPickHeading,
   typedRevealHeading,
   typedRevealRound,
   typedRevealSkip,
@@ -599,7 +604,49 @@ export interface TypedPickProps {
  * never jump. Nothing moves (ADR-0010, ADR-0044).
  */
 export function TypedPick(props: TypedPickProps): ReactElement {
-  throw new Error('not built', { cause: { props } })
+  const { round, typed, refused, innerColumns, colour, active } = props
+  useInput(
+    (input, key) => {
+      if (key.return) {
+        props.onEnter()
+        return
+      }
+      // The cursor always sits at the end of the Pick, so Forward-Delete
+      // has nothing after it to take and takes the digit before it.
+      if (key.backspace || key.delete) {
+        props.onTyped(withoutLastCharacter)
+        return
+      }
+      if (key.ctrl || key.meta) return
+      // A chunk of ASCII digits, one key or a paste, is typed; any other
+      // chunk, even one mixing digits with anything else, types nothing.
+      if (/^\d+$/u.test(input)) props.onTyped((latest) => latest + input)
+    },
+    { isActive: active },
+  )
+  useReadyOnce(active, props.onReady)
+
+  return (
+    <Box
+      borderStyle="round"
+      width={innerColumns}
+      flexShrink={0}
+      flexDirection="column"
+    >
+      <Text bold wrap="truncate-end">
+        {typedPickHeading(round.line, round.round)}
+      </Text>
+      <Text wrap="truncate-end">
+        {pickPrompt(round.validPicks)}
+        {typed}
+        {active ? <Text inverse> </Text> : null}
+      </Text>
+      {/* A space without a refusal, so the row is still drawn. */}
+      <Text bold color={colour ? 'red' : undefined} wrap="truncate-end">
+        {refused ? invalidPickLine(round.validPicks) : ' '}
+      </Text>
+    </Box>
+  )
 }
 
 /** The rows the typed Pick box takes: its three and its border's two. */
