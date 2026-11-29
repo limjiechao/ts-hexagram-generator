@@ -362,18 +362,26 @@ const failingCatalogue = {
   passageTexts: () => Promise.reject(new Error('the Catalogue failed')),
 }
 
+/**
+ * The bundled Catalogue with its Passage texts held until `release` is
+ * called. `started` settles at the first call, which proves the Readout
+ * is being built: a drawn frame proves only that its stage was entered.
+ */
 function passagesHeld() {
   const held = deferred()
+  const started = deferred()
   return {
     scriptureCatalogue: {
       ...bundledScriptureCatalogue,
       passageTexts: async (
         ...args: Parameters<typeof bundledScriptureCatalogue.passageTexts>
       ) => {
+        started.settle()
         await held.promise
         return bundledScriptureCatalogue.passageTexts(...args)
       },
     },
+    started: started.promise,
     release: held.settle,
   }
 }
@@ -882,6 +890,9 @@ describe('a stream that ends or fails', () => {
       })
       await transcribeAll(run.viewer)
       await waitFor(() => expect(run.viewer.plain()).toContain(keepingLine))
+      // The building stage is entered from the reveal's timer, so the
+      // Readout starts in an effect a loop turn after "Keeping…" is drawn.
+      await catalogue.started
       act(run.terminal)
       await yieldMacrotask()
       expect(run.terminal.stderr()).toBe('')
@@ -1008,6 +1019,7 @@ describe('an error that is no port’s failure', () => {
     async () => {
       const bug = new Error('an invented bug in building the Readout')
       const held = deferred()
+      const started = deferred()
       const journalFolder = await temporaryJournal()
       const run = await start({
         ports: portsOver(
@@ -1016,6 +1028,7 @@ describe('an error that is no port’s failure', () => {
             scriptureCatalogue: {
               ...bundledScriptureCatalogue,
               trigramNames: async () => {
+                started.settle()
                 await held.promise
                 return throwingList(bug)
               },
@@ -1026,6 +1039,9 @@ describe('an error that is no port’s failure', () => {
       })
       await transcribeAll(run.viewer)
       await waitFor(() => expect(run.viewer.plain()).toContain(keepingLine))
+      // The Readout has started once the Catalogue is asked, not when its
+      // stage is drawn.
+      await started.promise
       run.terminal.endStdin()
       await yieldMacrotask()
       held.settle()
