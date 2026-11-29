@@ -421,6 +421,26 @@ describe('the strip: the first failing check in ADR-0011’s order', () => {
     },
   )
 
+  it('names an over-count as conservation, the gauge going below 0 in red, each marked with a cross', async () => {
+    // 4 × 6 + 2 + 4 × 6 + 2 + the Hung Stalk = 53, four past the Round’s 49.
+    const strip: StripState = { strip: 'conservation', counted: 53, stalks: 49 }
+    const screen = await typedAt(
+      {
+        pilesLeft: '6',
+        remainderLeft: '2',
+        pilesRight: '6',
+        remainderRight: '2',
+      },
+      strip,
+    )
+    expect(stripText(strip)).toBe('✗ The counts make 53 stalks, not 49.')
+    expect(missingStalksValue(-4, 'failing')).toBe('-4 ✗')
+    expect(screen.plain()).toContain('-4 ✗')
+    expect(isRed(foregroundAt(screen.frame(), stripText(strip)))).toBe(true)
+    expect(isRed(foregroundAt(screen.frame(), '-4 ✗'))).toBe(true)
+    expect(countOf(screen.plain(), '✗')).toBe(2)
+  })
+
   it('names conservation in red, and the gauge counts the missing stalks in red, each marked with a cross', async () => {
     // 4 × 5 + 2 + 4 × 5 + 2 + the Hung Stalk = 45 of the Round’s 49.
     const strip: StripState = { strip: 'conservation', counted: 45, stalks: 49 }
@@ -763,8 +783,9 @@ describe('a refused Enter', () => {
 /** Begins under fake timers and commits Line 1’s first Round: Pick 22. */
 async function resolvedFirstRound(
   revealMs = defaultPhysicalPace.revealMs,
+  columns = 100,
 ): Promise<MountedPhysicalViewer> {
-  const screen = await mountPhysicalViewer({ pace: { revealMs } })
+  const screen = await mountPhysicalViewer({ pace: { revealMs } }, columns)
   screen.stdin.write(query)
   await waitFor(() => expect(screen.plain()).toContain(query))
   fakeTimers()
@@ -1119,6 +1140,28 @@ describe('every Transcription, each resolved Round shown for no time', () => {
   }, 30_000)
 })
 
+describe('the screen’s keys while a Round is shown resolved', () => {
+  it('↑ scrolls the ledger and > pans the form on a narrow terminal, the Round staying resolved and its while running on', async () => {
+    const screen = await resolvedFirstRound(defaultPhysicalPace.revealMs, 80)
+    // Ink binds the newly drawn stage's keys in a passive effect.
+    await yieldMacrotask()
+    const resolvedAt = screen.plain()
+    screen.stdin.write(ARROW_UP)
+    await waitFor(() => expect(screen.plain()).not.toBe(resolvedAt))
+    expect(screen.plain()).toContain(roundResolvedLines[0])
+    const scrolled = screen.plain()
+    await yieldMacrotask()
+    screen.stdin.write('>')
+    await waitFor(() => expect(screen.plain()).not.toBe(scrolled))
+    expect(screen.plain()).toContain(roundResolvedLines[0])
+    expect(screen.plain()).toContain(progressLine(1))
+    // The keys restart nothing: the rest of the while brings the next Round.
+    vi.advanceTimersByTime(defaultPhysicalPace.revealMs)
+    await awaitingRound(screen, 1, 2)
+    expect(screen.plain()).toContain(progressLine(1))
+  })
+})
+
 describe('the screen’s keys while the user transcribes', () => {
   it('↑ and ↓ scroll the ledger, the counts kept', async () => {
     const screen = await mountPhysicalViewer({}, 100, 40)
@@ -1212,6 +1255,35 @@ describe('an error that is no port’s failure, while the user transcribes', () 
         error: thrown,
       }),
     )
+    expect(steps.keep).not.toHaveBeenCalled()
+  })
+
+  it('ends with it once when only the check at Enter throws, the form drawn without it, keeping nothing', async () => {
+    const steps = fakePhysicalSteps()
+    const checks = steps.transcribe.getMockImplementation()
+    if (checks === undefined) throw new Error('no transcribe')
+    let atEnter = false
+    steps.transcribe.mockImplementation((casting, transcription) => {
+      if (atEnter) throw thrown
+      return checks(casting, transcription)
+    })
+    const screen = await mountPhysicalViewer({ steps })
+    await beginTranscribing(screen)
+    await typeCounts(screen, passingFirstRound)
+    await waitFor(() =>
+      expect(screen.plain()).toContain(stripText({ strip: 'passes' })),
+    )
+    atEnter = true
+    screen.stdin.write(ENTER)
+    await waitFor(() =>
+      expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({
+        ending: 'threw',
+        error: thrown,
+      }),
+    )
+    await yieldMacrotask(200)
+    expect(screen.onEnd).toHaveBeenCalledTimes(1)
+    expect(steps.build).not.toHaveBeenCalled()
     expect(steps.keep).not.toHaveBeenCalled()
   })
 
