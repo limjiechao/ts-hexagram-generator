@@ -294,10 +294,25 @@ async function pickShownAtFirstRound(): Promise<MountedVirtualViewer> {
   return screen
 }
 
+/**
+ * Ink holds a lone Escape for its pending-input flush, a 20 ms timer, to
+ * tell it from the start of an escape sequence; under fake timers that
+ * timer fires only when advanced. 20 ms is far short of a Pick's while.
+ */
+const inkEscapeFlushMs = 20
+
+async function escapeUnderFakeTimers(
+  screen: MountedVirtualViewer,
+): Promise<void> {
+  screen.stdin.write(ESCAPE)
+  await yieldMacrotask()
+  vi.advanceTimersByTime(inkEscapeFlushMs)
+}
+
 describe('quitting while a Pick is shown (CLI manual, section 6.1)', () => {
   it('asks to abandon the Casting, the Pick staying taken', async () => {
     const screen = await pickShownAtFirstRound()
-    screen.stdin.write(ESCAPE)
+    await escapeUnderFakeTimers(screen)
     await confirmationShown(screen, abandonCasting.title)
     expect(screen.plain()).toContain(progressLine(1))
     expect(lowestPick(screen.plain())).toBe('1')
@@ -306,7 +321,7 @@ describe('quitting while a Pick is shown (CLI manual, section 6.1)', () => {
 
   it('abandons on Y, building and keeping nothing', async () => {
     const screen = await pickShownAtFirstRound()
-    screen.stdin.write(ESCAPE)
+    await escapeUnderFakeTimers(screen)
     await confirmationShown(screen, abandonCasting.title)
     screen.stdin.write('y')
     await waitFor(() =>
@@ -322,7 +337,7 @@ describe('quitting while a Pick is shown (CLI manual, section 6.1)', () => {
     const screen = await pickShownAtFirstRound()
     vi.advanceTimersByTime(600)
     await yieldMacrotask()
-    screen.stdin.write(ESCAPE)
+    await escapeUnderFakeTimers(screen)
     await confirmationShown(screen, abandonCasting.title)
     vi.advanceTimersByTime(5 * defaultVirtualPace.pickShownMs)
     await yieldMacrotask()
