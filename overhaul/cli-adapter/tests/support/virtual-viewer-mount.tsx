@@ -32,7 +32,7 @@ import {
 const sections = inkSectionsFixture('ink-cast-x-zhi-x.json')
 
 /** The run's interrupt as a test drives it. */
-interface FakeSignals {
+export interface FakeSignals {
   readonly signals: CommandSignals
   /** The listeners the Viewer has added and not removed. */
   readonly listeners: ReadonlySet<() => void>
@@ -40,7 +40,7 @@ interface FakeSignals {
   readonly interrupt: () => void
 }
 
-function fakeSignals(): FakeSignals {
+export function fakeSignals(): FakeSignals {
   const listeners = new Set<() => void>()
   return {
     signals: {
