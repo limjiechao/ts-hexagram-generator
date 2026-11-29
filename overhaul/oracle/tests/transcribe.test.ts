@@ -210,7 +210,7 @@ const wholeFromZero = (count: number | undefined) =>
 const isRemainder = (count: number) => [1, 2, 3, 4].includes(count)
 
 /**
- * The rule ADR-0043 says a Transcription breaks, its checks run in order,
+ * The rule ADR-0011 says a Transcription breaks, its checks run in order,
  * first failure wins; `undefined` when it passes all four.
  */
 const ruleBroken = (
@@ -386,7 +386,7 @@ describe('transcribe at every place in a Casting', () => {
   })
 })
 
-describe('transcribe applies ADR-0043 checks in order', () => {
+describe('transcribe applies ADR-0011 checks in order', () => {
   it.each(places.map((place) => [place.line, place.round, place]))(
     'refuses every Transcription with pile counts 0 to 12 and Remainders 0 to 5 that fails a check, naming the first failed, at Line %i Round %i',
     (line, round, { before, stalks }) => {
@@ -444,7 +444,7 @@ describe('transcribe refuses an incomplete Transcription', () => {
     ['−1, 1, 12, 3', heaps(-1, 1, 12, 3)],
     ['0.25, 1, 11, 2', heaps(0.25, 1, 11, 2)],
   ])(
-    'with ADR-0043 pile counts %s, which conserve 49 stalks with a valid Set-aside',
+    'with ADR-0011 pile counts %s, which conserve 49 stalks with a valid Set-aside',
     (_name, transcription) => {
       expect(transcribe(emptyCasting, transcription)).toStrictEqual(
         refused(1, 1, 49, undefined, 'complete'),
@@ -505,7 +505,7 @@ describe('transcribe refuses a Remainder outside 1 to 4', () => {
 })
 
 describe('transcribe refuses a Set-aside the Round cannot have', () => {
-  it('names set-aside for Remainders 1 and 1 in a first Round, as ADR-0043 gives', () => {
+  it('names set-aside for Remainders 1 and 1 in a first Round, as ADR-0011 gives', () => {
     expect(transcribe(emptyCasting, heaps(5, 1, 5, 1))).toStrictEqual(
       refused(1, 1, 49, 21, 'set-aside'),
     )
@@ -548,7 +548,7 @@ describe('transcribe refuses a Set-aside the Round cannot have', () => {
 })
 
 describe('transcribe refuses a Transcription that does not conserve the stalks', () => {
-  it('names conservation for piles 5 and 1 with Remainders 2 and 2, as ADR-0043 gives', () => {
+  it('names conservation for piles 5 and 1 with Remainders 2 and 2, as ADR-0011 gives', () => {
     expect(transcribe(emptyCasting, heaps(5, 2, 1, 2))).toStrictEqual(
       refused(1, 1, 49, 22, 'conservation'),
     )

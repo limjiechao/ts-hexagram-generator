@@ -75,7 +75,7 @@ hexagram-random` and its siblings run the same command from source; options
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Query              | any non-blank text, kept exactly as written; typed on one line (R-346)                                                                                  |
 | Pick (Virtual)     | a valid Pick of the Round: 1 to the Round's stalks − 2 (ADR-0023)                                                                                       |
-| Transcription      | four whole counts: piles of four and Remainder, for the left and the right heap; Remainders 1 to 4 (ADR-0043)                                           |
+| Transcription      | four whole counts: piles of four and Remainder, for the left and the right heap; Remainders 1 to 4 (ADR-0011)                                           |
 | Transformation     | six Line Values, each 6, 7, 8 or 9, set bottom-up from Line Position 1                                                                                  |
 | Divined At         | for a Recorded Consultation, a date, or a date and time with UTC offset (ADR-0046, R-037); for a Cast one, the moment its Casting was completed (R-532) |
 | Reading Preference | Chinese script, Translations in order, Commentaries, and the Yilin Verse on or off (`CONTEXT.md`; options in section 7)                                 |
@@ -114,7 +114,8 @@ Division Methods differ only in where the Pick comes from:
 - **Physical.** The user divides real stalks and transcribes each Round. A
   Transcription becomes a Pick, 4 × left piles + left Remainder, only once it
   passes four checks, run in this order, the first failure being the one
-  named (ADR-0043): `complete`, `remainders`, `set-aside`, `conservation`.
+  named (ADR-0011, "The overhaul's Transcription checks"): `complete`,
+  `remainders`, `set-aside`, `conservation`.
   _Today's app_ runs conservation before the Set-aside check (ADR-0011).
 
 **Line Retraction**, for Physical Division only: the user may discard the
@@ -324,7 +325,7 @@ piles, right Remainder. `Tab` and `Shift+Tab` move between the four fields. A
 diagram shows the stalks of the Round and how the counts account for them.
 
 - The checks run as the user types. A strip names the first failing check in
-  ADR-0043's order, and Enter is refused with it (R-339): an incomplete
+  ADR-0011's order, and Enter is refused with it (R-339): an incomplete
   Transcription leaves a neutral placeholder; a Remainder outside 1 to 4 is
   named in red, with the hint that a heap that counts off evenly leaves a
   Remainder of 4, never 0; a wrong Set-aside is named in red as a miscount of
@@ -499,7 +500,7 @@ perceptible time. What a user waits for is pace, set on purpose:
 - **Automatic Division has the classical probabilities**, proved by exact
   enumeration, not by sampling (R-279).
 - **Transcriptions are checked** before they become Picks, and every check can
-  fire (ADR-0043).
+  fire (ADR-0011).
 - **A kept Consultation is checked when read.** Its Casting must replay to its
   Transformation; one that does not is an Unreadable file, never shown as a
   Consultation (ADR-0046). Reading never writes.

@@ -527,8 +527,8 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 - Status: pending
 - Phase: 4
-- Licensed by: ADR-0010, ADR-0011 with ADR-0043, ADR-0038 (Line Retraction a
-  client policy); manual section 6.5; R-276, R-339
+- Licensed by: ADR-0010, ADR-0011 ("The overhaul's Transcription checks"),
+  ADR-0038 (Line Retraction a client policy); manual section 6.5; R-276, R-339
 - Scope: The Transcription form, the strip naming the first failing check,
   the `MISSING STALKS` gauge, Line Retraction, the help overlay and the
   32-row rule, keeping with Division Method Physical.
@@ -536,13 +536,13 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 - Free to choose: how a retracted `PartialCasting` is built as a literal
   without assertions (R-056, B11); a private guard is not free.
 - Acceptance: `test -f overhaul/cli-adapter/tests/viewer/manual.test.tsx && test -f overhaul/cli-adapter/tests/viewer/line-retraction.test.tsx && pnpm type:check && pnpm lint:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/viewer/manual.test.tsx tests/viewer/line-retraction.test.tsx`,
-  the first asserting each strip state for each check ADR-0043 keeps
+  the first asserting each strip state for each check ADR-0011 keeps
   reachable.
 - Open questions: none yet. Likely from the tester: Ctrl+R at the first
   Round.
 - Commits: –
-- Notes: about 1,500 lines, two slices. The clerk folds ADR-0043 into
-  ADR-0011 before it starts.
+- Notes: about 1,500 lines, two slices. The clerk has folded ADR-0043
+  into ADR-0011 (20367d35, R-574).
 
 ### M-020: Browsing the Journal, and Record a Consultation
 

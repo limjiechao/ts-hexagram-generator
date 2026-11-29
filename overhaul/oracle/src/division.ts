@@ -24,7 +24,7 @@ export interface Transcription {
 
 /**
  * The rule a Division broke: ADR-0023's valid Pick, one of ADR-0038's
- * Transcription checks in ADR-0043's order (complete, Remainders 1–4,
+ * Transcription checks in ADR-0011's order (complete, Remainders 1–4,
  * Set-aside, conservation), or `replay` when the incoming partial Casting's
  * Picks do not replay.
  */
@@ -98,7 +98,7 @@ export function divide(casting: PartialCasting, pick: Pick): DivisionResult {
 /**
  * Takes the next Round from a Transcription. It first replays the incoming
  * partial Casting's Picks and refuses, with rule `replay`, a Casting that
- * does not replay. It then runs ADR-0043's checks in order, refusing with the
+ * does not replay. It then runs ADR-0011's checks in order, refusing with the
  * first that fails, and otherwise divides by the Pick the left heap gives.
  */
 export function transcribe(
@@ -132,7 +132,7 @@ export function transcribe(
   if (rule !== undefined) {
     return { outcome: 'refused', refusal: { ...next, pick, rule } }
   }
-  // ADR-0043: a Transcription that passes its checks gives a valid Pick, so
+  // ADR-0011: a Transcription that passes its checks gives a valid Pick, so
   // this never refuses with `valid-pick`.
   return divideReplayed(next, rebuilt, pick)
 }
@@ -272,13 +272,13 @@ function divideReplayed(
   return { outcome: 'divided', casting: completed([...finished, line]) }
 }
 
-/** A pile count is a whole number from 0 (ADR-0043's `complete`). */
+/** A pile count is a whole number from 0 (ADR-0011's `complete`). */
 function isPileCount(count: number): boolean {
   return Number.isInteger(count) && count >= 0
 }
 
 /**
- * The first of ADR-0043's checks after `complete` that a complete
+ * The first of ADR-0011's checks after `complete` that a complete
  * Transcription fails at the next place: `remainders`, `set-aside` or
  * `conservation`. Absent when it passes all three.
  */
