@@ -1,8 +1,12 @@
 # The Transcription checks run complete, Remainders, Set-aside, conservation
 
-Status: Accepted
+Status: Superseded by ADR-0011
 Date: 2026-11-26
 Amends: [ADR-0011](0011-manual-casting-flow-design.md) ("Tiered validation, in priority order"), for the overhaul only
+
+> **Folded into [ADR-0011](0011-manual-casting-flow-design.md) (2026-11-29).**
+> Its decision now reads in ADR-0011, "The overhaul's Transcription checks",
+> and ADR-0011 is the single current statement. This text is kept as history.
 
 This amends ADR-0011 on one point only: the order in which the overhaul checks
 a **Transcription**. It folds R-276. Everything else in ADR-0011 stands as
