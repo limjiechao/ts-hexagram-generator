@@ -142,7 +142,10 @@ export function queryBoxRows(draft: string, innerColumns: number): number {
  * (ADR-0012); the ref keeps it to one call however often `onReady`'s
  * identity changes.
  */
-function useReadyOnce(bound: boolean, onReady: (() => void) | undefined): void {
+export function useReadyOnce(
+  bound: boolean,
+  onReady: (() => void) | undefined,
+): void {
   const ready = useRef(false)
   useEffect(() => {
     if (ready.current || !bound) return
