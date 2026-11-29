@@ -9,6 +9,7 @@ import {
   queryPlaceholder,
   sliderHeaps,
   sliderTitle,
+  sweepingSliderTitle,
   typedRevealHeading,
   typedRevealRound,
   typedRevealSkip,
@@ -231,13 +232,33 @@ export function SettlingSlider(props: SettlingSliderProps): ReactElement {
       ? { settled, leftHeap: round.pick, rightHeap: round.stalks - round.pick }
       : { settled, glyph: turningGlyphs[step % turningGlyphs.length] ?? '' },
   )
-  const rows = [
-    sliderTitle(round.line, round.round),
-    '',
-    sliderBar(sweptTo(step, min, max), min, max),
-    '',
-    heaps,
-  ]
+  return (
+    <SliderBox
+      rows={[
+        sliderTitle(round.line, round.round),
+        '',
+        sliderBar(sweptTo(step, min, max), min, max),
+        '',
+        heaps,
+      ]}
+      innerColumns={innerColumns}
+      pan={pan}
+      colour={colour}
+    />
+  )
+}
+
+/**
+ * A slider's box: its five rows, the title bold, each centred on the
+ * widest and panned, inside a round border.
+ */
+function SliderBox(props: {
+  readonly rows: readonly string[]
+  readonly innerColumns: number
+  readonly pan: number
+  readonly colour: boolean
+}): ReactElement {
+  const { rows, innerColumns, pan, colour } = props
   const contentColumns = Math.max(1, innerColumns - borderColumns)
   const drawnColumns = Math.max(contentColumns, ...rows.map(textWidth))
   return (
@@ -271,9 +292,17 @@ export function settlingSliderSize(round: RoundShown): {
   readonly rows: number
   readonly columns: number
 } {
+  return sliderSize(sliderTitle(round.line, round.round), round)
+}
+
+/** A slider's rows and whole width, by its title and its Round's bar. */
+function sliderSize(
+  title: string,
+  round: Pick<RoundShown, 'stalks' | 'validPicks'>,
+): { readonly rows: number; readonly columns: number } {
   const { min, max } = round.validPicks
   const widest = Math.max(
-    textWidth(sliderTitle(round.line, round.round)),
+    textWidth(title),
     textWidth(sliderBar(min, min, max)),
     textWidth(
       sliderHeaps(round.stalks, { settled: false, glyph: turningGlyphs[0] }),
@@ -446,7 +475,87 @@ export interface SweepingSliderProps {
  * than the terminal pans.
  */
 export function SweepingSlider(props: SweepingSliderProps): ReactElement {
-  throw new Error('not built', { cause: { props } })
+  const {
+    round,
+    stepMs,
+    pick,
+    pickShownMs,
+    innerColumns,
+    pan,
+    colour,
+    active,
+  } = props
+  const { min, max } = round.validPicks
+  // The step taken, kept in a ref too so the timer reads and advances it
+  // without waiting for a render.
+  const [step, setStep] = useState(0)
+  const stepRef = useRef(0)
+  // Set once `Space` has made the Division: a second `Space`, even in the
+  // same chunk or before the Pick comes back, makes none.
+  const pickedRef = useRef(false)
+  const shownRef = useRef(false)
+  const onShown = useLatest(props.onShown)
+  const shown = pick !== undefined
+
+  useEffect(() => {
+    if (!active || shown) return
+    const sweep = setInterval(() => {
+      stepRef.current += 1
+      setStep(stepRef.current)
+    }, stepMs)
+    return () => {
+      clearInterval(sweep)
+    }
+  }, [active, shown, stepMs])
+
+  useEffect(() => {
+    if (!active || !shown || shownRef.current) return
+    // Stopped by a confirmation and started again, the while starts again
+    // in full.
+    const hold = setTimeout(() => {
+      shownRef.current = true
+      onShown.current()
+    }, pickShownMs)
+    return () => {
+      clearTimeout(hold)
+    }
+  }, [active, shown, pickShownMs, onShown])
+
+  const cursor = pick ?? sweptTo(step, min, max)
+  useInput(
+    (input, key) => {
+      if (key.ctrl || key.meta || !/^ +$/u.test(input)) return
+      if (pickedRef.current || shown) return
+      pickedRef.current = true
+      props.onPick(cursor)
+    },
+    { isActive: active },
+  )
+  useReadyOnce(active, props.onReady)
+
+  const heaps = sliderHeaps(
+    round.stalks,
+    shown
+      ? { settled: true, leftHeap: pick, rightHeap: round.stalks - pick }
+      : {
+          settled: false,
+          glyph: turningGlyphs[step % turningGlyphs.length] ?? '',
+        },
+  )
+  return (
+    <SliderBox
+      rows={[
+        sweepingSliderTitle(round.line, round.round),
+        '',
+        sliderBar(cursor, min, max),
+        '',
+        heaps,
+      ]}
+      innerColumns={innerColumns}
+      pan={pan}
+      colour={colour}
+    />
+  )
 }
 
 /**
@@ -457,7 +566,7 @@ export function sweepingSliderSize(round: RoundAwaited): {
   readonly rows: number
   readonly columns: number
 } {
-  throw new Error('not built', { cause: { round } })
+  return sliderSize(sweepingSliderTitle(round.line, round.round), round)
 }
 
 export interface TypedPickProps {
