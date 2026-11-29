@@ -266,10 +266,11 @@ async function expectCell(
   argv: readonly string[],
   terminal: Terminal,
   cell: Cell,
+  ports?: (touched: string[]) => CommandPorts,
 ): Promise<void> {
   await (typeof cell === 'string'
     ? expectEnding(command, argv, terminal, cell)
-    : expectQuitAtQuery(command, argv, terminal, cell.mounts))
+    : expectQuitAtQuery(command, argv, terminal, cell.mounts, ports))
 }
 
 /**
@@ -512,13 +513,8 @@ describe('the terminal table: each command with no options, in each column', () 
       command: 'hexagram-manual',
       run: manualCommand.run,
       cells: {
-        TTY: line(notBuiltLine('hexagram-manual', 'full-screen')),
-        'TTY with NO_COLOR': line(
-          notBuiltLine(
-            'hexagram-manual',
-            'full-screen, no colour, typed input',
-          ),
-        ),
+        TTY: mounts('full-screen'),
+        'TTY with NO_COLOR': mounts('full-screen, no colour, typed input'),
         'TTY with CI': refusal('hexagram-manual'),
         'stdout not a TTY': refusal('hexagram-manual'),
       },
@@ -644,6 +640,12 @@ describe('the environment: NO_COLOR and CI count when present and non-empty', ()
     {
       case: 'an empty NO_COLOR on a TTY leaves hexagram-interactive full-screen',
       run: interactiveCommand.run,
+      terminal: tty({ NO_COLOR: '' }),
+      expected: mounts('full-screen'),
+    },
+    {
+      case: 'an empty NO_COLOR on a TTY leaves hexagram-manual full-screen',
+      run: manualCommand.run,
       terminal: tty({ NO_COLOR: '' }),
       expected: mounts('full-screen'),
     },
@@ -823,7 +825,7 @@ describe('the height check: hexagram-manual needs 32 rows', () => {
       run: manualCommand.run,
       argv: [],
       terminal: tty({}, 32),
-      expected: line(notBuiltLine('hexagram-manual', 'full-screen')),
+      expected: mounts('full-screen'),
     },
     {
       case: '31 rows on a TTY with NO_COLOR',
@@ -860,10 +862,16 @@ describe('the height check: hexagram-manual needs 32 rows', () => {
       terminal: tty({}, 10),
       expected: line(notBuiltLine('hexagram', 'full-screen')),
     },
-  ]
+  ] as const satisfies readonly {
+    readonly case: string
+    readonly run: Command
+    readonly argv: readonly string[]
+    readonly terminal: Terminal
+    readonly expected: Cell
+  }[]
 
   it.each(rows)('$case', async ({ run, argv, terminal, expected }) => {
-    await expectEnding(run, argv, terminal, expected)
+    await expectCell(run, argv, terminal, expected)
   })
 })
 
@@ -912,6 +920,7 @@ describe('options a command accepts run to its full-screen not-built line, or it
     readonly run: Command
     readonly argv: readonly string[]
     readonly expected: Cell
+    readonly ports?: (touched: string[]) => CommandPorts
   }[] = [
     ...[
       ['--wrap-width', '80'],
@@ -969,13 +978,21 @@ describe('options a command accepts run to its full-screen not-built line, or it
       ['--wrap-width', '80'],
       ['--manual-reveal-ms', '2500'],
       ['--manual-reveal-ms=1'],
-      ['--script', 'traditional', '--commentary', 'x', '--yilin'],
     ].map((argv) => ({
       name: 'hexagram-manual',
       run: manualCommand.run,
       argv,
-      expected: line(notBuiltLine('hexagram-manual', 'full-screen')),
+      expected: mounts('full-screen'),
     })),
+    {
+      name: 'hexagram-manual',
+      run: manualCommand.run,
+      argv: ['--script', 'traditional', '--commentary', 'daxiang', '--yilin'],
+      expected: mounts('full-screen'),
+      // A --commentary is checked against the Catalogue's works, which
+      // these ports answer; nothing else is touched.
+      ports: portsAnsweringEditions,
+    },
     ...[
       ['--script', 'simplified'],
       ['--translation', 'x', '--translation', 'y', '--commentary', 'z'],
@@ -996,8 +1013,8 @@ describe('options a command accepts run to its full-screen not-built line, or it
 
   it.each(rows.map((row) => ({ ...row, shown: row.argv.join(' ') })))(
     '$name $shown',
-    async ({ run, argv, expected }) => {
-      await expectCell(run, argv, tty(), expected)
+    async ({ run, argv, expected, ports }) => {
+      await expectCell(run, argv, tty(), expected, ports)
     },
   )
 
@@ -1028,6 +1045,11 @@ describe.each([
   {
     name: 'hexagram-interactive',
     command: interactiveCommand,
+    checked: mounts('full-screen'),
+  },
+  {
+    name: 'hexagram-manual',
+    command: manualCommand,
     checked: mounts('full-screen'),
   },
 ] as const)(
