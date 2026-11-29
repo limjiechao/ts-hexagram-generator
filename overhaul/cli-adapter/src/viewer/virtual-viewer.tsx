@@ -3,8 +3,8 @@ import type { ReactElement } from 'react'
 import type { CommandSignals } from '#src/commands/entry-point.js'
 import { pickAmong } from '#src/commands/plain-casting.js'
 import {
+  dividingSection,
   playbackFollowRow,
-  virtualDividingSection,
 } from '#src/readout/casting-playback.js'
 import {
   CastingViewerShell,
@@ -190,7 +190,7 @@ function virtualDivision(
     },
     queryOf: (stage) => stage.query,
     casting: (stage, palette) => ({
-      text: virtualDividingSection(castingShown(stage), palette),
+      text: dividingSection('virtual', castingShown(stage), palette),
       follow: playbackFollowRow(picksTaken(stage)),
     }),
     footer: (stage) => ({

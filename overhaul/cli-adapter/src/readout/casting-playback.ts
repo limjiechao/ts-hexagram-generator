@@ -1,3 +1,4 @@
+import type { DivisionMethod } from '@hexagram/consultation-journal/division-method'
 import type { Casting, CompleteCasting } from '@hexagram/oracle/casting'
 import type { LinePosition } from '@hexagram/oracle/line-position'
 import { ledgerOf, partialLedgerOf } from '@hexagram/presentation/ledger'
@@ -8,8 +9,8 @@ import { ledgerSection } from '#src/readout/readout-sections.js'
 
 /*
  * The Casting tab while Automatic Division plays back (CLI manual, section
- * 6.3), and while the user makes Virtual Division's Divisions (section
- * 6.4): the ledger fills Round by Round, Line 1's first Round first, at the
+ * 6.3), and while the user makes the Divisions of Virtual or Physical
+ * Division (sections 6.4 and 6.5): the ledger fills Round by Round, Line 1's first Round first, at the
  * bottom of the ledger, since the ledger runs from Line 6 down to Line 1.
  * Its title, Division Method line, headings and column widths are the
  * finished Readout's, so nothing moves when the Readout replaces it.
@@ -22,8 +23,8 @@ import { ledgerSection } from '#src/readout/readout-sections.js'
  * keeps its row, with `·` in every cell, as today's ledger does; a Line's
  * Line Value shows once its third Round is shown. Without a Casting there
  * is no Division Method line's value yet, so the line reads as Automatic,
- * the Division Method this tab plays back; Virtual Division's tab is
- * `virtualDividingSection`'s.
+ * the Division Method this tab plays back; the tab of a Casting the user
+ * makes is `dividingSection`'s.
  */
 export function castingPlaybackSection(
   casting: CompleteCasting | undefined,
@@ -76,19 +77,21 @@ export function playbackFollowRow(roundsShown: number): number {
 }
 
 /**
- * The Casting tab's text while the user makes Virtual Division's
- * Divisions (CLI manual, section 6.4): the Rounds taken so far shown, Line
- * 1's first at the bottom, every other still to come with `·` in each
- * cell, a Line's Line Value once its third Round is taken, and the
- * Division Method line reading Virtual, with the finished Readout's
- * widths, as `castingPlaybackSection` draws Automatic Division's. Without
- * a Casting, at the Query box, every Round is to come. The Casting tab
- * follows `playbackFollowRow` of the Rounds taken.
+ * The Casting tab's text while the user makes a Casting's Divisions, by
+ * Virtual or Physical Division (CLI manual, sections 6.4 and 6.5): the
+ * Rounds taken so far shown, Line 1's first at the bottom, every other
+ * still to come with `·` in each cell, a Line's Line Value once its third
+ * Round is taken, and the Division Method line reading `divisionMethod`,
+ * with the finished Readout's widths, as `castingPlaybackSection` draws
+ * Automatic Division's. Without a Casting, at the Query box, every Round
+ * is to come. The Casting tab follows `playbackFollowRow` of the Rounds
+ * taken.
  *
  * The ledger of a partial Casting, its Line Values included, comes from
  * `@hexagram/presentation`'s `partialLedgerOf`.
  */
-export function virtualDividingSection(
+export function dividingSection(
+  divisionMethod: DivisionMethod,
   casting: Casting | undefined,
   palette: Palette,
 ): string {
@@ -97,5 +100,13 @@ export function virtualDividingSection(
     (toCome) =>
       taken.find((row) => roundIndexOf(row) === roundIndexOf(toCome)) ?? toCome,
   )
-  return ledgerSection('virtual', rows, palette)
+  return ledgerSection(divisionMethod, rows, palette)
+}
+
+/** `dividingSection` reading Virtual, by its earlier name. */
+export function virtualDividingSection(
+  casting: Casting | undefined,
+  palette: Palette,
+): string {
+  return dividingSection('virtual', casting, palette)
 }
