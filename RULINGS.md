@@ -4623,7 +4623,7 @@ not in the code; …`; the summary unchanged, N counting D3; (b) add "Y symbols
   well, added to the manual's §6.5 as an addendum in M-019; (b) leave it to
   the implementer.
 - Ruling: "PH4-1 to -30: A; ratify ADR-0044 with consolidation A; ratify the Matters"
-- Folded into: not yet
+- Folded into: manual §6.5 (R-581)
 
 ### R-384: ADR-0044 is ratified, kept separate until ADR-0010 is consolidated
 
@@ -4807,7 +4807,7 @@ not in the code; …`; the summary unchanged, N counting D3; (b) add "Y symbols
 - Raised in: M-010 (question Q-M-010-11, slice 2's spec audit)
 - Question: (a) present and non-empty, for both; `CI=false` counts as set; (b) as (a), with `CI=false` and `CI=0` unset; (c) present at all, even empty.
 - Ruling: "Q-M-010-8 to -19: A"
-- Folded into: not yet
+- Folded into: manual §2 (R-581)
 
 ### R-401: A positive whole number is decimal digits with no leading zero
 
@@ -7628,3 +7628,24 @@ the four counts, then press Enter.`). Q-4 A (the `remainders` and
   CONTEXT.md; R-306, R-339, R-382, R-383, R-533, R-569, R-570, R-574;
   AGENTS.md §5.
 - Folded into: not yet
+
+### R-581: M-019's referred questions, and R-400 in the manual
+
+- Date: 2026-11-29
+- Raised in: R-580 (Q-M-019-1, -5, -6, -7, -18); R-579 (R-400 is not in
+  manual §2)
+- Ruled by: owner
+- Owner's words: "All recommended"
+- Ruling: (Q-1 C) the help overlay ships glossary-only text now; classical
+  quotes are added later from a source the owner supplies. (Q-5 A) ✗ marks
+  a failure and ✓ a pass in both colour modes; §6.5 gains the drafted
+  addendum. (Q-6 A) Line Retraction reaches back at most one finished Line:
+  once a finished Line is retracted, the Line before it is not retractable.
+  (Q-7 A) the window closes at the next Line's first Pick and does not
+  reopen when that Round is retracted. (Q-18 A) Line 6 is never retractable
+  once the eighteenth Round is committed. (R-400) manual §2 states that
+  `NO_COLOR` and `CI` count as set when present and non-empty, and that
+  `CI=false` counts as set.
+- Reason: ADR-0010, ADR-0011, ADR-0038; CONTEXT.md (Line Retraction);
+  R-383, R-400, R-580.
+- Folded into: manual §2 and §6.5
