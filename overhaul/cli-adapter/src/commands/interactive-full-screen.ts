@@ -86,12 +86,14 @@ export async function interactiveFullScreenRun(
   const steps = virtualDivisionSteps(ports, preference, colour)
   const watched = watchedSteps(steps)
   // Nothing is owed while the user divides, so only an error a Division's
-  // own step throws is watched for there.
+  // own step throws is watched for there. `build` names every error it
+  // meets as the Random Source's or the Clock's failure and throws none,
+  // so it has nothing to watch.
   const watchedDividing: VirtualDivisionSteps = {
     ...watched.steps,
     begin: watched.remembering(steps.begin),
     divide: watched.remembering(steps.divide),
-    build: watched.remembering(steps.build),
+    build: steps.build,
   }
   return await fullScreenRun(
     io,
