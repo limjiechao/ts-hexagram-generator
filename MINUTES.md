@@ -814,3 +814,13 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Owner touches: 0; delegate rulings: 3 (R-569 to R-571) plus test approvals
 - Landed: 29 commits ending 05afbfe
 - Notes: a reviewer wrote logs to `/tmp/m018rev/` (left for the owner). Pending with the owner: R-561 (5); optional: §8's 1 s vs 0.5 s, a retry after a failed build, R-566's two questions.
+
+### Iteration 54 — M-018 — 2026-11-29
+
+- Attempt: 1/2 (slice 2 of 2; R-058) · Outcome: landed on matters
+- Tests: nine frame rows now mount `hexagram-interactive`'s Viewer; `interactive.test.tsx` (Acceptance) runs the full-screen run in process over a temporary Journal; the full-screen test terminal and the all-moving case lifted into test support; approved R-572 (one new row: a huge `--slider-sweep-ms`).
+- Build: the full-screen run lifted into `fullScreenRun` (refactor-only); `interactiveFullScreenRun` on it; the command wired, and `reachable['hexagram-interactive']` emptied. Review APPROVE; by reading it found a typed Pick checked against a finished Round, which one pasted chunk turned into a crash; R-573 fixed it after a tester pinned it red, lifted `wholeNumber` into `frame.ts` and the shared Readout-and-keep steps into `casting-steps.ts`, and dropped an inert wrapper.
+- Verify: Acceptance (`interactive.test.tsx`, `typed-pick.test.tsx`) · type:check · lint:check · format · drift:check · drift:prove · build and test forced 23/23 and 46/46 · `TURBO_FORCE=true pnpm test:stress:once` (no FULL TURBO), on matters; no `consultations/`
+- Owner touches: 0; delegate rulings: 2 (R-572, R-573); referred: 1 (Q-M-018-5)
+- Landed: 15 commits ending f8a1594
+- Notes: Q-M-018-5 (a stream ending in the second the slider shows the eighteenth Pick loses the built Consultation) is with the owner, pinned as built. For the owner's digest: a build failure names the Clock even for a defect; a tagged Clock error is recommended for a later Matter.
