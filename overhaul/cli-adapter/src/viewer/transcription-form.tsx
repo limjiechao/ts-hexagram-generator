@@ -430,6 +430,8 @@ export const transcriptionFormSize: {
 export interface PhysicalHelpProps {
   readonly innerColumns: number
   readonly colour: boolean
+  /** Whether the overlay hears keys: false while a confirmation is open. */
+  readonly active: boolean
   /**
    * `?`. `Escape` closes it too, but is the Viewer's to hear, since the
    * screen hears it while the overlay holds every other key.
@@ -445,30 +447,33 @@ export interface PhysicalHelpProps {
  * `physicalHelpHints`. While open it holds every key but `Ctrl+C`.
  */
 export function PhysicalHelp(props: PhysicalHelpProps): ReactElement {
-  const { innerColumns, colour } = props
+  const { innerColumns, colour, active } = props
   const contentColumns = Math.max(1, innerColumns - borderColumns)
   const lines = physicalHelpLines.flatMap((line) =>
     rowsOf(line, contentColumns),
   )
   const lastTop = Math.max(0, lines.length - helpTextRows)
   const [top, setTop] = useState(0)
-  useInput((input, key) => {
-    if (input === '?') {
-      props.onClose()
-      return
-    }
-    const page = Math.max(1, helpTextRows - 1)
-    const by = (moved: number): void => {
-      setTop((latest) => Math.min(lastTop, Math.max(0, latest + moved)))
-    }
-    if (key.upArrow) by(-1)
-    else if (key.downArrow) by(1)
-    else if (key.pageUp) by(-page)
-    else if (key.pageDown) by(page)
-    else if (key.home || input === 'g') setTop(0)
-    else if (key.end || input === 'G') setTop(lastTop)
-  })
-  useReadyOnce(true, props.onReady)
+  useInput(
+    (input, key) => {
+      if (input === '?') {
+        props.onClose()
+        return
+      }
+      const page = Math.max(1, helpTextRows - 1)
+      const by = (moved: number): void => {
+        setTop((latest) => Math.min(lastTop, Math.max(0, latest + moved)))
+      }
+      if (key.upArrow) by(-1)
+      else if (key.downArrow) by(1)
+      else if (key.pageUp) by(-page)
+      else if (key.pageDown) by(page)
+      else if (key.home || input === 'g') setTop(0)
+      else if (key.end || input === 'G') setTop(lastTop)
+    },
+    { isActive: active },
+  )
+  useReadyOnce(active, props.onReady)
 
   const shown = Math.min(top, lastTop)
   const text = Array.from(

@@ -306,6 +306,7 @@ function physicalDivision(
               <PhysicalHelp
                 innerColumns={columnsInside}
                 colour={colour}
+                active={!asking}
                 onClose={() => {
                   controls.send({ event: 'help', open: false })
                 }}
