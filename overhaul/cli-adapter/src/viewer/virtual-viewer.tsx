@@ -208,7 +208,6 @@ function virtualDivision(
           ? roundAwaitedOf(stage.casting, stage.round)
           : stage.shown
       if (typedInput && stage.stage === 'dividing') {
-        const { validPicks } = stage.round
         return {
           key,
           rows: typedPickRows,
@@ -234,7 +233,7 @@ function virtualDivision(
               onEnter={() => {
                 const latest = controls.stage()
                 if (latest.stage !== 'dividing') return
-                const pick = pickAmong(latest.typed, validPicks)
+                const pick = pickAmong(latest.typed, latest.round.validPicks)
                 if (pick === undefined) controls.send({ event: 'pick refused' })
                 else take(pick, controls)
               }}
