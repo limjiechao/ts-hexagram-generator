@@ -100,9 +100,14 @@ export type ShellEvent = Extract<
 export type ShellSteps = Pick<AutomaticDivisionSteps, 'readout' | 'keep'>
 
 /** What a Division may do to the Viewer while its Casting is made. */
-export interface DivisionControls<Event> {
+export interface DivisionControls<Own, Event> {
   readonly send: (event: Event | ShellEvent) => void
   readonly end: (ending: AutomaticEnding) => void
+  /**
+   * The stage the last event left, not a render's, so keys read together
+   * each meet what the one before left.
+   */
+  readonly stage: () => CastingStage<Own>
 }
 
 /**
@@ -141,7 +146,7 @@ export interface CastingDivision<
     stage: CastingStage<Own>,
   ) => { readonly shell: ShellStage } | { readonly own: Own }
   /** The Query's Enter on a Query that is not blank: the Casting begins. */
-  readonly begin: (query: Query, controls: DivisionControls<Event>) => void
+  readonly begin: (query: Query, controls: DivisionControls<Own, Event>) => void
   /** The Query the Query box shows in the Division's own stages. */
   readonly queryOf: (stage: Own) => string
   /** The locked Casting tab's text, and the ledger row it keeps in view. */
@@ -164,7 +169,7 @@ export interface CastingDivision<
     options: {
       readonly innerColumns: number
       readonly asking: boolean
-      readonly controls: DivisionControls<Event>
+      readonly controls: DivisionControls<Own, Event>
     },
   ) => RoundBox | undefined
 }
@@ -343,7 +348,11 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
     },
     [latestDivision],
   )
-  const controls: DivisionControls<Event> = { send, end }
+  const controls: DivisionControls<Own, Event> = {
+    send,
+    end,
+    stage: () => stateRef.current.stage,
+  }
 
   const onEnter = (): void => {
     const after = send({ event: 'query entered' })

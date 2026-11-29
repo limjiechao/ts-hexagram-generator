@@ -1,10 +1,43 @@
 import type { ReactElement } from 'react'
 
 import type { CommandSignals } from '#src/commands/entry-point.js'
-import type { VirtualPace } from '#src/viewer/playback-pace.js'
-import type {
-  VirtualDivisionSteps,
-  VirtualEnding,
+import { pickAmong } from '#src/commands/plain-casting.js'
+import {
+  playbackFollowRow,
+  virtualDividingSection,
+} from '#src/readout/casting-playback.js'
+import {
+  CastingViewerShell,
+  type CastingDivision,
+  type DivisionControls,
+} from '#src/viewer/casting-viewer-shell.js'
+import {
+  SweepingSlider,
+  sweepingSliderSize,
+  TypedPick,
+  typedPickRows,
+} from '#src/viewer/playback-boxes.js'
+import {
+  sliderStepMs,
+  timerSafeVirtualPace,
+  type VirtualPace,
+} from '#src/viewer/playback-pace.js'
+import {
+  progressLine,
+  virtualKeyHints,
+  virtualViewerTitle,
+} from '#src/viewer/viewer-wording.js'
+import {
+  castingShown,
+  nextVirtualState,
+  openingVirtualState,
+  picksTaken,
+  roundAwaitedOf,
+  virtualConfirmationFor,
+  type VirtualDivisionSteps,
+  type VirtualEnding,
+  type VirtualEvent,
+  type VirtualStage,
 } from '#src/viewer/virtual-flow.js'
 
 export interface VirtualViewerProps {
@@ -62,5 +95,177 @@ export interface VirtualViewerProps {
  * does, a keep already running completing first.
  */
 export function VirtualViewer(props: VirtualViewerProps): ReactElement {
-  throw new Error('not built', { cause: { props } })
+  return (
+    <CastingViewerShell
+      steps={props.steps}
+      division={virtualDivision(props)}
+      colour={props.colour}
+      wrapWidth={props.wrapWidth}
+      signals={props.signals}
+      onEnd={props.onEnd}
+      onReady={props.onReady}
+      onConfirmationReady={props.onConfirmationReady}
+    />
+  )
+}
+
+/** The stages in which the user divides: Virtual Division's own. */
+type DividingStage = Extract<
+  VirtualStage,
+  { readonly stage: 'dividing' | 'pick shown' }
+>
+
+type Controls = DivisionControls<DividingStage, VirtualEvent>
+
+/** What Virtual Division supplies the shell: the Divisions. */
+function virtualDivision(
+  props: VirtualViewerProps,
+): CastingDivision<DividingStage, VirtualEvent> {
+  const { steps, typedInput, colour } = props
+  const pace = timerSafeVirtualPace(props.pace)
+
+  /**
+   * Takes a Pick at the Round awaited: divides, and after the eighteenth
+   * builds the Cast Consultation, the Clock read then, before the Pick is
+   * shown. A failed build ends the Viewer at once, nothing kept; a Pick
+   * met when no Round awaits one is not taken.
+   */
+  const take = (pick: number, { stage, send, end }: Controls): void => {
+    const awaiting = stage()
+    if (awaiting.stage !== 'dividing') return
+    try {
+      const divided = steps.divide(awaiting.casting, pick)
+      if (divided.outcome === 'next') {
+        send({
+          event: 'divided',
+          pick,
+          after: {
+            next: 'round',
+            casting: divided.casting,
+            round: divided.round,
+          },
+          showPick: !typedInput,
+        })
+        return
+      }
+      const built = steps.build(awaiting.query, divided.casting)
+      if (built.outcome === 'failed') {
+        end({ ending: 'cast failed', failure: built.failure })
+        return
+      }
+      send({
+        event: 'divided',
+        pick,
+        after: { next: 'readout', consultation: built.consultation },
+        showPick: !typedInput,
+      })
+    } catch (error) {
+      end({ ending: 'threw', error })
+    }
+  }
+
+  return {
+    title: virtualViewerTitle,
+    opening: openingVirtualState,
+    next: nextVirtualState,
+    confirmationFor: virtualConfirmationFor,
+    split: (stage) =>
+      stage.stage === 'dividing' || stage.stage === 'pick shown'
+        ? { own: stage }
+        : { shell: stage },
+    begin: (_query, { send, end }) => {
+      try {
+        const { casting, round } = steps.begin()
+        send({ event: 'begun', casting, round })
+      } catch (error) {
+        end({ ending: 'threw', error })
+      }
+    },
+    queryOf: (stage) => stage.query,
+    casting: (stage, palette) => ({
+      text: virtualDividingSection(castingShown(stage), palette),
+      follow: playbackFollowRow(picksTaken(stage)),
+    }),
+    footer: (stage) => ({
+      keyHints: typedInput ? virtualKeyHints.typed : virtualKeyHints.slider,
+      bottomLine: progressLine(picksTaken(stage)),
+    }),
+    holdsKeys: (stage) => typedInput && stage.stage === 'dividing',
+    roundBox: (stage, { innerColumns, asking, controls }) => {
+      // The Round's box stays one box from its Division to its Pick shown,
+      // so the slider never draws again from its start.
+      const taken = picksTaken(stage) - (stage.stage === 'pick shown' ? 1 : 0)
+      const key = String(taken)
+      const round =
+        stage.stage === 'dividing'
+          ? roundAwaitedOf(stage.casting, stage.round)
+          : stage.shown
+      if (typedInput && stage.stage === 'dividing') {
+        const { validPicks } = stage.round
+        return {
+          key,
+          rows: typedPickRows,
+          columns: innerColumns,
+          render: (columnsInside) => (
+            <TypedPick
+              key={key}
+              round={round}
+              typed={stage.typed}
+              refused={stage.refused}
+              innerColumns={columnsInside}
+              colour={colour}
+              active={!asking}
+              onTyped={(edit) => {
+                // Applied to the Pick the last event left, not this render's.
+                const latest = controls.stage()
+                if (latest.stage === 'dividing')
+                  controls.send({
+                    event: 'pick typed',
+                    typed: edit(latest.typed),
+                  })
+              }}
+              onEnter={() => {
+                const latest = controls.stage()
+                if (latest.stage !== 'dividing') return
+                const pick = pickAmong(latest.typed, validPicks)
+                if (pick === undefined) controls.send({ event: 'pick refused' })
+                else take(pick, controls)
+              }}
+              onReady={props.onRoundReady}
+            />
+          ),
+        }
+      }
+      if (typedInput) return
+      const size = sweepingSliderSize(round)
+      return {
+        key,
+        rows: size.rows,
+        columns: size.columns,
+        render: (columnsInside, pan) => (
+          <SweepingSlider
+            key={key}
+            round={round}
+            stepMs={sliderStepMs(
+              pace.sliderSweepMs,
+              round.validPicks.max - round.validPicks.min + 1,
+            )}
+            pick={stage.stage === 'pick shown' ? stage.shown.pick : undefined}
+            pickShownMs={pace.pickShownMs}
+            innerColumns={columnsInside}
+            pan={pan}
+            colour={colour}
+            active={!asking}
+            onPick={(pick) => {
+              take(pick, controls)
+            }}
+            onShown={() => {
+              controls.send({ event: 'pick shown' })
+            }}
+            onReady={props.onRoundReady}
+          />
+        ),
+      }
+    },
+  }
 }

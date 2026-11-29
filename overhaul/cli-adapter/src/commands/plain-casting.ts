@@ -384,7 +384,7 @@ async function castVirtually(
  * Round's valid Picks: a positive whole number, whatever `trim` strips
  * around it ignored.
  */
-function pickAmong(
+export function pickAmong(
   line: string,
   validPicks: NextRound['validPicks'],
 ): number | undefined {
