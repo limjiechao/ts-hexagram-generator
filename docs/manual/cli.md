@@ -52,6 +52,8 @@ hexagram-random` and its siblings run the same command from source; options
   reader or a script is never left watching an animation. _Today's app_
   refuses the four Ink-only commands under `NO_COLOR` or `CI` even on a TTY;
   R-332 amends ADR-0010 for `NO_COLOR` only, and `CI` still refuses them.
+  `NO_COLOR` and `CI` count as set when present and non-empty; `CI=false`
+  counts as set (R-400).
 
 - **Height.** `hexagram-manual` needs a terminal at least 32 rows tall
   (ADR-0010, amendment; ADR-0011).
@@ -331,6 +333,10 @@ diagram shows the stalks of the Round and how the counts account for them.
   Remainder of 4, never 0; a wrong Set-aside is named in red as a miscount of
   the Remainders. The `MISSING STALKS` gauge in the diagram is a live count,
   red only when `conservation` is the first failure.
+- In both colour modes, a failing check in the strip, and the `MISSING
+STALKS` gauge when `conservation` fails first, are marked ✗; a
+  Transcription that passes every check, and a resolved Round, are marked ✓.
+  Under `NO_COLOR` nothing relies on colour (R-383).
 - Once every check passes, Enter commits the Round. The resolved Round stays
   highlighted for a moment (`--manual-reveal-ms`); a second Enter skips the
   wait.
