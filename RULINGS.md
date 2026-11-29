@@ -7536,3 +7536,15 @@ test:stress:once`; whether the script itself changes is referred to the
   Consultation after a Viewer crash; R-566 (4)'s known limit stands.
 - Reason: R-401, R-566, R-569 Q-13.
 - Folded into: not yet
+
+### R-576: A Pick is shown for 1 s
+
+- Date: 2026-11-29
+- Raised in: R-569 (owner question: keep manual §8's "about 1 s" or fold to
+  0.5 s)
+- Ruled by: owner
+- Owner's words: "Keep 1 s: nothing changes. Each Pick gets a calmer beat."
+- Ruling: the sweeping slider shows each Pick for 1 s (1000 ms), as manual
+  §8 and R-569 Q-4 have it; nothing changes.
+- Reason: R-569 Q-4; manual §8.
+- Folded into: not yet
