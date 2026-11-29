@@ -7706,3 +7706,24 @@ four counts, then press Enter.` §6.5's "a failing check in the strip"
 - Reason: manual §6.1, §6.5; ADR-0012; R-306, R-382, R-572, R-580 Q-4,
   Q-24; AGENTS.md §5.
 - Folded into: not yet
+
+### R-585: M-019 slice 1's review items
+
+- Date: 2026-11-29
+- Raised in: M-019 slice 1 review (383296e6 to 88d0c939; APPROVE)
+- Ruled by: delegate (R-423)
+- Ruling: (1) the `?: help` hint stays while transcribing, an in-between
+  state slice 2 completes. (2) the doc headers of `PhysicalViewer` and
+  `physical-flow.ts` stay until slice 2. (3) `tooShortNotice`'s early body
+  noted. (4) the over-long comment line in `casting-playback.ts` is
+  rewrapped now (docs only). (5) the tester adds, for approval, in slice 1:
+  (a) a negative gauge, counts 6, 2, 6, 2 at 49 stalks → `-4 ✗` in red and
+  `✗ The counts make 53 stalks, not 49.`; (b) on a narrow terminal during
+  the reveal ↑ scrolls and `>` pans, the Round stays resolved and the timer
+  still fires; (d) `transcribe` throwing only at Enter ends `threw` once,
+  nothing kept. (c) the reveal clamp is pinned in slice 2 as a run-level
+  row with a huge `--manual-reveal-ms`. A row that fails against the build
+  is raised as a question. The reviewer's read-only `git stash list` is
+  recorded; reviewers' briefs restate the rule.
+- Reason: R-572, R-580, R-581, R-583 Q-35, Q-42.
+- Folded into: not yet
