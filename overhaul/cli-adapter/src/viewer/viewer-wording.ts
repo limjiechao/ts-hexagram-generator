@@ -430,8 +430,9 @@ export type StripState =
     }
 
 /**
- * The strip's one row. In both colour modes a failing check starts `✗`
- * and a passing or resolved Transcription `✓`; with colour the first is
+ * The strip's text, which wraps within the form's last three rows when
+ * it is wider than the form. In both colour modes a failing check starts
+ * `✗` and a passing or resolved Transcription `✓`; with colour the first is
  * also red and the second green. The `complete` placeholder is neutral,
  * unmarked and plain, since an incomplete Transcription is not yet a
  * miscount:
