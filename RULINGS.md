@@ -7590,3 +7590,41 @@ test:stress:once`; whether the script itself changes is referred to the
   Minutes, ADRs, landed Matters, dated reviews) is left as it is.
 - Reason: R-574, R-577.
 - Folded into: not yet
+
+### R-580: M-019's drafted surface; Q-M-019-1 to -30
+
+- Date: 2026-11-29
+- Raised in: M-019 draft (3142c0b4, b7fadcfa, caea9204, ab576d81)
+- Ruled by: delegate (R-423); Q-1, Q-5 and the Line Retraction window
+  (Q-6, Q-7, Q-18's last clause) referred to the owner
+- Ruling: the surface is ratified except where held or changed here. Q-2 A
+  (the strip names `conservation`; the gauge also turns red). Q-3 A (`Type
+the four counts, then press Enter.`). Q-4 A (the `remainders` and
+  `set-aside` wording as drafted). Q-8 B (Ctrl+R is ignored while a
+  resolved Round is shown). Q-9 A (a retraction clears the typed counts).
+  Q-10 B (no notice after a retraction, per the glossary's "Silently"; the
+  `retracted` strip state and stage field go). Q-11 A. Q-12 A (ASCII digits;
+  piles up to two digits, a Remainder one; other limits are the checks'; a
+  mixed chunk types nothing). Q-13 A. Q-14 A (the help in the form's box;
+  `?` or Escape closes it; an optional `escape?` on the shell's
+  `CastingDivision`, refactor-only). Q-15 A. Q-16 A. Q-17 A. Q-18 A (the
+  Clock read at the eighteenth Enter, before the reveal; a stream ending
+  during it: the stream line alone, exit 1, nothing kept). Q-19 A (the
+  reveal restarts in full after a confirmation closes). Q-20 A and Q-22 A
+  (refactor-only widenings; the ledger section's name drops "virtual").
+  Q-21 A (the Reading Preference is checked against the Catalogue: parse,
+  preference, mode, rows). Q-23 A (Line Retraction in `cli-adapter`; its
+  window Tier A). Q-24 A (the gauge's arithmetic display-only; its colour
+  and marker from the refusal rule). Q-25 A, Q-26 A, Q-27 A, Q-28 A. Q-29 A
+  with one edit: `✓ Pick N. The Line Value is V.` Q-30 A. Held for the
+  owner: the help's classical text (Q-1); the ✗/✓ markers and §6.5's
+  addendum (Q-5); `lineRetraction`'s window and signature (Q-6, Q-7, Q-18).
+  Slices approved (slice 1: Transcription at the Viewer level after Q-22's
+  refactor; slice 2: retraction, help, the 32-row notice, the run, the
+  wiring and the frame rows, after Q-14's and Q-20's refactors). The R-306
+  frame-row plan is approved. For the owner's digest: Q-2, Q-3, Q-8, Q-10,
+  Q-14, Q-20, Q-21, Q-22, Q-29.
+- Reason: ADR-0010, ADR-0011, ADR-0038; manual §2, §6.1, §6.5, §7, §8;
+  CONTEXT.md; R-306, R-339, R-382, R-383, R-533, R-569, R-570, R-574;
+  AGENTS.md §5.
+- Folded into: not yet
