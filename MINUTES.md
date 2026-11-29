@@ -854,3 +854,7 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Owner touches: 0 this slice (M-019: 1, R-581); delegate rulings: 2 (R-586, R-587) plus test approvals
 - Landed: 18 commits ending 95d3466
 - Notes: for the owner's digest: R-582, R-583 Q-34 to -36, R-586 Q-44 and Q-48, R-587's `active` prop.
+
+### Landing — PR #73 — 2026-11-30
+
+- The owner said "land"; `main` fast-forwarded c88b335..e31906b (M-019: hexagram-manual full-screen; the ADR-0043 and ADR-0044 folds; manual §2 and §6.5 additions; R-574 to R-588). Windows CI was green with R-588's race fix.
