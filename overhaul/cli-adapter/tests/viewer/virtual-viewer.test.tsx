@@ -3,7 +3,10 @@ import { emptyCasting } from '@hexagram/oracle/division'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { CommandSignals } from '#src/commands/entry-point.js'
-import { consultationKeptLine } from '#src/commands/plain-casting-wording.js'
+import {
+  consultationKeptLine,
+  invalidPickLine,
+} from '#src/commands/plain-casting-wording.js'
 import { paletteFor } from '#src/readout/palette.js'
 import { defaultVirtualPace } from '#src/viewer/playback-pace.js'
 import {
@@ -20,8 +23,15 @@ import {
 } from '#src/viewer/viewer-wording.js'
 
 import { pickFromFrame, waitFor, yieldMacrotask } from '../support/ink-waits.js'
-import { CTRL_C, ENTER, ESCAPE, SPACE } from '../support/keystrokes.js'
 import {
+  ARROW_UP,
+  CTRL_C,
+  ENTER,
+  ESCAPE,
+  SPACE,
+} from '../support/keystrokes.js'
+import {
+  awaitingAfter,
   completeOf,
   virtualConsultation,
   xZhiXAfter,
@@ -751,6 +761,39 @@ describe('quitting while the user divides with typed input', () => {
       }),
     )
     expect(screen.steps.keep).not.toHaveBeenCalled()
+  })
+
+  it('checks a Pick read in the same chunk as the Enter before it against the Round that Enter opened', async () => {
+    // Ink reads the chunk's keys one by one before the Viewer draws again,
+    // so the second Enter meets Round 2 while the box drawn is Round 1's;
+    // 46 is valid at Round 1 and past Round 2's largest valid Pick.
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const roundTwo = awaitingAfter([12]).round.validPicks
+      expect(roundTwo.max).toBeLessThan(46)
+      const screen = await mountVirtualViewer({ typedInput: true }, 100, 50)
+      await beginCasting(screen)
+      await typeKeys(screen.stdin, ['1', '2'])
+      screen.stdin.write(`${ENTER}${ARROW_UP}46${ARROW_UP}${ENTER}`)
+      await waitFor(() => {
+        expect(screen.plain()).toContain(invalidPickLine(roundTwo))
+        expect(screen.plain()).toContain('Line 1/6 · Round 2/3')
+      })
+      expect(screen.steps.divide).toHaveBeenCalledOnce()
+      expect(screen.onEnd).not.toHaveBeenCalled()
+
+      await yieldMacrotask()
+      screen.stdin.write(ESCAPE)
+      await confirmationShown(screen, abandonCasting.title)
+      screen.stdin.write('y')
+      await waitFor(() =>
+        expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({
+          ending: 'abandoned',
+        }),
+      )
+    } finally {
+      quiet.mockRestore()
+    }
   })
 
   it('stops listening for a SIGINT once it has ended and closed', async () => {

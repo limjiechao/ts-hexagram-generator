@@ -61,7 +61,7 @@ import {
 } from '../support/full-screen-terminal.js'
 import { colourParameters, plainFrame } from '../support/ink-terminal.js'
 import { waitFor, waitForReady, yieldMacrotask } from '../support/ink-waits.js'
-import { CTRL_C, ENTER, ESCAPE } from '../support/keystrokes.js'
+import { CTRL_C, ENTER, ESCAPE, SPACE } from '../support/keystrokes.js'
 import {
   brokenPipe,
   filesIn,
@@ -1009,6 +1009,36 @@ describe('a stream that ends or fails', () => {
         catalogueFailed + keptLine(journalFolder) + expected,
       )
       await expectKept(journalFolder)
+    },
+  )
+
+  // Pinned as built while the owner rules whether the Consultation built
+  // at the eighteenth Pick should be kept. Only the slider shows a Pick;
+  // with typed input the Readout follows the build at once.
+  it(
+    'stdin ends while the eighteenth Pick is shown, after the build: the stdin line alone, exit 1, nothing kept',
+    { timeout: 60_000 },
+    async () => {
+      const journalFolder = await temporaryJournal()
+      const touched: string[] = []
+      const run = await start({
+        ports: portsOver({ journalFolder }, touched),
+        mode: 'full-screen',
+      })
+      await begin(run.viewer)
+      for (let round = 1; round <= 18; round += 1) {
+        await roundsReady(run.viewer, round)
+        run.viewer.stdin.write(SPACE)
+      }
+      await waitFor(() => expect(touched).toContain('Clock'))
+      expect(touched).not.toContain('Scripture Catalogue')
+      run.terminal.endStdin()
+
+      expect(await run.exitCode()).toBe(1)
+      expect(run.terminal.stderr()).toBe(stdinLine)
+      expect(run.terminal.stdout()).toBe('')
+      expect(touched).not.toContain('Consultation Store')
+      expect(await filesIn(journalFolder)).toEqual([])
     },
   )
 
