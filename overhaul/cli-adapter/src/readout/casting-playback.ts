@@ -10,10 +10,11 @@ import { ledgerSection } from '#src/readout/readout-sections.js'
 /*
  * The Casting tab while Automatic Division plays back (CLI manual, section
  * 6.3), and while the user makes the Divisions of Virtual or Physical
- * Division (sections 6.4 and 6.5): the ledger fills Round by Round, Line 1's first Round first, at the
- * bottom of the ledger, since the ledger runs from Line 6 down to Line 1.
- * Its title, Division Method line, headings and column widths are the
- * finished Readout's, so nothing moves when the Readout replaces it.
+ * Division (sections 6.4 and 6.5): the ledger fills Round by Round, Line
+ * 1's first Round first, at the bottom of the ledger, since the ledger
+ * runs from Line 6 down to Line 1. Its title, Division Method line,
+ * headings and column widths are the finished Readout's, so nothing moves
+ * when the Readout replaces it.
  */
 
 /**
