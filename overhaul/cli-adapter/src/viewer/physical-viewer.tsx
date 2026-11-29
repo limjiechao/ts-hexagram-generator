@@ -14,6 +14,7 @@ import {
   type CastingDivision,
   type DivisionControls,
 } from '#src/viewer/casting-viewer-shell.js'
+import { lineRetraction } from '#src/viewer/line-retraction.js'
 import {
   castingShown,
   nextPhysicalState,
@@ -188,6 +189,30 @@ function physicalDivision(
     }
   }
 
+  /**
+   * `Ctrl+R`, read against the stage the last event left: retracts the
+   * Line `lineRetraction`'s window gives, if any, silently. Nothing is
+   * retracted while a confirmation is open or opening, while a resolved
+   * Round is shown, or while the help overlay is open.
+   */
+  const retract = ({ stage, asking, send, end }: Controls): void => {
+    if (asking()) return
+    const latest = stage()
+    if (latest.stage !== 'transcribing' || latest.helpOpen) return
+    const retraction = lineRetraction(latest.casting, latest.lineJustCompleted)
+    if (retraction === undefined) return
+    try {
+      send({
+        event: 'line retracted',
+        line: retraction.line,
+        casting: retraction.casting,
+        round: steps.roundAwaited(retraction.casting),
+      })
+    } catch (error) {
+      end({ ending: 'threw', error })
+    }
+  }
+
   return {
     title: physicalViewerTitle,
     opening: openingPhysicalState,
@@ -211,10 +236,7 @@ function physicalDivision(
       follow: playbackFollowRow(picksTaken(stage)),
     }),
     footer: (stage) => ({
-      keyHints:
-        stage.stage === 'round resolved'
-          ? physicalKeyHints.resolved
-          : physicalKeyHints.transcribing,
+      keyHints: keyHintsFor(stage),
       bottomLine: progressLine(picksTaken(stage)),
     }),
     // The form takes only digits, the count keys and Enter, which the
@@ -274,7 +296,9 @@ function physicalDivision(
             onEnter={() => {
               enter(controls)
             }}
-            onRetract={unheard}
+            onRetract={() => {
+              retract(controls)
+            }}
             onHelp={unheard}
             onReady={props.onRoundReady}
           />
@@ -286,7 +310,18 @@ function physicalDivision(
 
 /** A key the form offers that the Viewer does not yet act on. */
 const unheard = (): void => {
-  // Line Retraction and the help overlay are not drawn yet.
+  // The help overlay is not drawn yet.
+}
+
+/**
+ * The footer's key hints: `Ctrl+R` offered only while `lineRetraction`'s
+ * window gives a Line, never while a resolved Round is shown.
+ */
+function keyHintsFor(stage: TranscribingStage): string {
+  if (stage.stage === 'round resolved') return physicalKeyHints.resolved
+  return lineRetraction(stage.casting, stage.lineJustCompleted) === undefined
+    ? physicalKeyHints.transcribing
+    : physicalKeyHints.retractable
 }
 
 /** What the form shows of a stage: its Round and its counts. */

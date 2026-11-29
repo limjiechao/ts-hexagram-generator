@@ -297,6 +297,11 @@ function nextTranscribing(
       const focus = countOrder[to] ?? draft.focus
       return { ...stage, draft: { ...draft, focus } }
     }
+    case 'line retracted':
+      // While the help overlay is open it holds every key, Ctrl+R included.
+      return stage.helpOpen
+        ? stage
+        : transcribingAt(stage.query, event.casting, event.round, false)
     case 'transcribed': {
       const { line, round, stalks } = roundAwaitedOf(stage.casting, stage.round)
       return {

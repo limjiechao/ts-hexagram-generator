@@ -1,5 +1,6 @@
 import type { PartialCasting } from '@hexagram/oracle/casting'
 import type { LinePosition } from '@hexagram/oracle/line-position'
+import type { Round } from '@hexagram/oracle/round'
 
 /*
  * Line Retraction (`CONTEXT.md`): silently discarding the Picks of the
@@ -44,5 +45,48 @@ export function lineRetraction(
   casting: PartialCasting,
   lineJustCompleted: boolean,
 ): Retraction | undefined {
-  throw new Error('not built', { cause: { casting, lineJustCompleted } })
+  const lines: readonly (readonly Round[])[] = casting.rounds
+  const finished = finishedLinesOf(casting)
+  // A Line holding one or two Rounds is incomplete: it, and no other.
+  if (lines.length > finished.length)
+    return { line: lineAt(lines.length), casting: castingOf(finished) }
+  if (!lineJustCompleted || finished.length === 0) return undefined
+  return {
+    line: lineAt(finished.length),
+    casting: castingOf(finished.slice(0, -1)),
+  }
+}
+
+type LineRounds = readonly [Round, Round, Round]
+
+/** A Casting's finished Lines, each its three Rounds, bottom-up. */
+function finishedLinesOf(casting: PartialCasting): readonly LineRounds[] {
+  const finished: LineRounds[] = []
+  for (const [first, second, third] of casting.rounds)
+    if (second !== undefined && third !== undefined)
+      finished.push([first, second, third])
+  return finished
+}
+
+const linePositions = [1, 2, 3, 4, 5, 6] as const
+
+/** The Line at a 1-based position a partial Casting reaches. */
+function lineAt(position: number): LinePosition {
+  return linePositions[position - 1] ?? 6
+}
+
+/**
+ * The partial Casting of finished Lines alone, built as a literal, case by
+ * case, since its type admits no more than five.
+ */
+function castingOf(lines: readonly LineRounds[]): PartialCasting {
+  const [first, second, third, fourth, fifth] = lines
+  if (first === undefined) return { state: 'partial', rounds: [] }
+  if (second === undefined) return { state: 'partial', rounds: [first] }
+  if (third === undefined) return { state: 'partial', rounds: [first, second] }
+  if (fourth === undefined)
+    return { state: 'partial', rounds: [first, second, third] }
+  if (fifth === undefined)
+    return { state: 'partial', rounds: [first, second, third, fourth] }
+  return { state: 'partial', rounds: [first, second, third, fourth, fifth] }
 }
