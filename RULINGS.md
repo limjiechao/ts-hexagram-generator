@@ -7727,3 +7727,24 @@ four counts, then press Enter.` §6.5's "a failing check in the strip"
   recorded; reviewers' briefs restate the rule.
 - Reason: R-572, R-580, R-581, R-583 Q-35, Q-42.
 - Folded into: not yet
+
+### R-586: M-019 slice 2's tests; Q-M-019-43 to -51
+
+- Date: 2026-11-29
+- Raised in: M-019 slice 2 (refactors b3085a99, 28c801e6; tests 0823ad00,
+  287e0685, a6dd4b92, 5c3d29c8, 99c383a5, 3cc66741)
+- Ruled by: delegate (R-423)
+- Ruling: the two refactors are accepted as refactor-only; the tests are
+  approved as written. Q-43 A (the flow ignores `line retracted` while the
+  help is open). Q-44 A (with an incomplete Line, that Line is retracted
+  whatever `lineJustCompleted` says). Q-45 A (a confirmation opened under 32
+  rows is drawn and answered; N returns to the notice). Q-46 A (no notice at
+  the Query box). Q-47 A (the notice replaces the help, which is open again
+  once the terminal grows back). Q-48 A (the help's hints on its box's last
+  row; the footer unchanged). Q-49 A (the `tooShort` hints in both stages
+  while the notice shows). Q-50 A (under 32 rows when the Casting begins,
+  the notice shows at once). Q-51 A (the Viewer's colour comes from the
+  run's mode). For the owner's digest: Q-44, Q-48.
+- Reason: ADR-0010; manual §2, §6.1, §6.5; R-521, R-556 Q-24, R-569, R-572,
+  R-574, R-580, R-581, R-585.
+- Folded into: not yet
