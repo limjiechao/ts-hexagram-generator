@@ -7519,3 +7519,20 @@ test:stress:once`; whether the script itself changes is referred to the
   control character as U+FFFD on terminal output. PR #72 (M-018) lands.
 - Reason: ADR-0042 (folding); R-384, R-489, R-561 (5), R-566 (5), R-573 (5).
 - Folded into: not yet
+
+### R-575: A later retry for a failed build; no bound on numeric options; no keep after a Viewer crash
+
+- Date: 2026-11-29
+- Raised in: R-569 (owner question: a later Matter letting `r` retry a
+  failed build); R-566 (two owner questions)
+- Ruled by: owner
+- Owner's words: "a later retry for a failed build. Yes, retry. OQ-1 and
+  OQ-2: No to both."
+- Ruling: (1) a later Matter lets `r` retry a failed build (a Random
+  Source or Clock failure at the eighteenth Division) in the full-screen
+  casting commands; until it lands R-569 Q-13 stands (its line, exit 1,
+  nothing kept). (2) numeric options keep no upper bound; the Viewer's clamp
+  (R-566 (2)) stays the guard. (3) the run does not keep an owed
+  Consultation after a Viewer crash; R-566 (4)'s known limit stands.
+- Reason: R-401, R-566, R-569 Q-13.
+- Folded into: not yet
