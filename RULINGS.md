@@ -7432,3 +7432,22 @@ test:stress:once`; whether the script itself changes is referred to the
   Q-21; Q-23; Q-27.
 - Reason: R-401, R-542, R-556 Q-6, Q-20, R-569; ADR-0012; AGENTS.md §6, §7.
 - Folded into: not yet
+
+### R-571: No Pick is taken while a confirmation is open
+
+- Date: 2026-11-29
+- Raised in: M-018 slice 1 review (build 4721880 to d3a51d3)
+- Ruled by: delegate (R-423)
+- Ruling: (1) a Pick that arrives while a confirmation is open, or opening,
+  takes nothing: `DivisionControls` gains `asking()` (read from the state
+  ref); `take` checks it before `divide` and returns whether the Pick was
+  taken; the slider latches only on a taken Pick (revising R-570 Q-26, which
+  still holds with no confirmation open). (2) by the same guard, at the
+  eighteenth Pick no step runs — `build`, the Clock read, included — while a
+  confirmation is open; after a cancel the next Enter or Space builds once.
+  (3) the flaky retry row waits a macrotask before `r`, and the tester
+  sweeps the file for other keys written before a passive-effect handler
+  binds. A tester pins (1) and (2) first. For the owner's digest: the
+  revision of R-570 Q-26 and the internal `asking()`.
+- Reason: R-563 Q-49, R-569 Q-12, R-570; ADR-0012; manual §6.1; AGENTS.md §5.
+- Folded into: not yet
