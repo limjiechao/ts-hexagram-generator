@@ -1,6 +1,7 @@
 import type { LinePosition } from '@hexagram/oracle/line-position'
 
 import { roundCount } from '#src/viewer/automatic-flow.js'
+import { transcriptionMinimumRows } from '#src/viewer/transcription-rows.js'
 
 /*
  * Every string the full-screen Viewer draws besides the Readout's own
@@ -536,7 +537,7 @@ export const roundResolvedLines: readonly string[] = [
  */
 export function tooShortNotice(rows: number): readonly string[] {
   return [
-    `This terminal is ${String(rows)} rows tall; Physical Division needs at least 32.`,
+    `This terminal is ${String(rows)} rows tall; Physical Division needs at least ${String(transcriptionMinimumRows)}.`,
     'Make it taller to go on. Nothing transcribed is lost.',
   ]
 }

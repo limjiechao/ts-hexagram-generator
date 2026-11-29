@@ -41,6 +41,7 @@ import {
   transcriptionFormSize,
   type TranscriptionFormProps,
 } from '#src/viewer/transcription-form.js'
+import { transcriptionMinimumRows } from '#src/viewer/transcription-rows.js'
 import { useLatest } from '#src/viewer/use-latest.js'
 import {
   physicalKeyHints,
@@ -50,14 +51,6 @@ import {
   type StripState,
 } from '#src/viewer/viewer-wording.js'
 import { roundAwaitedOf } from '#src/viewer/virtual-flow.js'
-
-/**
- * The fewest terminal rows the Transcription form is drawn in (ADR-0010,
- * ADR-0011): `hexagram-manual` refuses to start under it, and the Viewer
- * shows `tooShortNotice` in the form's place while the terminal is under
- * it during a Casting.
- */
-export const transcriptionMinimumRows = 32
 
 export interface PhysicalViewerProps {
   readonly steps: PhysicalDivisionSteps

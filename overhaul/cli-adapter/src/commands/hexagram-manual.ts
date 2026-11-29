@@ -10,8 +10,8 @@ import {
 } from '#src/commands/frame.js'
 import { manualFullScreenRun } from '#src/commands/manual-full-screen.js'
 import { checkedReadingPreference } from '#src/commands/reading-preference-options.js'
-import { transcriptionMinimumRows } from '#src/viewer/physical-viewer.js'
 import { defaultPhysicalPace } from '#src/viewer/playback-pace.js'
+import { transcriptionMinimumRows } from '#src/viewer/transcription-rows.js'
 
 const rules = {
   '--wrap-width': { value: 'whole number' },
