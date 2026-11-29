@@ -6,20 +6,33 @@ import {
   automaticViewerTitle,
   blankQueryLine,
   collapsedTabCount,
+  countPrompts,
+  countRange,
+  diagramLabels,
   discardConsultation,
   horizontalStatus,
   keepFailedLine,
   keepingLine,
   keyHints,
   leaveQuery,
+  missingStalksValue,
   numberedTabLabel,
+  physicalHelpHints,
+  physicalHelpLines,
+  physicalHelpTitle,
+  physicalKeyHints,
+  physicalViewerTitle,
   progressLine,
   queryHint,
   queryPlaceholder,
+  roundResolvedLines,
   sliderHeaps,
   sliderTitle,
+  stripText,
   sweepingSliderTitle,
   tabLabels,
+  tooShortNotice,
+  transcriptionTitle,
   typedPickHeading,
   typedRevealHeading,
   typedRevealRound,
@@ -254,5 +267,208 @@ describe('hexagram-interactive’s own strings', () => {
       slider: 'Space: divide   </>: pan   Esc: quit   Ctrl+C: quit',
       typed: 'Enter: divide   Esc: quit   Ctrl+C: quit',
     })
+  })
+})
+
+describe('hexagram-manual’s own strings', () => {
+  it('titles the Viewer for Physical Division', () => {
+    expect(physicalViewerTitle).toBe('Consultation · Physical Division')
+  })
+
+  it('titles the Transcription form by the Round and what to do', () => {
+    expect(transcriptionTitle(2, 3)).toBe(
+      'Line 2/6 · Round 3/3 — transcribe the four counts',
+    )
+    expect(transcriptionTitle(1, 1)).toBe(
+      'Line 1/6 · Round 1/3 — transcribe the four counts',
+    )
+    expect(transcriptionTitle(6, 2)).toBe(
+      'Line 6/6 · Round 2/3 — transcribe the four counts',
+    )
+  })
+
+  it('asks for each count in the glossary’s terms', () => {
+    expect(countPrompts).toEqual({
+      pilesLeft: 'How many piles of four in the left heap?',
+      remainderLeft: 'What Remainder is left in the left heap?',
+      pilesRight: 'How many piles of four in the right heap?',
+      remainderRight: 'What Remainder is left in the right heap?',
+    })
+  })
+
+  it.each([
+    ['pilesLeft', 49, '(0 to 12)'],
+    ['pilesRight', 49, '(0 to 12)'],
+    ['pilesLeft', 44, '(0 to 11)'],
+    ['pilesRight', 40, '(0 to 10)'],
+    ['pilesLeft', 36, '(0 to 9)'],
+    ['pilesRight', 32, '(0 to 8)'],
+    ['remainderLeft', 49, '(1 to 4)'],
+    ['remainderRight', 32, '(1 to 4)'],
+  ] as const)(
+    'hints the range of %s at %i stalks: %s',
+    (count, stalks, hint) => {
+      expect(countRange(count, stalks)).toBe(hint)
+    },
+  )
+
+  it('labels the diagram, the Hung Stalk by its glossary term', () => {
+    expect(diagramLabels).toEqual({
+      roundStalks: 'ROUND STALKS:',
+      counted: 'COUNTED STALKS:',
+      missing: 'MISSING STALKS',
+      leftHeap: 'LEFT HEAP',
+      rightHeap: 'RIGHT HEAP',
+      piles: 'Piles',
+      fours: 'Fours',
+      subtotal: 'Subtotal',
+      remainder: 'Remainder',
+      hungStalk: 'Hung Stalk',
+      total: 'Total',
+    })
+  })
+
+  it('reads the lines beside a resolved Round, naming no time', () => {
+    expect(roundResolvedLines).toEqual([
+      'Round resolved.',
+      'Press Enter to go on, or wait.',
+    ])
+  })
+
+  it('names the rows a too-short terminal has and the 32 it needs', () => {
+    expect(tooShortNotice(28)).toEqual([
+      'This terminal is 28 rows tall; Physical Division needs at least 32.',
+      'Make it taller to go on. Nothing transcribed is lost.',
+    ])
+    expect(tooShortNotice(31)[0]).toBe(
+      'This terminal is 31 rows tall; Physical Division needs at least 32.',
+    )
+  })
+
+  it('titles and hints the help overlay', () => {
+    expect(physicalHelpTitle).toBe('Physical Division · the four counts')
+    expect(physicalHelpHints).toBe(
+      '↑↓ scroll · PgUp/PgDn page · g/G ends · ? or Esc close',
+    )
+  })
+
+  it('quotes no classical text in the help overlay, in glossary terms only', () => {
+    for (const line of physicalHelpLines)
+      expect(line).not.toMatch(/[\u3400-\u9FFF\uF900-\uFAFF]/u)
+  })
+
+  it('reads the key hints while the user transcribes', () => {
+    expect(physicalKeyHints).toEqual({
+      transcribing:
+        'Enter: commit   Tab/Shift+Tab: count   ?: help   </>: pan   Esc: quit   Ctrl+C: quit',
+      retractable:
+        'Enter: commit   Tab/Shift+Tab: count   Ctrl+R: retract Line   ?: help   </>: pan   Esc: quit   Ctrl+C: quit',
+      resolved: 'Enter: go on   Esc: quit   Ctrl+C: quit',
+      tooShort: 'Esc: quit   Ctrl+C: quit',
+    })
+  })
+})
+
+describe('the strip under the Transcription form', () => {
+  const evenly =
+    'a heap that counts off evenly leaves a Remainder of 4, never 0.'
+
+  it('shows a neutral placeholder, unmarked, while a count is missing', () => {
+    expect(stripText({ strip: 'complete' })).toBe(
+      'Type the four counts, then press Enter.',
+    )
+  })
+
+  it('marks no incomplete Transcription with a cross or a tick', () => {
+    expect(stripText({ strip: 'complete' })).not.toMatch(/[✗✓]/u)
+  })
+
+  it('names the left Remainder outside 1 to 4, marked with a cross', () => {
+    expect(stripText({ strip: 'remainders', left: 0, right: undefined })).toBe(
+      `✗ The left Remainder is 0, not 1 to 4: ${evenly}`,
+    )
+  })
+
+  it('names the right Remainder outside 1 to 4, marked with a cross', () => {
+    expect(stripText({ strip: 'remainders', left: undefined, right: 7 })).toBe(
+      `✗ The right Remainder is 7, not 1 to 4: ${evenly}`,
+    )
+  })
+
+  it('names both Remainders outside 1 to 4, left first, marked with a cross', () => {
+    expect(stripText({ strip: 'remainders', left: 0, right: 5 })).toBe(
+      `✗ The left and right Remainders are 0 and 5, not 1 to 4: ${evenly}`,
+    )
+  })
+
+  it('names a Set-aside that is not 5 or 9 in a Line’s first Round', () => {
+    expect(
+      stripText({
+        strip: 'set-aside',
+        remainderLeft: 1,
+        remainderRight: 1,
+        firstRound: true,
+      }),
+    ).toBe(
+      '✗ The Set-aside, 1 + 1 + 1 = 3, is not 5 or 9: the Remainders are miscounted.',
+    )
+  })
+
+  it('names a Set-aside that is not 4 or 8 in a Line’s second or third Round', () => {
+    expect(
+      stripText({
+        strip: 'set-aside',
+        remainderLeft: 2,
+        remainderRight: 2,
+        firstRound: false,
+      }),
+    ).toBe(
+      '✗ The Set-aside, 1 + 2 + 2 = 5, is not 4 or 8: the Remainders are miscounted.',
+    )
+  })
+
+  it('names counts that do not make the Round’s stalks', () => {
+    expect(stripText({ strip: 'conservation', counted: 45, stalks: 49 })).toBe(
+      '✗ The counts make 45 stalks, not 49.',
+    )
+    expect(stripText({ strip: 'conservation', counted: 50, stalks: 44 })).toBe(
+      '✗ The counts make 50 stalks, not 44.',
+    )
+  })
+
+  it('marks a Transcription that passes every check with a tick', () => {
+    expect(stripText({ strip: 'passes' })).toBe(
+      '✓ Every check passes. Press Enter to commit the Round.',
+    )
+  })
+
+  it('names the Pick and the next Round’s stalks once resolved, with a tick', () => {
+    expect(
+      stripText({ strip: 'resolved', pick: 21, next: { stalks: 44 } }),
+    ).toBe('✓ Pick 21. The next Round has 44 stalks.')
+  })
+
+  it('names the Pick and the Line Value after a Line’s third Round, with a tick', () => {
+    expect(
+      stripText({ strip: 'resolved', pick: 21, next: { lineValue: 9 } }),
+    ).toBe('✓ Pick 21. The Line Value is 9.')
+    expect(
+      stripText({ strip: 'resolved', pick: 3, next: { lineValue: 6 } }),
+    ).toBe('✓ Pick 3. The Line Value is 6.')
+  })
+})
+
+describe('the MISSING STALKS gauge', () => {
+  it('shows the count alone while conservation is not the first failure and not every check passes', () => {
+    expect(missingStalksValue(48, 'plain')).toBe('48')
+    expect(missingStalksValue(0, 'plain')).toBe('0')
+  })
+
+  it('marks the count with a cross when conservation fails first', () => {
+    expect(missingStalksValue(4, 'failing')).toBe('4 ✗')
+  })
+
+  it('marks the count with a tick once every check passes', () => {
+    expect(missingStalksValue(0, 'passing')).toBe('0 ✓')
   })
 })
