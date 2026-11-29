@@ -53,7 +53,7 @@ export interface TranscriptionFormProps {
  * anything else typing nothing; `Backspace` and `Forward-Delete`; `Tab`
  * and `Shift+Tab`; `Enter`; `Ctrl+R`; `?`. It leaves every other key to
  * the screen, so `↑`, `↓` and the rest scroll the ledger and `<` and `>`
- * pan the form.
+ * pan the form. While the Round is shown resolved it hears `Enter` alone.
  */
 export function TranscriptionForm(props: TranscriptionFormProps): ReactElement {
   throw new Error('not built', { cause: props })

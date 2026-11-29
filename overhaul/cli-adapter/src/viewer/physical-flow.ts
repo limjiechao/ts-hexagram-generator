@@ -43,7 +43,9 @@ import type { CountName } from '#src/viewer/viewer-wording.js'
  *    `lineRetraction`'s window; `?` opens the help overlay.
  * 3. `round resolved`: the Round just committed is in the ledger and the
  *    form shows it resolved for `--manual-reveal-ms`, which a second
- *    `Enter` cuts short; then the next Round awaits.
+ *    `Enter` cuts short; then the next Round awaits. Only `Enter` and
+ *    quitting are heard: neither `Ctrl+R` nor `?`. The wait starts again
+ *    in full once a confirmation opened meanwhile closes.
  * 4. After the eighteenth Round, the Viewer runs `build`, one Clock read
  *    giving the Cast Consultation its Divined At and its Consultation Id
  *    (ADR-0046), Division Method Physical (ADR-0027); its Round is shown
@@ -195,9 +197,10 @@ export type PhysicalEvent =
 /**
  * The state after an event; one that does not apply changes nothing.
  * While a confirmation is open only `confirmed` and `cancelled` apply, the
- * resolved Round's wait starting again in full once it closes. `Enter` on
- * a Transcription that fails a check changes nothing: the strip already
- * names the check.
+ * resolved Round's wait starting again in full once the confirmation
+ * closes. `line retracted` and `help` apply only while transcribing.
+ * `Enter` on a Transcription that fails a check changes nothing: the
+ * strip already names the check.
  */
 export function nextPhysicalState(
   state: PhysicalState,
