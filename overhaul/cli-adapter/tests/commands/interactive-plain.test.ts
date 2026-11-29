@@ -3,8 +3,6 @@ import path from 'node:path'
 import { consultationReadoutFor } from '@hexagram/application/consultation-readout'
 import { bundledScriptureCatalogue } from '@hexagram/catalogue-bundled/bundled-scripture-catalogue'
 import type { CastConsultation } from '@hexagram/consultation-journal/cast-consultation'
-import { isConsultationId } from '@hexagram/consultation-journal/consultation-id'
-import { isQuery } from '@hexagram/consultation-journal/query'
 import type { CompleteCasting, PartialCasting } from '@hexagram/oracle/casting'
 import {
   divide,
@@ -40,22 +38,25 @@ import { paletteFor, type Palette } from '#src/readout/palette.js'
 import { plainReadout } from '#src/readout/plain-readout.js'
 
 import {
+  allMoving,
+  allMovingPicks,
+  expectedConsultation,
+} from '../support/all-moving-cast.js'
+import {
   brokenPipe,
   editionId,
   filesIn,
   idDraws,
-  idRandomPart,
   keptConsultations,
   keptIn,
   recordingPorts,
   removeTemporaryJournals,
   temporaryJournal as temporaryJournalIn,
   throwingList,
-  timeCharacters,
   unwritableJournal as unwritableJournalIn,
   type PortOptions,
 } from '../support/plain-casting-ports.js'
-import { readoutCases, readoutFixture } from '../support/readout-cases.js'
+import { readoutFixture } from '../support/readout-cases.js'
 import {
   ctrlC,
   scriptedTerminal,
@@ -77,23 +78,8 @@ import {
 
 const line = (text: string): string => `${text}\n`
 
-function castCase(name: string): CastConsultation {
-  const found = readoutCases.find((each) => each.name === name)
-  if (found?.consultation.origin !== 'cast')
-    throw new Error(`no cast Readout case ${name}`)
-  return found.consultation
-}
-
-/** 乾 → 坤, every Line moving, cast by Virtual Division. */
-const allMoving = castCase('cast-all-moving')
 const allMovingFixture = readoutFixture('plain-cast-all-moving.txt')
 const allMovingNoColour = readoutFixture('plain-cast-all-moving.no-colour.txt')
-
-/** The eighteen Picks of a Casting, Round by Round from Line 1. */
-const picksOf = (casting: CompleteCasting): readonly Pick[] =>
-  casting.rounds.flat().map((round) => round.pick)
-
-const allMovingPicks = picksOf(allMoving.casting)
 
 /** The Casting these eighteen Picks make, divided through the Oracle. */
 function castingOf(picks: readonly Pick[]): CompleteCasting {
@@ -166,24 +152,6 @@ function roundsText(
       refused: index === options.refusedAt ? options.refused : 0,
     })
   return text
-}
-
-/** The Cast Consultation a run keeps of this Query and Casting, by Virtual Division. */
-function expectedConsultation(
-  query: string = allMoving.query,
-  casting: CompleteCasting = allMoving.casting,
-): CastConsultation {
-  if (!isQuery(query)) throw new Error('a blank Query')
-  const id = `${timeCharacters(allMoving.divinedAt.epochMilliseconds)}${idRandomPart}`
-  if (!isConsultationId(id)) throw new Error(`${id} is no ULID`)
-  return {
-    ...allMoving,
-    id,
-    query,
-    casting,
-    transformation: casting.transformation,
-    divisionMethod: 'virtual',
-  }
 }
 
 /** The plain Readout of a Consultation, from the bundled Catalogue. */

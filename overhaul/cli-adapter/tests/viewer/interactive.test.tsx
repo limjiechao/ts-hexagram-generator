@@ -2,8 +2,6 @@ import { mkdir, rm } from 'node:fs/promises'
 import path from 'node:path'
 
 import { bundledScriptureCatalogue } from '@hexagram/catalogue-bundled/bundled-scripture-catalogue'
-import type { CastConsultation } from '@hexagram/consultation-journal/cast-consultation'
-import { isConsultationId } from '@hexagram/consultation-journal/consultation-id'
 import { defaultReadingPreference } from '@hexagram/scripture-catalogue/default-reading-preference'
 import { consultationFileName } from '@hexagram/store-markdown/markdown-consultation-store'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -42,6 +40,11 @@ import {
 } from '#src/viewer/viewer-wording.js'
 
 import {
+  allMoving,
+  allMovingPicks,
+  expectedConsultation,
+} from '../support/all-moving-cast.js'
+import {
   recordingMount,
   type MountedScreen,
   type RecordingMount,
@@ -63,17 +66,15 @@ import {
   brokenPipe,
   filesIn,
   idDraws,
-  idRandomPart,
   keptIn,
   recordingPorts,
   removeTemporaryJournals,
   temporaryJournal as temporaryJournalIn,
   throwingList,
-  timeCharacters,
   unwritableJournal as unwritableJournalIn,
   type PortOptions,
 } from '../support/plain-casting-ports.js'
-import { inkSectionsFixture, readoutCases } from '../support/readout-cases.js'
+import { inkSectionsFixture } from '../support/readout-cases.js'
 
 // `hexagram-interactive` full-screen (CLI manual, sections 6.1, 6.3 and
 // 6.4): `interactiveFullScreenRun` driven in process, its Viewer mounted
@@ -97,35 +98,11 @@ await vi.hoisted(async () => {
 
 const line = (text: string): string => `${text}\n`
 
-/** 乾 → 坤, every Line moving, cast by Virtual Division. */
-const allMoving: CastConsultation = (() => {
-  const found = readoutCases.find((each) => each.name === 'cast-all-moving')
-  if (found?.consultation.origin !== 'cast')
-    throw new Error('no cast Readout case cast-all-moving')
-  return found.consultation
-})()
-
-/** Its eighteen Picks, Line 1's first Round first. */
-const allMovingPicks: readonly number[] = allMoving.casting.rounds
-  .flat()
-  .map((round) => round.pick)
-
 const allMovingSections = inkSectionsFixture('ink-cast-all-moving.json')
 
 /** The Standing Hexagram tab's title, from the approved Ink fixture. */
 const standingTitle =
   plainFrame(allMovingSections.standing).split('\n')[0] ?? 'no title'
-
-/**
- * The Cast Consultation the run keeps: the all-moving case, its Divined
- * At the Clock's read and its Consultation Id's random part the Random
- * Source's draws.
- */
-const expectedConsultation: CastConsultation = (() => {
-  const id = `${timeCharacters(allMoving.divinedAt.epochMilliseconds)}${idRandomPart}`
-  if (!isConsultationId(id)) throw new Error(`${id} is no ULID`)
-  return { ...allMoving, id }
-})()
 
 afterEach(removeTemporaryJournals)
 
@@ -298,7 +275,7 @@ async function divideAll(viewer: MountedScreen): Promise<void> {
 
 /** The file the Store keeps the all-moving case in, in this Journal folder. */
 const keptFile = (journalFolder: string): string =>
-  path.join(journalFolder, consultationFileName(expectedConsultation))
+  path.join(journalFolder, consultationFileName(expectedConsultation()))
 
 /** Waits for the footer naming the file the Consultation was kept in. */
 async function keptShown(
@@ -332,11 +309,11 @@ const stdoutLine = line(stdoutUnwritableLine(command))
  */
 async function expectKept(journalFolder: string): Promise<void> {
   expect(await filesIn(journalFolder)).toEqual([
-    consultationFileName(expectedConsultation),
+    consultationFileName(expectedConsultation()),
   ])
   const kept = await keptIn(journalFolder)
   expect(kept).toStrictEqual({
-    consultations: [expectedConsultation],
+    consultations: [expectedConsultation()],
     unreadable: [],
   })
   const [first] = kept.consultations
