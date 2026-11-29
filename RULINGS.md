@@ -7769,3 +7769,17 @@ four counts, then press Enter.` §6.5's "a failing check in the strip"
 - Reason: ADR-0042; manual §6.1; R-573 (3), R-580 Q-14, Q-16, R-583 Q-47,
   R-586; AGENTS.md §5.
 - Folded into: not yet
+
+### R-588: The Windows race in two `manual-run` rows
+
+- Date: 2026-11-30
+- Raised in: PR #73's Windows CI job (run 46278748520)
+- Ruled by: delegate (R-423)
+- Ruling: approved: the two rows wait for the Readout's first Catalogue call,
+  not its "Keeping…" frame, before a stream ends (589bc807); the run behaves
+  as ratified (R-574, R-580 Q-18). Landing needs PR #73's Windows job green
+  with it; a row still failing there comes back as a question. The same wait
+  in five `interactive.test.tsx` and `random.test.tsx` sites is noted for a
+  later test-reliability Matter, not done in M-019.
+- Reason: ADR-0012; R-574, R-580; AGENTS.md §2.
+- Folded into: not yet
