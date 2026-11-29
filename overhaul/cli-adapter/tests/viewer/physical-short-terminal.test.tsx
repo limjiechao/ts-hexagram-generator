@@ -196,13 +196,19 @@ describe('while a resolved Round is shown', () => {
     await formsReady(screen, 1)
     await commitRound(screen, xZhiXCounts(1))
     await waitFor(() => expect(screen.plain()).toContain(roundResolvedLines[0]))
+    // Most of the while passes before the resize, the rest after it, so a
+    // wait drawn again and started afresh by the notice would not be out.
+    const before = 1500
+    vi.advanceTimersByTime(before)
+    await yieldMacrotask()
+    expect(screen.plain()).toContain(roundResolvedLines[0])
     screen.resizeTo(100, 28)
     await waitFor(() => {
       for (const row of tooShortNotice(28))
         expect(screen.plain()).toContain(row)
       expect(screen.plain()).not.toContain(roundResolvedLines[0])
     })
-    vi.advanceTimersByTime(defaultPhysicalPace.revealMs)
+    vi.advanceTimersByTime(defaultPhysicalPace.revealMs - before)
     await yieldMacrotask()
     screen.resizeTo(100, 40)
     await roundAwaitedShown(screen, 1, 2)

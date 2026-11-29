@@ -266,6 +266,21 @@ describe('while the help overlay is open', () => {
     expect(screen.onEnd).not.toHaveBeenCalled()
   })
 
+  it('hears no key while the confirmation is open: G then N leaves it open at its top', async () => {
+    const screen = await helpOverPassingCounts()
+    screen.stdin.write(CTRL_C)
+    await physicalConfirmationShown(screen, abandonCasting.title)
+    screen.stdin.write('G')
+    await yieldMacrotask()
+    screen.stdin.write('n')
+    await waitFor(() => {
+      expect(screen.plain()).not.toContain(abandonCasting.title)
+      expect(screen.plain()).toContain(physicalHelpTitle)
+      expect(screen.plain()).toContain(physicalHelpLines[0])
+    })
+    expect(screen.onEnd).not.toHaveBeenCalled()
+  })
+
   it.each([
     ['Ctrl+C', (screen: MountedPhysicalViewer) => screen.stdin.write(CTRL_C)],
     ['a SIGINT', (screen: MountedPhysicalViewer) => screen.interrupt()],
