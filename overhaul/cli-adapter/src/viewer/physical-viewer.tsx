@@ -269,7 +269,7 @@ function physicalDivision(
       const reveal =
         stage.stage === 'round resolved' ? (
           <RevealWait
-            key={key}
+            key={`${key} wait`}
             active={!asking}
             revealMs={pace.revealMs}
             onShown={() => {
