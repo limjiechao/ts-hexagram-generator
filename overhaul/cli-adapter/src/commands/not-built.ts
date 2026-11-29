@@ -19,7 +19,7 @@ export const reachable = {
   hexagram: ['full-screen', 'full-screen, no colour, typed input'],
   'hexagram-random': [],
   'hexagram-interactive': [],
-  'hexagram-manual': ['full-screen', 'full-screen, no colour, typed input'],
+  'hexagram-manual': [],
   'hexagram-playground': ['full-screen', 'full-screen, no colour, typed input'],
   'hexagram-history': [
     'full-screen',

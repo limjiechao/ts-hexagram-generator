@@ -31,11 +31,11 @@ import {
  * while the user transcribes either, until the eighteenth Round builds
  * the Cast Consultation.
  *
- * `hexagram-manual`'s `run` calls it, in place of the not-built line,
- * once the options parse, the Reading Preference is checked, the
- * terminal table chooses `full-screen` or `full-screen, no colour, typed
- * input`, and the terminal has at least 32 rows, with `--wrap-width` (120
- * when not given) and `--manual-reveal-ms` (2500).
+ * `hexagram-manual`'s `run` calls it once the options parse, the Reading
+ * Preference is checked, the terminal table chooses `full-screen` or
+ * `full-screen, no colour, typed input`, and the terminal has at least 32
+ * rows, with `--wrap-width` (120 when not given) and `--manual-reveal-ms`
+ * (2500).
  *
  * Its endings are `hexagram-interactive`'s full-screen endings, each once
  * the screen is restored:

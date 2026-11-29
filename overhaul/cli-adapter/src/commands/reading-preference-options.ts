@@ -18,7 +18,7 @@ import {
 } from '#src/commands/frame.js'
 import {
   portFailureLine,
-  type PlainCastingCommand,
+  type FullScreenCastingCommand,
 } from '#src/commands/plain-casting-wording.js'
 import { composeCli } from '#src/composition-root.js'
 
@@ -124,7 +124,7 @@ export async function checkedReadingPreference(
   io: CommandIo,
   ports: CommandPorts,
   command: {
-    readonly name: PlainCastingCommand | 'hexagram-history'
+    readonly name: FullScreenCastingCommand | 'hexagram-history'
     readonly usage: string
   },
   given: ReadonlyMap<string, readonly string[]>,
