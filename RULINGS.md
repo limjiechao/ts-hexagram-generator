@@ -7684,3 +7684,25 @@ four counts, then press Enter.` §6.5's "a failing check in the strip"
 - Reason: ADR-0011; CONTEXT.md (Set-aside); manual §6.1, §6.5; R-521,
   R-569 Q-13, R-570, R-571, R-573, R-580 to R-582; AGENTS.md §5, §6.
 - Folded into: not yet
+
+### R-584: M-019 slice 1's six rows match the wrapped strip and the followed ledger
+
+- Date: 2026-11-29
+- Raised in: M-019 slice 1 build (383296e6 to 53a22faf; six Acceptance rows
+  red)
+- Ruled by: delegate (R-423)
+- Ruling: (1) A: the five strip rows match the strip as wrapped within the
+  form, each wrapped row in order; the ratified wording, the 100-column mount
+  and the 97-column form stand; `stripText`'s doc says the strip's rows wrap
+  within the form's last three (the implementer fixes it). (2) A: the
+  "begins once on Enter" row asserts Line 1's Pick cell and progress at 0;
+  the opening row already pins the Division Method line, and a separate row
+  may scroll up with ↑ to pin it after Enter. The tester fixes all six for
+  approval; the implementer edits none. Accepted as Tier B: the
+  `virtualDividingSection` wrapper (a later refactor may drop it once its
+  import moves), `countedStalks` exported within `cli-adapter` and never
+  backing a check, `useReadyOnce` exported, and the live `transcribe` while
+  the form is drawn.
+- Reason: manual §6.1, §6.5; ADR-0012; R-306, R-382, R-572, R-580 Q-4,
+  Q-24; AGENTS.md §5.
+- Folded into: not yet
