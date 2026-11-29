@@ -110,8 +110,6 @@ export type PhysicalStage =
        * has been retracted since: `lineRetraction`'s window.
        */
       readonly lineJustCompleted: boolean
-      /** The Line just retracted, named in the strip until the next edit. */
-      readonly retracted: LinePosition | undefined
       readonly helpOpen: boolean
     }
   | {
@@ -165,7 +163,7 @@ export type PhysicalEvent =
       readonly casting: PartialCasting
       readonly round: NextRound
     }
-  /** An edit of the focused count; it clears a retraction's notice. */
+  /** An edit of the focused count. */
   | { readonly event: 'count typed'; readonly typed: string }
   /** `Tab` or `Shift+Tab`, cycling through `countOrder`. */
   | { readonly event: 'count moved'; readonly by: 1 | -1 }
@@ -180,7 +178,11 @@ export type PhysicalEvent =
     }
   /** The resolved Round has been shown for its while, or `Enter` again. */
   | { readonly event: 'round shown' }
-  /** `Ctrl+R` inside `lineRetraction`'s window. */
+  /**
+   * `Ctrl+R` inside `lineRetraction`'s window. The typed counts are
+   * cleared, and the strip shows the `complete` placeholder: a Line
+   * Retraction is silent, with no notice.
+   */
   | {
       readonly event: 'line retracted'
       readonly line: LinePosition

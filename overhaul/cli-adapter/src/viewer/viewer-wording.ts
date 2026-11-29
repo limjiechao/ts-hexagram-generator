@@ -316,9 +316,9 @@ export const virtualKeyHints = {
  * reused, not repeated: an abandoned Physical Casting keeps nothing, as an
  * abandoned Virtual one does. Below is what is its own: the title, the
  * Transcription form, the strip naming the first failing check in
- * ADR-0011's order, the `MISSING STALKS` gauge, the resolved Round, Line
- * Retraction's notice, the help overlay, the notice that replaces the
- * diagram on a terminal under 32 rows, and the key hints. Each says
+ * ADR-0011's order, the `MISSING STALKS` gauge, the resolved Round, the
+ * help overlay, the notice that replaces the diagram on a terminal under
+ * 32 rows, and the key hints. Each says
  * whether it is today's or new. Colour never carries a meaning alone: a
  * failure is marked `✗` and a pass `✓` in either mode (ADR-0010).
  */
@@ -394,7 +394,8 @@ export const diagramLabels = {
 /**
  * What the strip under the diagram says, by the state of the Round's
  * Transcription: the first check that fails, in ADR-0011's order, all
- * passing, the Round resolved, or a Line just retracted.
+ * passing, or the Round resolved. After a Line Retraction the strip shows
+ * the `complete` placeholder, no notice: a retraction is silent.
  */
 export type StripState =
   | { readonly strip: 'complete' }
@@ -425,7 +426,6 @@ export type StripState =
         | { readonly stalks: number }
         | { readonly lineValue: 6 | 7 | 8 | 9 }
     }
-  | { readonly strip: 'retracted'; readonly line: LinePosition }
 
 /**
  * The strip's one row. A failure is red and starts `✗`, a pass or a
@@ -448,7 +448,6 @@ export type StripState =
  * - `resolved`: `✓ Pick 21. The next Round has 44 stalks.`, or after a
  *   Line's third Round `✓ Pick 21. The Line is 9.` Today's: `→ next
  *   cast: 44 unparted`.
- * - `retracted`, new: `Line 3 retracted: transcribe its Rounds again.`
  *
  * Today's strip also ends `Shift+Tab: go back` on the right; the key
  * hints carry it instead.
