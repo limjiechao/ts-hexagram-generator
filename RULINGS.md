@@ -7548,3 +7548,18 @@ test:stress:once`; whether the script itself changes is referred to the
   §8 and R-569 Q-4 have it; nothing changes.
 - Reason: R-569 Q-4; manual §8.
 - Folded into: not yet
+
+### R-577: ADR-0044 is folded into ADR-0010
+
+- Date: 2026-11-29
+- Raised in: R-574 (Q-FOLD-3: the second fold before M-019)
+- Ruled by: owner
+- Owner's words: "Ratified"
+- Ruling: the drafted fold is ratified as drafted: ADR-0010 gains "The
+  overhaul's Ink-only commands under `NO_COLOR`", with ADR-0044's decision,
+  reasons, options and consequences; "Where it's enforced" lists `frame.ts`
+  (Q1 A); the legacy text takes no pointer (Q2 A); the section keeps the
+  drafted title (Q3). ADR-0044 is `Superseded by ADR-0010`, kept as history.
+  R-384's consolidation is complete.
+- Reason: ADR-0042 (folding); R-384, R-574.
+- Folded into: not yet
