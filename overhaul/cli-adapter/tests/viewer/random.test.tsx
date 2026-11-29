@@ -1,8 +1,6 @@
 import { mkdir, rm } from 'node:fs/promises'
 import path from 'node:path'
-import { setImmediate } from 'node:timers'
 
-import type { ConsultationStore } from '@hexagram/application/consultation-store'
 import { bundledScriptureCatalogue } from '@hexagram/catalogue-bundled/bundled-scripture-catalogue'
 import { defaultReadingPreference } from '@hexagram/scripture-catalogue/default-reading-preference'
 import { consultationFileName } from '@hexagram/store-markdown/markdown-consultation-store'
@@ -37,7 +35,6 @@ import {
   progressLine,
   sliderTitle,
   typedRevealHeading,
-  type ConfirmationWording,
 } from '#src/viewer/viewer-wording.js'
 
 import {
@@ -46,6 +43,14 @@ import {
   type RecordingMount,
   type WitnessOverrides,
 } from '../support/full-screen-mount.js'
+import {
+  confirmationShown,
+  deferred,
+  expectWrittenBelowTheScreen,
+  fullScreenTerminal,
+  withKeepHeld,
+  type Terminal,
+} from '../support/full-screen-terminal.js'
 import {
   colourParameters,
   fitsTerminal,
@@ -65,7 +70,6 @@ import {
   type PortOptions,
 } from '../support/plain-casting-ports.js'
 import { inkSectionsFixture } from '../support/readout-cases.js'
-import { emit, type Listener } from '../support/scripted-terminal.js'
 import {
   allDraws,
   expectedConsultation,
@@ -110,158 +114,6 @@ function portsOver(options: PortOptions, touched: string[]): CommandPorts {
     touched,
   )
 }
-
-/** A step the test settles when it chooses. */
-function deferred() {
-  let settle: () => void = () => {}
-  const promise = new Promise<void>((resolve) => {
-    settle = resolve
-  })
-  return { promise, settle }
-}
-
-/**
- * The ports with the Store's keep held: `started` settles as a keep
- * begins, and the keep goes on to the real Store once `release` is called.
- */
-function withKeepHeld(ports: CommandPorts) {
-  const started = deferred()
-  const released = deferred()
-  const store = ports.consultationStore
-  const keep: ConsultationStore['keep'] = async (consultation) => {
-    started.settle()
-    await released.promise
-    return store.keep(consultation)
-  }
-  return {
-    ports: { ...ports, consultationStore: { ...store, keep } },
-    started: started.promise,
-    release: released.settle,
-  }
-}
-
-/**
- * A TTY whose streams the test drives: stdin can end or fail, stdout and
- * stderr can fail, and a SIGINT can come from outside the terminal's keys.
- * Its `mountFullScreen` is the recording mount's, which the run mounts its
- * Viewer on. What is written to stderr goes into `log` too, after any
- * `unmounted` the recording mount writes there, so the order of the two can
- * be checked.
- */
-function fullScreenTerminal(
-  env: CommandIo['env'],
-  screen: RecordingMount,
-  log: string[],
-) {
-  const stdout: string[] = []
-  const stderr: string[] = []
-  const stdinEvents = {
-    data: new Set<Listener>(),
-    end: new Set<Listener>(),
-    error: new Set<Listener>(),
-  }
-  const stdoutEvents = {
-    resize: new Set<Listener>(),
-    error: new Set<Listener>(),
-  }
-  const stderrEvents = {
-    resize: new Set<Listener>(),
-    error: new Set<Listener>(),
-  }
-  const interrupts = new Set<() => void>()
-  let unheardErrors = 0
-  const output = (
-    chunks: string[],
-    events: typeof stdoutEvents,
-    written?: (chunk: string) => void,
-  ) => ({
-    isTTY: true,
-    columns: 220,
-    rows: 40,
-    write: (chunk: string, callback?: (error?: Error | null) => void) => {
-      chunks.push(chunk)
-      written?.(chunk)
-      if (callback !== undefined)
-        setImmediate(() => {
-          callback()
-        })
-      return true
-    },
-    on: (event: 'resize' | 'error', listener: Listener) => {
-      events[event].add(listener)
-    },
-    off: (event: 'resize' | 'error', listener: Listener) => {
-      events[event].delete(listener)
-    },
-  })
-  const io: CommandIo = {
-    stdin: {
-      isTTY: true,
-      setRawMode: () => {},
-      on: (event: 'data' | 'end' | 'error', listener: Listener) => {
-        stdinEvents[event].add(listener)
-      },
-      off: (event: 'data' | 'end' | 'error', listener: Listener) => {
-        stdinEvents[event].delete(listener)
-      },
-      pause: () => {},
-    },
-    signals: {
-      on: (_event: 'SIGINT', listener: () => void) => {
-        interrupts.add(listener)
-      },
-      off: (_event: 'SIGINT', listener: () => void) => {
-        interrupts.delete(listener)
-      },
-    },
-    stdout: output(stdout, stdoutEvents),
-    stderr: output(stderr, stderrEvents, (chunk) => {
-      log.push(`stderr: ${chunk}`)
-    }),
-    isTTY: true,
-    rows: 40,
-    columns: 220,
-    env,
-    mountFullScreen: screen.mount,
-  }
-  const fail = (listeners: ReadonlySet<Listener>, error: Error): void => {
-    if (!emit(listeners, [error])) unheardErrors += 1
-  }
-  return {
-    io,
-    log,
-    stdout: () => stdout.join(''),
-    stderr: () => stderr.join(''),
-    endStdin: () => {
-      emit(stdinEvents.end, [])
-    },
-    failStdin: (error: Error) => {
-      fail(stdinEvents.error, error)
-    },
-    failStdout: (error: Error) => {
-      fail(stdoutEvents.error, error)
-    },
-    failStderr: (error: Error) => {
-      fail(stderrEvents.error, error)
-    },
-    interrupt: () => {
-      for (const listener of Array.from(interrupts)) listener()
-    },
-    unheardErrors: () => unheardErrors,
-    listening: () => ({
-      stdinData: stdinEvents.data.size,
-      stdinEnd: stdinEvents.end.size,
-      stdinError: stdinEvents.error.size,
-      stdoutError: stdoutEvents.error.size,
-      stdoutResize: stdoutEvents.resize.size,
-      stderrError: stderrEvents.error.size,
-      stderrResize: stderrEvents.resize.size,
-      interrupt: interrupts.size,
-    }),
-  }
-}
-
-type Terminal = ReturnType<typeof fullScreenTerminal>
 
 /** The pace a row plays back at, with typed input or the slider. */
 const typedPace = (castRevealMs: number): RandomFullScreenOptions['pace'] => ({
@@ -398,19 +250,6 @@ async function castAndSkip(viewer: MountedScreen): Promise<void> {
   viewer.stdin.write(SPACE)
 }
 
-/** Waits for a confirmation's wording and for its key handler's witness. */
-async function confirmationShown(
-  viewer: MountedScreen,
-  wording: ConfirmationWording,
-): Promise<void> {
-  await waitFor(() => {
-    expect(viewer.plain()).toContain(wording.title)
-    for (const row of wording.body) expect(viewer.plain()).toContain(row)
-    expect(viewer.plain()).toContain(wording.prompt)
-  })
-  await waitForReady(viewer.onConfirmationReady)
-}
-
 /** The file the Store keeps X之X in, in this Journal folder. */
 const keptFile = (journalFolder: string): string =>
   path.join(journalFolder, consultationFileName(expectedConsultation()))
@@ -443,14 +282,6 @@ const catalogueFailed = line(
 const journalFailed = line(journalFailureLine('hexagram-random', 'written'))
 const stdinLine = line(stdinUnreadableLine('hexagram-random'))
 const stdoutLine = line(stdoutUnwritableLine('hexagram-random'))
-
-/** Each stderr line in `log` comes after the Viewer is taken down. */
-function expectWrittenBelowTheScreen(terminal: Terminal): void {
-  const unmounted = terminal.log.indexOf('unmounted')
-  expect(unmounted).toBeGreaterThanOrEqual(0)
-  for (const [at, entry] of terminal.log.entries())
-    if (entry.startsWith('stderr: ')) expect(at).toBeGreaterThan(unmounted)
-}
 
 /** What a fresh Store reads back: X之X alone, under its file name. */
 async function expectKept(journalFolder: string): Promise<void> {
