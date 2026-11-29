@@ -2,6 +2,7 @@ import type { Casting } from '@hexagram/oracle/casting'
 import type { LinePosition } from '@hexagram/oracle/line-position'
 import { lineValueOf } from '@hexagram/oracle/line-value'
 import type { Round } from '@hexagram/oracle/round'
+import { Box, Text, useWindowSize } from 'ink'
 import { useEffect, type ReactElement } from 'react'
 
 import type { CommandSignals } from '#src/commands/entry-point.js'
@@ -45,6 +46,7 @@ import {
   physicalKeyHints,
   physicalViewerTitle,
   progressLine,
+  tooShortNotice,
   type StripState,
 } from '#src/viewer/viewer-wording.js'
 import { roundAwaitedOf } from '#src/viewer/virtual-flow.js'
@@ -110,10 +112,13 @@ export interface PhysicalViewerProps {
  * does, a keep already running completing first.
  */
 export function PhysicalViewer(props: PhysicalViewerProps): ReactElement {
+  // Read here, so a resize builds the Division again and the shell draws
+  // the notice, or the form again, at once.
+  const { rows } = useWindowSize()
   return (
     <CastingViewerShell
       steps={props.steps}
-      division={physicalDivision(props)}
+      division={physicalDivision(props, rows)}
       colour={props.colour}
       wrapWidth={props.wrapWidth}
       signals={props.signals}
@@ -135,9 +140,14 @@ type Controls = DivisionControls<TranscribingStage, PhysicalEvent>
 /** What Physical Division supplies the shell: the Transcriptions. */
 function physicalDivision(
   props: PhysicalViewerProps,
+  rows: number,
 ): CastingDivision<TranscribingStage, PhysicalEvent> {
   const { steps, colour } = props
   const pace = timerSafePhysicalPace(props.pace)
+  const tooShort = rows < transcriptionMinimumRows
+  // While the notice shows, neither the form nor the help overlay is drawn.
+  const helpOver = (stage: TranscribingStage): boolean =>
+    !tooShort && helpShown(stage)
 
   /**
    * `Enter`, read against the stage the last event left, not a render's:
@@ -237,37 +247,71 @@ function physicalDivision(
       follow: playbackFollowRow(picksTaken(stage)),
     }),
     footer: (stage) => ({
-      keyHints: keyHintsFor(stage),
+      keyHints: tooShort ? physicalKeyHints.tooShort : keyHintsFor(stage),
       bottomLine: progressLine(picksTaken(stage)),
     }),
     // The form takes only digits, the count keys and Enter, which the
     // locked screen leaves alone, so the screen keeps scrolling, panning
     // and quitting. The help overlay holds every key, quitting heard by
     // the shell, and Escape closes it.
-    holdsKeys: (stage) => helpShown(stage),
+    holdsKeys: (stage) => helpOver(stage),
     escape: (stage) =>
-      helpShown(stage) ? { event: 'help', open: false } : undefined,
-    roundBox: (stage, { asking, controls }) => {
+      helpOver(stage) ? { event: 'help', open: false } : undefined,
+    roundBox: (stage, { innerColumns, asking, controls }) => {
       // The Round's form stays one form from its Transcription to its
       // resolved showing, so it never draws again from its start.
       const taken =
         picksTaken(stage) - (stage.stage === 'round resolved' ? 1 : 0)
       const key = String(taken)
       const shown = shownOf(stage)
+      // A resolved Round's wait is drawn first in each box, the same
+      // element whatever follows it, so it runs on under the notice.
+      const reveal =
+        stage.stage === 'round resolved' ? (
+          <RevealWait
+            key={key}
+            active={!asking}
+            revealMs={pace.revealMs}
+            onShown={() => {
+              controls.send({ event: 'round shown' })
+            }}
+          />
+        ) : null
+      if (tooShort) {
+        const notice = tooShortNotice(rows)
+        return {
+          key,
+          rows: notice.length + 2,
+          columns: innerColumns,
+          render: (columnsInside) => (
+            <>
+              {reveal}
+              <ShortNotice
+                lines={notice}
+                innerColumns={columnsInside}
+                colour={colour}
+              />
+            </>
+          ),
+        }
+      }
       if (helpShown(stage))
         return {
           key,
           rows: transcriptionFormSize.rows,
           columns: transcriptionFormSize.columns,
           render: (columnsInside) => (
-            <PhysicalHelp
-              innerColumns={columnsInside}
-              colour={colour}
-              onClose={() => {
-                controls.send({ event: 'help', open: false })
-              }}
-              onReady={props.onHelpReady}
-            />
+            <>
+              {reveal}
+              <PhysicalHelp
+                innerColumns={columnsInside}
+                colour={colour}
+                onClose={() => {
+                  controls.send({ event: 'help', open: false })
+                }}
+                onReady={props.onHelpReady}
+              />
+            </>
           ),
         }
       return {
@@ -275,55 +319,54 @@ function physicalDivision(
         rows: transcriptionFormSize.rows,
         columns: transcriptionFormSize.columns,
         render: (columnsInside, pan) => (
-          <RoundForm
-            key={key}
-            {...shown}
-            check={() =>
-              stage.stage === 'round resolved'
-                ? resolvedStrip(stage)
-                : stripOf(
-                    steps.transcribe(
-                      stage.casting,
-                      transcriptionOf(stage.draft),
-                    ),
-                    stage.draft,
-                    shown.round,
-                  )
-            }
-            onThrew={(error) => {
-              controls.end({ ending: 'threw', error })
-            }}
-            innerColumns={columnsInside}
-            pan={pan}
-            colour={colour}
-            active={!asking}
-            revealMs={pace.revealMs}
-            onShown={() => {
-              controls.send({ event: 'round shown' })
-            }}
-            onTyped={(edit) => {
-              // Applied to the count the last event left, not this render's.
-              const latest = controls.stage()
-              if (latest.stage === 'transcribing')
-                controls.send({
-                  event: 'count typed',
-                  typed: edit(latest.draft.counts[latest.draft.focus]),
-                })
-            }}
-            onMoved={(by) => {
-              controls.send({ event: 'count moved', by })
-            }}
-            onEnter={() => {
-              enter(controls)
-            }}
-            onRetract={() => {
-              retract(controls)
-            }}
-            onHelp={() => {
-              controls.send({ event: 'help', open: true })
-            }}
-            onReady={props.onRoundReady}
-          />
+          <>
+            {reveal}
+            <RoundForm
+              key={key}
+              {...shown}
+              check={() =>
+                stage.stage === 'round resolved'
+                  ? resolvedStrip(stage)
+                  : stripOf(
+                      steps.transcribe(
+                        stage.casting,
+                        transcriptionOf(stage.draft),
+                      ),
+                      stage.draft,
+                      shown.round,
+                    )
+              }
+              onThrew={(error) => {
+                controls.end({ ending: 'threw', error })
+              }}
+              innerColumns={columnsInside}
+              pan={pan}
+              colour={colour}
+              active={!asking}
+              onTyped={(edit) => {
+                // Applied to the count the last event left, not this render's.
+                const latest = controls.stage()
+                if (latest.stage === 'transcribing')
+                  controls.send({
+                    event: 'count typed',
+                    typed: edit(latest.draft.counts[latest.draft.focus]),
+                  })
+              }}
+              onMoved={(by) => {
+                controls.send({ event: 'count moved', by })
+              }}
+              onEnter={() => {
+                enter(controls)
+              }}
+              onRetract={() => {
+                retract(controls)
+              }}
+              onHelp={() => {
+                controls.send({ event: 'help', open: true })
+              }}
+              onReady={props.onRoundReady}
+            />
+          </>
         ),
       }
     },
@@ -437,24 +480,17 @@ function lineOf(
 }
 
 /**
- * The Round's form, and while it is shown resolved, its wait: `revealMs`,
- * then `onShown`. Stopped by a confirmation and started again, the wait
- * starts again in full.
- *
- * The strip is `check`'s, run as the form is drawn. Should it throw, the
- * form is drawn with the placeholder and bound all the same, and the error
- * is handed to `onThrew` once it is.
+ * The Round's form, its strip `check`'s, run as the form is drawn. Should
+ * it throw, the form is drawn with the placeholder and bound all the same,
+ * and the error is handed to `onThrew` once it is.
  */
 function RoundForm(
   props: Omit<TranscriptionFormProps, 'strip'> & {
     readonly check: () => StripState
     readonly onThrew: (error: unknown) => void
-    readonly revealMs: number
-    readonly onShown: () => void
   },
 ): ReactElement {
-  const { check, onThrew, revealMs, onShown, ...form } = props
-  const { resolved, active } = form
+  const { check, onThrew, ...form } = props
   let strip: StripState = { strip: 'complete' }
   let failure: { readonly error: unknown } | undefined
   try {
@@ -466,15 +502,55 @@ function RoundForm(
   useEffect(() => {
     if (failure !== undefined) threw.current(failure.error)
   })
-  const shown = useLatest(onShown)
+  return <TranscriptionForm {...form} strip={strip} />
+}
+
+/**
+ * A resolved Round's wait: `revealMs`, then `onShown`. Stopped by a
+ * confirmation and started again, the wait starts again in full. It draws
+ * nothing.
+ */
+function RevealWait(props: {
+  readonly active: boolean
+  readonly revealMs: number
+  readonly onShown: () => void
+}): ReactElement | null {
+  const { active, revealMs } = props
+  const shown = useLatest(props.onShown)
   useEffect(() => {
-    if (!resolved || !active) return
+    if (!active) return
     const wait = setTimeout(() => {
       shown.current()
     }, revealMs)
     return () => {
       clearTimeout(wait)
     }
-  }, [resolved, active, revealMs, shown])
-  return <TranscriptionForm {...form} strip={strip} />
+  }, [active, revealMs, shown])
+  return null
+}
+
+/**
+ * The notice in place of the form, or of the help overlay, while the
+ * terminal is under `transcriptionMinimumRows` (ADR-0010). It hears no key.
+ */
+function ShortNotice(props: {
+  readonly lines: readonly string[]
+  readonly innerColumns: number
+  readonly colour: boolean
+}): ReactElement {
+  return (
+    <Box
+      borderStyle="round"
+      borderColor={props.colour ? 'gray' : undefined}
+      width={props.innerColumns}
+      flexShrink={0}
+      flexDirection="column"
+    >
+      {props.lines.map((line, index) => (
+        <Text key={index} wrap="truncate-end">
+          {line}
+        </Text>
+      ))}
+    </Box>
+  )
 }
