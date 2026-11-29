@@ -127,12 +127,18 @@ function virtualDivision(
   /**
    * Takes a Pick at the Round awaited: divides, and after the eighteenth
    * builds the Cast Consultation, the Clock read then, before the Pick is
-   * shown. A failed build ends the Viewer at once, nothing kept; a Pick
-   * met when no Round awaits one is not taken.
+   * shown. A failed build ends the Viewer at once, nothing kept. A Pick
+   * met while a confirmation is open, or when no Round awaits one, is not
+   * taken: no step runs, the build and its Clock read included. Gives
+   * whether it was taken.
    */
-  const take = (pick: number, { stage, send, end }: Controls): void => {
+  const take = (
+    pick: number,
+    { stage, asking, send, end }: Controls,
+  ): boolean => {
+    if (asking()) return false
     const awaiting = stage()
-    if (awaiting.stage !== 'dividing') return
+    if (awaiting.stage !== 'dividing') return false
     try {
       const divided = steps.divide(awaiting.casting, pick)
       if (divided.outcome === 'next') {
@@ -146,12 +152,12 @@ function virtualDivision(
           },
           showPick: !typedInput,
         })
-        return
+        return true
       }
       const built = steps.build(awaiting.query, divided.casting)
       if (built.outcome === 'failed') {
         end({ ending: 'cast failed', failure: built.failure })
-        return
+        return true
       }
       send({
         event: 'divided',
@@ -162,6 +168,7 @@ function virtualDivision(
     } catch (error) {
       end({ ending: 'threw', error })
     }
+    return true
   }
 
   return {
@@ -256,9 +263,7 @@ function virtualDivision(
             pan={pan}
             colour={colour}
             active={!asking}
-            onPick={(pick) => {
-              take(pick, controls)
-            }}
+            onPick={(pick) => take(pick, controls)}
             onShown={() => {
               controls.send({ event: 'pick shown' })
             }}

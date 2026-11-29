@@ -462,8 +462,12 @@ export interface SweepingSliderProps {
    * while stops, and the box hears nothing.
    */
   readonly active: boolean
-  /** `Space` while the cursor sweeps, with the Pick it stands on as drawn. */
-  readonly onPick: (pick: number) => void
+  /**
+   * `Space` while the cursor sweeps, with the Pick it stands on as drawn;
+   * it gives `false` when the Pick was not taken, as when a confirmation
+   * is opening, and `Space` is then heard again.
+   */
+  readonly onPick: (pick: number) => boolean | void
   /** The Pick has been shown for its while. */
   readonly onShown: () => void
   readonly onReady?: () => void
@@ -495,8 +499,8 @@ export function SweepingSlider(props: SweepingSliderProps): ReactElement {
   // without waiting for a render.
   const [step, setStep] = useState(0)
   const stepRef = useRef(0)
-  // Set once `Space` has made the Division: a second `Space`, even in the
-  // same chunk or before the Pick comes back, makes none.
+  // Set once `Space` has made a Division that was taken: a second `Space`,
+  // even in the same chunk or before the Pick comes back, makes none.
   const pickedRef = useRef(false)
   const shownRef = useRef(false)
   const onShown = useLatest(props.onShown)
@@ -531,8 +535,7 @@ export function SweepingSlider(props: SweepingSliderProps): ReactElement {
     (input, key) => {
       if (key.ctrl || key.meta || !/^ +$/u.test(input)) return
       if (pickedRef.current || shown) return
-      pickedRef.current = true
-      props.onPick(cursor)
+      pickedRef.current = props.onPick(cursor) !== false
     },
     { isActive: active },
   )

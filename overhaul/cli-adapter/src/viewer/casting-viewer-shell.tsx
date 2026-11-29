@@ -108,6 +108,11 @@ export interface DivisionControls<Own, Event> {
    * each meet what the one before left.
    */
   readonly stage: () => CastingStage<Own>
+  /**
+   * Whether the last event left a confirmation open, not a render, so a
+   * key read together with the one that opens it meets it open.
+   */
+  readonly asking: () => boolean
 }
 
 /**
@@ -352,6 +357,7 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
     send,
     end,
     stage: () => stateRef.current.stage,
+    asking: () => stateRef.current.confirming !== 'none',
   }
 
   const onEnter = (): void => {
