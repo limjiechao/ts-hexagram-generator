@@ -340,7 +340,7 @@ export function transcriptionTitle(
   line: LinePosition,
   round: 1 | 2 | 3,
 ): string {
-  throw new Error('not built', { cause: { line, round } })
+  return roundHeading(line, round, 'transcribe the four counts')
 }
 
 /** The four counts of a Transcription, as the form names its fields. */
@@ -369,7 +369,9 @@ export const countPrompts: Readonly<Record<CountName, string>> = {
  * checks are ADR-0011's alone.
  */
 export function countRange(count: CountName, stalks: number): string {
-  throw new Error('not built', { cause: { count, stalks } })
+  return count === 'pilesLeft' || count === 'pilesRight'
+    ? `(0 to ${String(Math.floor(stalks / 4))})`
+    : '(1 to 4)'
 }
 
 /**
@@ -456,7 +458,46 @@ export type StripState =
  * hints carry it instead.
  */
 export function stripText(state: StripState): string {
-  throw new Error('not built', { cause: state })
+  switch (state.strip) {
+    case 'complete':
+      return 'Type the four counts, then press Enter.'
+    case 'remainders':
+      return `${failed} ${remaindersNamed(state.left, state.right)}, not 1 to 4: a heap that counts off evenly leaves a Remainder of 4, never 0.`
+    case 'set-aside': {
+      const { remainderLeft, remainderRight } = state
+      const setAside = 1 + remainderLeft + remainderRight
+      const allowed = state.firstRound ? '5 or 9' : '4 or 8'
+      return `${failed} The Set-aside, 1 + ${String(remainderLeft)} + ${String(remainderRight)} = ${String(setAside)}, is not ${allowed}: the Remainders are miscounted.`
+    }
+    case 'conservation':
+      return `${failed} The counts make ${String(state.counted)} stalks, not ${String(state.stalks)}.`
+    case 'passes':
+      return `${passed} Every check passes. Press Enter to commit the Round.`
+    case 'resolved': {
+      const { next } = state
+      const after =
+        'stalks' in next
+          ? `The next Round has ${String(next.stalks)} stalks.`
+          : `The Line Value is ${String(next.lineValue)}.`
+      return `${passed} Pick ${String(state.pick)}. ${after}`
+    }
+  }
+}
+
+/** The marks that carry a failure and a pass in both colour modes. */
+const failed = '✗'
+const passed = '✓'
+
+/** The Remainders outside 1 to 4 named, left first: `The left Remainder is 0`. */
+function remaindersNamed(
+  left: number | undefined,
+  right: number | undefined,
+): string {
+  if (left !== undefined && right !== undefined)
+    return `The left and right Remainders are ${String(left)} and ${String(right)}`
+  return left === undefined
+    ? `The right Remainder is ${String(right)}`
+    : `The left Remainder is ${String(left)}`
 }
 
 /**
@@ -471,7 +512,9 @@ export function missingStalksValue(
   missing: number,
   gauge: 'plain' | 'failing' | 'passing',
 ): string {
-  throw new Error('not built', { cause: { missing, gauge } })
+  const value = String(missing)
+  if (gauge === 'failing') return `${value} ${failed}`
+  return gauge === 'passing' ? `${value} ${passed}` : value
 }
 
 /**
@@ -491,7 +534,10 @@ export const roundResolvedLines: readonly string[] = [
  * transcribed is lost.` New.
  */
 export function tooShortNotice(rows: number): readonly string[] {
-  throw new Error('not built', { cause: rows })
+  return [
+    `This terminal is ${String(rows)} rows tall; Physical Division needs at least 32.`,
+    'Make it taller to go on. Nothing transcribed is lost.',
+  ]
 }
 
 /** The help overlay's title. Today's is `Manual casting · the yarrow-stalk procedure`. */
