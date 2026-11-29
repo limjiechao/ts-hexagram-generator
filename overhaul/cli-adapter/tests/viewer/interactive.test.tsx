@@ -408,6 +408,9 @@ const streamEndings = [
 
 const slow = { timeout: 30_000 }
 
+/** A whole number of 309 digits, past the largest a double can hold. */
+const beyondAnyDouble = '9'.repeat(309)
+
 describe('the Viewer as it opens', () => {
   it('titled for Virtual Division, with no welcome text; nothing written and no port touched while it waits', async () => {
     const journalFolder = await temporaryJournal()
@@ -634,6 +637,30 @@ describe('the slider, when the mode is full-screen', () => {
     expect(touched).toEqual([])
     expect(await filesIn(journalFolder)).toEqual([])
   })
+
+  it(
+    'through the entry point with --slider-sweep-ms of 309 digits: the slider drawn, nothing on stderr; Escape then Y exits 0',
+    { timeout: 15_000 },
+    async () => {
+      const journalFolder = await temporaryJournal()
+      const run = await start({
+        ports: portsOver({ journalFolder }, []),
+        argv: ['--slider-sweep-ms', beyondAnyDouble],
+      })
+      await begin(run.viewer)
+      await waitFor(() =>
+        expect(run.viewer.plain()).toContain(sweepingSliderTitle(1, 1)),
+      )
+      expect(run.terminal.stderr()).toBe('')
+      run.viewer.stdin.write(ESCAPE)
+      await confirmationShown(run.viewer, abandonCasting)
+      run.viewer.stdin.write('y')
+
+      expect(await run.exitCode()).toBe(0)
+      expect(run.terminal.stderr()).toBe('')
+      expect(await filesIn(journalFolder)).toEqual([])
+    },
+  )
 })
 
 describe('abandoning the Casting while the user divides', () => {
