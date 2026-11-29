@@ -1,0 +1,40 @@
+import type { PartialCasting } from '@hexagram/oracle/casting'
+import type { LinePosition } from '@hexagram/oracle/line-position'
+
+/*
+ * Line Retraction (`CONTEXT.md`): silently discarding the Picks of the
+ * incomplete Line, or of the just-completed Line before the next Line's
+ * first Pick, so its Rounds can be transcribed again. It is a client
+ * policy over the Casting (ADR-0038), offered only for Physical Division,
+ * and it leaves no trace in the Casting. A Casting itself is never
+ * rewound: a retraction gives an earlier partial Casting, built as a
+ * literal, never one the Oracle is asked to undo.
+ */
+
+/** A Line that `Ctrl+R` would retract, and the Casting left without it. */
+export interface Retraction {
+  readonly line: LinePosition
+  readonly casting: PartialCasting
+}
+
+/**
+ * The Line `Ctrl+R` retracts at a partial Casting, if any:
+ *
+ * - the incomplete Line, when it holds one or two Rounds: the Casting
+ *   left is the finished Lines alone;
+ * - otherwise the last finished Line, only when `lineJustCompleted`: its
+ *   third Round was the last Round committed, and no Line has been
+ *   retracted since. The Casting left holds the Lines before it;
+ * - otherwise none: at the Empty Casting, or at a Line's first Round once
+ *   the Line before it has been retracted or the window has passed.
+ *
+ * So two `Ctrl+R` in a row never retract two finished Lines: the window
+ * is the incomplete Line and the Line just completed, never more
+ * (ADR-0011's two-line window, not unlimited undo).
+ */
+export function lineRetraction(
+  casting: PartialCasting,
+  lineJustCompleted: boolean,
+): Retraction | undefined {
+  throw new Error('not built', { cause: { casting, lineJustCompleted } })
+}
