@@ -10,7 +10,7 @@ import { textWidth } from '#src/readout/text-width.js'
 /*
  * A Hexagram's Figure drawn as monospace rows (ADR-0022), Line 6 at the top.
  * A Moving Line's glyph carries its mark whether or not colour is on, so
- * the meaning survives `NO_COLOR` (ADR-0044).
+ * the meaning survives `NO_COLOR` (ADR-0010).
  */
 
 const lineGlyphs: Readonly<Record<LineValue, string>> = {

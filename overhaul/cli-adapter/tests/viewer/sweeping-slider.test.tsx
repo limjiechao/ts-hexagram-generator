@@ -166,7 +166,7 @@ describe('the sweeping slider as it opens', () => {
     box.unmount()
   })
 
-  it('carries no colour without it (ADR-0044)', async () => {
+  it('carries no colour without it (ADR-0010)', async () => {
     const box = await slider({ colour: false })
     expect(colourParameters(box.lastFrame() ?? '')).toEqual([])
     box.unmount()

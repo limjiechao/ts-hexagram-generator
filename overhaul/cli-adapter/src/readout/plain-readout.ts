@@ -11,7 +11,7 @@ import { readoutSections } from '#src/readout/readout-sections.js'
  * Witnesses. Each block of text is headed by its Edition's short name. Its
  * exact bytes are the fixtures' (ADR-0009, ADR-0013). With `colour` false,
  * as under `NO_COLOR`, it holds no escape codes, and every Moving Line is
- * still marked by text (ADR-0044). It wraps nothing; the terminal does.
+ * still marked by text (ADR-0010). It wraps nothing; the terminal does.
  */
 export function plainReadout(
   readout: ConsultationReadout,

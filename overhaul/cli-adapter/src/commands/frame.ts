@@ -145,7 +145,7 @@ export function parseOptions<Rules extends OptionRules>(
   return given
 }
 
-/** Whether an environment variable counts as set: present and non-empty (ADR-0044). */
+/** Whether an environment variable counts as set: present and non-empty (CLI manual, section 2). */
 export const isSet = (value: string | undefined): boolean =>
   value !== undefined && value !== ''
 

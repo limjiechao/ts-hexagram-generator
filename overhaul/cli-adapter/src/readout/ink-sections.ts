@@ -22,7 +22,7 @@ export interface InkSections {
  * The Ink section strings of a Consultation's Readout, each block of text
  * headed by its Edition's short name. With `colour` false, as under
  * `NO_COLOR`, they hold no escape codes, and every Moving Line is still
- * marked by text (ADR-0044).
+ * marked by text (ADR-0010).
  */
 export function inkSections(
   readout: ConsultationReadout,

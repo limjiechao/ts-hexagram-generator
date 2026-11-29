@@ -128,7 +128,7 @@ describe('the Query box while empty', () => {
     box.unmount()
   })
 
-  it('dims the placeholder without colour too, as dim carries none (ADR-0044)', async () => {
+  it('dims the placeholder without colour too, as dim carries none (ADR-0010)', async () => {
     const box = await queryBox({ colour: false })
     const frame = box.lastFrame() ?? ''
     expect(sgrParameters(frame)).toContain(2)

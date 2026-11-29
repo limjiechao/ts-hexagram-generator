@@ -51,7 +51,7 @@ import {
 // line, bold, and red unless without colour. It takes ASCII digits,
 // Backspace and Forward-Delete; Enter checks the Pick by plain casting's
 // rule, a whole number with no leading zero among the Round's valid
-// Picks. Nothing moves (ADR-0010, ADR-0044). Ported from
+// Picks. Nothing moves (ADR-0010). Ported from
 // today's `NumberInput` and typed `CastingPromptBox` rows. The box is
 // driven alone, then inside the Viewer for the rule and the keys it holds;
 // each key waits for its witness (ADR-0012).
@@ -217,7 +217,7 @@ describe('the typed Pick box as drawn', () => {
     box.unmount()
   })
 
-  it('without colour keeps the refusal bold and carries no colour (ADR-0044)', () => {
+  it('without colour keeps the refusal bold and carries no colour (ADR-0010)', () => {
     const box = drawn('48', true, { colour: false })
     expect(sgrParameters(box.frame()).has(1)).toBe(true)
     expect(colourParameters(box.frame())).toEqual([])

@@ -72,7 +72,7 @@ export interface ReadoutScreenProps {
   /**
    * Whether the screen's own chrome is coloured. Without colour, as under
    * `NO_COLOR`, it keeps bold, inverse and dim, which carry no colour, so
-   * the active tab and a dimmed placeholder still show (ADR-0044).
+   * the active tab and a dimmed placeholder still show (ADR-0010).
    */
   readonly colour: boolean
   readonly box?: BelowTabsBox

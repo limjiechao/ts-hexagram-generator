@@ -73,7 +73,7 @@ import { plainReadout } from '#src/readout/plain-readout.js'
  *    Virtual (ADR-0027): one Clock read gives its Divined At and its
  *    Consultation Id's time (ADR-0046). Nothing is kept yet.
  * 5. Its Readout, built in the Reading Preference given and written to
- *    stdout by `plainReadout`, with colour unless `NO_COLOR` (ADR-0044).
+ *    stdout by `plainReadout`, with colour unless `NO_COLOR` (ADR-0010).
  * 6. The keep, exactly as built, then the kept line on stderr. Exit 0.
  *
  * Its endings (CLI manual, sections 6.1 and 6.3), each with nothing on

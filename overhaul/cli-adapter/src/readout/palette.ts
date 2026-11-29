@@ -3,7 +3,7 @@
  * package. Each is the escape code that opens it; `reset` closes them all.
  * Under `NO_COLOR` every code is the empty string, so a Readout without
  * colour is the coloured one with its escape codes removed, and whatever
- * colour marks is marked by text as well (ADR-0044).
+ * colour marks is marked by text as well (ADR-0010).
  */
 export interface Palette {
   /** Section titles and the ledger's headings. */

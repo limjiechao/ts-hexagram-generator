@@ -267,7 +267,7 @@ async function keptShown(
   )
 }
 
-/** The kept line on stderr, coloured unless `NO_COLOR` (ADR-0044). */
+/** The kept line on stderr, coloured unless `NO_COLOR` (ADR-0010). */
 const keptLine = (journalFolder: string, colour = true): string =>
   line(consultationKeptLine(keptFile(journalFolder), paletteFor(colour)))
 

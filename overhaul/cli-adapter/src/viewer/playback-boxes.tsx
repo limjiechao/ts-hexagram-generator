@@ -383,7 +383,7 @@ export interface TypedRevealProps {
  * section 2): three rows, the heading, the Round, and how to skip. The
  * Pick is never named here: once the pause is over the Round is shown and
  * its Pick appears in the Casting tab's ledger. Nothing moves, so a screen reader or a script
- * is never left watching an animation (ADR-0010, ADR-0044).
+ * is never left watching an animation (ADR-0010).
  */
 export function TypedReveal(props: TypedRevealProps): ReactElement {
   const { round, revealMs, innerColumns, active } = props
@@ -604,7 +604,7 @@ export interface TypedPickProps {
  * Pick prompt with the Pick typed and a cursor, and, after a refused Pick
  * until the next key, plain casting's invalid-Pick line, bold, and red
  * unless without colour; its row is kept empty otherwise, so the tabs
- * never jump. Nothing moves (ADR-0010, ADR-0044).
+ * never jump. Nothing moves (ADR-0010).
  */
 export function TypedPick(props: TypedPickProps): ReactElement {
   const { round, typed, refused, innerColumns, colour, active } = props

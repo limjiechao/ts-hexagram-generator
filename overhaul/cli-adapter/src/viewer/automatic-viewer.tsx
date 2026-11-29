@@ -42,7 +42,7 @@ export interface AutomaticViewerProps {
   readonly steps: AutomaticDivisionSteps
   /**
    * Typed input in place of the slider: `--numeric-input`, or forced by
-   * `NO_COLOR` or `CI` (ADR-0010, ADR-0044).
+   * `NO_COLOR` or `CI` (ADR-0010).
    */
   readonly typedInput: boolean
   /** False under `NO_COLOR`: the Readout and the chrome carry no colour. */

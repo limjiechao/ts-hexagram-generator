@@ -11,7 +11,7 @@ import { exportFontFolder, typstPdfCompiler } from '#src/typst-pdf.js'
 
 /**
  * The process's own terminal, as a command takes it: stdout decides the mode
- * (ADR-0010, amended by ADR-0044), the environment is read for `NO_COLOR`
+ * (ADR-0010), the environment is read for `NO_COLOR`
  * and `CI` only, and a Viewer is drawn with Ink on the process's streams.
  */
 export function processIo(process: NodeJS.Process): CommandIo {

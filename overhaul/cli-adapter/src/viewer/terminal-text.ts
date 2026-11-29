@@ -4,7 +4,7 @@ import { textWidth } from '#src/readout/text-width.js'
  * The full-screen Readout's text arithmetic over terminal columns: a tab's
  * text cut into rows, wrapped or not, and a row's window of columns as it
  * is panned. Escape codes take no column and ride with the text, so a
- * coloured section scrolls and pans with its colours (ADR-0022, ADR-0044).
+ * coloured section scrolls and pans with its colours (ADR-0022, ADR-0010).
  * Only the SGR codes the Readout's palette writes are understood.
  */
 

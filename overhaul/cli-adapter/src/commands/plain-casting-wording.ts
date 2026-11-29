@@ -9,7 +9,7 @@ import type { Palette } from '#src/readout/palette.js'
  * 6.4). Each is today's wording edited to the glossary's terms. A prompt
  * ends with a space and no newline, so the answer is typed on its line.
  * Escape codes come from the Readout's palette, so `NO_COLOR` removes them
- * here too (ADR-0044).
+ * here too (ADR-0010).
  */
 
 /**

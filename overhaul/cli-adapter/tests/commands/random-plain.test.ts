@@ -80,7 +80,7 @@ async function readoutOf(
 
 /**
  * A Readout without its palette's escape codes: the palette's doc says a
- * Readout without colour is exactly that (ADR-0044).
+ * Readout without colour is exactly that (ADR-0010).
  */
 function withoutColour(text: string): string {
   const palette = paletteFor(true)

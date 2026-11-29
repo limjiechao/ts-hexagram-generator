@@ -39,7 +39,7 @@ export type MountFullScreen = (screen: FullScreen) => MountedFullScreen
  * left unpatched. It draws interactively even when `CI` is set, where Ink
  * on its own would draw only the last frame, since `hexagram-random` and
  * `hexagram-interactive` run full-screen with typed input under `CI`
- * (ADR-0044). Ink sets raw mode while a key handler is bound and follows
+ * (ADR-0010). Ink sets raw mode while a key handler is bound and follows
  * the terminal's resizes itself.
  *
  * No test mounts it, since no test runs a bin on a real terminal: it is

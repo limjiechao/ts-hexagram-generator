@@ -78,7 +78,7 @@ export interface CommandIo {
   readonly stderr: CommandOutput
   /**
    * Whether stdout is a TTY. Only stdout decides between full-screen and plain
-   * mode, or a refusal (ADR-0010, amended by ADR-0044).
+   * mode, or a refusal (ADR-0010).
    */
   readonly isTTY: boolean
   /** The terminal's size when the command starts; undefined when stdout is not a TTY. */
@@ -87,7 +87,7 @@ export interface CommandIo {
   /**
    * The environment variables a command reads. `NO_COLOR` removes colour and
    * forces typed input; `CI` forces typed input, or refuses an Ink-only
-   * command (ADR-0044).
+   * command (ADR-0010).
    */
   readonly env: {
     readonly NO_COLOR?: string | undefined

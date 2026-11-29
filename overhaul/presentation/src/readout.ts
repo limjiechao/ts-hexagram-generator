@@ -39,7 +39,7 @@ export interface NamedHexagram {
  * Moving Line of the Standing Hexagram, `changed` for the Changed Line it
  * becomes in the Emerging Hexagram, and `static` otherwise; X之X has neither.
  * A renderer that colours a Moving Line also marks it with text,
- * so the meaning survives `NO_COLOR` (ADR-0044).
+ * so the meaning survives `NO_COLOR` (ADR-0010).
  */
 export interface FigureLine {
   readonly position: LinePosition
