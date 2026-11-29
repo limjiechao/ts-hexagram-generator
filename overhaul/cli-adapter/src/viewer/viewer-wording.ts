@@ -309,3 +309,243 @@ export const virtualKeyHints = {
    */
   typed: 'Enter: divide   Esc: quit   Ctrl+C: quit',
 } as const
+
+/*
+ * `hexagram-manual`'s Viewer (CLI manual, section 6.5) draws the Query box,
+ * the progress line, the keep's lines and the three confirmations above,
+ * reused, not repeated: an abandoned Physical Casting keeps nothing, as an
+ * abandoned Virtual one does. Below is what is its own: the title, the
+ * Transcription form, the strip naming the first failing check in
+ * ADR-0011's order, the `MISSING STALKS` gauge, the resolved Round, Line
+ * Retraction's notice, the help overlay, the notice that replaces the
+ * diagram on a terminal under 32 rows, and the key hints. Each says
+ * whether it is today's or new. Colour never carries a meaning alone: a
+ * failure is marked `✗` and a pass `✓` in either mode (ADR-0010).
+ */
+
+/**
+ * The title line above the Query in `hexagram-manual`'s Viewer. Today's is
+ * `Consultation · manual`, which names Physical Division by a word the
+ * glossary avoids.
+ */
+export const physicalViewerTitle = 'Consultation · Physical Division'
+
+/**
+ * The Transcription form's first row: `Line 2/6 · Round 3/3 — transcribe
+ * the four counts`. Today's is `Line 2/6 · Cast 3/3 · Step 1/4`, which
+ * names a Round by a word the glossary avoids; the step it named is shown
+ * by the dots beside the diagram alone.
+ */
+export function transcriptionTitle(
+  line: LinePosition,
+  round: 1 | 2 | 3,
+): string {
+  throw new Error('not built', { cause: { line, round } })
+}
+
+/** The four counts of a Transcription, as the form names its fields. */
+export type CountName =
+  | 'pilesLeft'
+  | 'remainderLeft'
+  | 'pilesRight'
+  | 'remainderRight'
+
+/**
+ * The prompt beside the diagram for the count being typed. Today's ask
+ * `How many piles of 4 stalks in the LEFT heap?` and `How many leftover
+ * stalks in the LEFT heap?`; a leftover is a Remainder.
+ */
+export const countPrompts: Readonly<Record<CountName, string>> = {
+  pilesLeft: 'How many piles of four in the left heap?',
+  remainderLeft: 'What Remainder is left in the left heap?',
+  pilesRight: 'How many piles of four in the right heap?',
+  remainderRight: 'What Remainder is left in the right heap?',
+}
+
+/**
+ * The dim hint under the prompt: `(0 to 12)` for a pile count, the
+ * Round's stalks divided by four and rounded down, and `(1 to 4)` for a
+ * Remainder. Today's reads `(valid 0 to 12)`. A hint, never a check: the
+ * checks are ADR-0011's alone.
+ */
+export function countRange(count: CountName, stalks: number): string {
+  throw new Error('not built', { cause: { count, stalks } })
+}
+
+/**
+ * The diagram's labels. Today's `UNPARTED STALKS:` becomes the Round's
+ * stalks, and the right heap's `Suspended` row the Hung Stalk, the
+ * glossary's term; the gauge keeps the name the manual gives it.
+ */
+export const diagramLabels = {
+  roundStalks: 'ROUND STALKS:',
+  counted: 'COUNTED STALKS:',
+  missing: 'MISSING STALKS',
+  leftHeap: 'LEFT HEAP',
+  rightHeap: 'RIGHT HEAP',
+  piles: 'Piles',
+  fours: 'Fours',
+  subtotal: 'Subtotal',
+  remainder: 'Remainder',
+  hungStalk: 'Hung Stalk',
+  total: 'Total',
+} as const
+
+/**
+ * What the strip under the diagram says, by the state of the Round's
+ * Transcription: the first check that fails, in ADR-0011's order, all
+ * passing, the Round resolved, or a Line just retracted.
+ */
+export type StripState =
+  | { readonly strip: 'complete' }
+  | {
+      readonly strip: 'remainders'
+      /** Each Remainder outside 1 to 4, by its heap. */
+      readonly left: number | undefined
+      readonly right: number | undefined
+    }
+  | {
+      readonly strip: 'set-aside'
+      readonly remainderLeft: number
+      readonly remainderRight: number
+      /** A Line's first Round: 5 or 9; its second and third: 4 or 8. */
+      readonly firstRound: boolean
+    }
+  | {
+      readonly strip: 'conservation'
+      readonly counted: number
+      readonly stalks: number
+    }
+  | { readonly strip: 'passes' }
+  | {
+      readonly strip: 'resolved'
+      readonly pick: number
+      /** The next Round's stalks, or the Line Value its third Round gives. */
+      readonly next:
+        | { readonly stalks: number }
+        | { readonly lineValue: 6 | 7 | 8 | 9 }
+    }
+  | { readonly strip: 'retracted'; readonly line: LinePosition }
+
+/**
+ * The strip's one row. A failure is red and starts `✗`, a pass or a
+ * resolved Round green and starts `✓`, the rest is plain:
+ *
+ * - `complete`, new, a neutral placeholder: `Type the four counts, then
+ *   press Enter.` Today's strip is blank.
+ * - `remainders`: `✗ The left Remainder is 0, not 1 to 4: a heap that
+ *   counts off evenly leaves a Remainder of 4, never 0.`, `The right
+ *   Remainder is 7, …`, or `The left and right Remainders are 0 and 5,
+ *   …`. Today's: `Left heap has no remainder — fully divisible heaps
+ *   yield remainder 4, not 0`.
+ * - `set-aside`: `✗ The Set-aside, 1 + 1 + 1 = 3, is not 5 or 9: the
+ *   Remainders are miscounted.` (`not 4 or 8` in a second or third
+ *   Round). Today's: `Suspended sum (1 + 1 + 1) = 3, expected 5 or 9`.
+ * - `conservation`, new: `✗ The counts make 45 stalks, not 49.` Today's
+ *   strip is blank and the gauge alone names it.
+ * - `passes`: `✓ Every check passes. Press Enter to commit the Round.`
+ *   Today's: `Press Enter to commit`.
+ * - `resolved`: `✓ Pick 21. The next Round has 44 stalks.`, or after a
+ *   Line's third Round `✓ Pick 21. The Line is 9.` Today's: `→ next
+ *   cast: 44 unparted`.
+ * - `retracted`, new: `Line 3 retracted: transcribe its Rounds again.`
+ *
+ * Today's strip also ends `Shift+Tab: go back` on the right; the key
+ * hints carry it instead.
+ */
+export function stripText(state: StripState): string {
+  throw new Error('not built', { cause: state })
+}
+
+/**
+ * The `MISSING STALKS` gauge's value: the Round's stalks less the counts
+ * so far and the Hung Stalk, an empty count taken as 0, as today. Red and
+ * followed by ` ✗` only when `conservation` is the first failing check,
+ * green and followed by ` ✓` once every check passes, plain otherwise.
+ * Today's carries the colour alone.
+ */
+export function missingStalksValue(
+  missing: number,
+  gauge: 'plain' | 'failing' | 'passing',
+): string {
+  throw new Error('not built', { cause: { missing, gauge } })
+}
+
+/**
+ * Beside the diagram while a resolved Round is shown. Today's reads
+ * `Resolved.` and `Enter to advance (or wait 2.5 s)`; the wait is now
+ * `--manual-reveal-ms`'s, so no time is named.
+ */
+export const roundResolvedLines: readonly string[] = [
+  'Round resolved.',
+  'Press Enter to go on, or wait.',
+]
+
+/**
+ * Below the tabs in place of the form while the terminal is under 32 rows
+ * during a Casting (ADR-0010): `This terminal is 28 rows tall; Physical
+ * Division needs at least 32.` and `Make it taller to go on. Nothing
+ * transcribed is lost.` New.
+ */
+export function tooShortNotice(rows: number): readonly string[] {
+  throw new Error('not built', { cause: rows })
+}
+
+/** The help overlay's title. Today's is `Manual casting · the yarrow-stalk procedure`. */
+export const physicalHelpTitle = 'Physical Division · the four counts'
+
+/**
+ * The help overlay's body, in glossary terms. Today's guide also quotes
+ * the 繫辭 in Chinese with English renderings; whether any classical text
+ * is shown is the owner's, so this draft quotes none.
+ */
+export const physicalHelpLines: readonly string[] = [
+  'Each Round, divide the stalks into a left heap and a right heap. Take',
+  'the Hung Stalk from the right heap. Count each heap off in fours.',
+  '',
+  'Then type four counts: the piles of four in the left heap and its',
+  'Remainder, then the same for the right heap. Tab and Shift+Tab move',
+  'between them.',
+  '',
+  'A Remainder is 1 to 4, never 0: a heap that counts off evenly leaves',
+  'a Remainder of 4.',
+  '',
+  'The Set-aside, the Hung Stalk with both Remainders, is 5 or 9 in a',
+  "Line's first Round, and 4 or 8 in its second and third. Any other",
+  'means a Remainder was miscounted.',
+  '',
+  'The piles of four, the Remainders and the Hung Stalk add up to the',
+  "Round's stalks. MISSING STALKS shows how many are not yet counted.",
+  '',
+  'The strip under the diagram names the first check that fails. Enter',
+  'commits the Round once every check passes.',
+  '',
+  'Ctrl+R retracts the Line being transcribed, or the Line just completed',
+  "before the next Line's first Round is committed, so its Rounds can be",
+  'transcribed again.',
+]
+
+/** The help overlay's footer. As today. */
+export const physicalHelpHints =
+  '↑↓ scroll · PgUp/PgDn page · g/G ends · ? or Esc close'
+
+/** The footer's key hints while the user transcribes, one line each. */
+export const physicalKeyHints = {
+  /**
+   * While the form awaits the four counts and nothing can be retracted.
+   * Today's reads `Enter: commit   Tab/Shift+Tab: field   Esc: quit
+   * Ctrl+C: quit   · ?: help`.
+   */
+  transcribing:
+    'Enter: commit   Tab/Shift+Tab: count   ?: help   </>: pan   Esc: quit   Ctrl+C: quit',
+  /**
+   * While the form awaits the four counts and a Line can be retracted.
+   * Today's appends `· Ctrl+R rewind line`, a word the glossary avoids.
+   */
+  retractable:
+    'Enter: commit   Tab/Shift+Tab: count   Ctrl+R: retract Line   ?: help   </>: pan   Esc: quit   Ctrl+C: quit',
+  /** While a resolved Round is shown. New. */
+  resolved: 'Enter: go on   Esc: quit   Ctrl+C: quit',
+  /** While the notice that the terminal is too short is shown. New. */
+  tooShort: 'Esc: quit   Ctrl+C: quit',
+} as const
