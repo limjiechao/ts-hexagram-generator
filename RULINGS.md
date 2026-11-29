@@ -7474,3 +7474,27 @@ test:stress:once`; whether the script itself changes is referred to the
 - Reason: R-306, R-521, R-536, R-542, R-565, R-566, R-569, R-571; ADR-0046;
   manual §2; AGENTS.md §5.
 - Folded into: not yet
+
+### R-573: M-018 slice 2's review items
+
+- Date: 2026-11-29
+- Raised in: M-018 slice 2 review (b2d6fc4f, 22925b0c, fccc81e7; APPROVE)
+- Ruled by: delegate (R-423); Q-5 referred to the owner
+- Ruling: (1) the typed Pick box checks the Pick against the latest Round
+  (`latest.round.validPicks`), not the render's; a tester pins a stale-Round
+  chunk first, or records that the harness cannot drive it, in which case
+  the fix lands verified by reading only. (2) a refactor-only commit lifts
+  `wholeNumber` into `frame.ts` beside `isWholeNumber`; each command keeps
+  its own defaults. (3) a refactor-only commit moves `castingUseCases` and
+  `readoutAndKeep` into a shared module under `commands/`. (4) a defect
+  inside the build reads as the Clock's line, as in `hexagram-random`;
+  accepted for M-018, and the inert `remembering` around `build` goes.
+  (5) referred: a stream ending while the eighteenth Pick is shown, after
+  the build, loses the built Consultation; until the owner rules a tester
+  pins it as built (the stream line alone, exit 1, nothing kept). For the
+  owner's digest: should the build's failure name only a tagged Clock
+  failure (a Clock error type at the port; recommended yes, in a later
+  Matter covering both commands).
+- Reason: R-566, R-569 Q-8, Q-10, Q-13, Q-15, R-571; ADR-0012; AGENTS.md
+  §4, §5, §7.
+- Folded into: not yet
