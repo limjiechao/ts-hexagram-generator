@@ -4,11 +4,13 @@ import {
   endWith,
   parseOptions,
   readingPreferenceRules,
+  type GivenOptions,
   type OptionRules,
 } from '#src/commands/frame.js'
-import { notBuiltLine } from '#src/commands/not-built.js'
+import { interactiveFullScreenRun } from '#src/commands/interactive-full-screen.js'
 import { interactivePlainRun } from '#src/commands/plain-casting.js'
 import { checkedReadingPreference } from '#src/commands/reading-preference-options.js'
+import { defaultVirtualPace } from '#src/viewer/playback-pace.js'
 
 const rules = {
   '--plain': { value: 'flag', aliases: ['--no-ui'] },
@@ -38,5 +40,22 @@ export const run: Command = async (argv, io, ports) => {
     numericInput: given.has('--numeric-input'),
   })
   if (mode === 'plain mode') return interactivePlainRun(io, ports, preference)
-  return endWith(io, notBuiltLine('hexagram-interactive', mode))
+  return interactiveFullScreenRun(io, ports, preference, {
+    mode,
+    wrapWidth: wholeNumber(given, '--wrap-width') ?? 120,
+    pace: {
+      sliderSweepMs:
+        wholeNumber(given, '--slider-sweep-ms') ??
+        defaultVirtualPace.sliderSweepMs,
+    },
+  })
+}
+
+/** A whole-number option's value, undefined when it was not given. */
+function wholeNumber(
+  given: GivenOptions<typeof rules>,
+  name: '--wrap-width' | '--slider-sweep-ms',
+): number | undefined {
+  const [value] = given.get(name) ?? []
+  return value === undefined ? undefined : Number(value)
 }
