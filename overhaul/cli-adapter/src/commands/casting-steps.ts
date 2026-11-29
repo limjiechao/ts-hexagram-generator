@@ -1,4 +1,6 @@
 import { consultationReadoutFor } from '@hexagram/application/consultation-readout'
+import type { PartialCasting } from '@hexagram/oracle/casting'
+import type { NextRound } from '@hexagram/oracle/division'
 import type { ReadingPreference } from '@hexagram/scripture-catalogue/reading-preference'
 
 import {
@@ -13,10 +15,11 @@ import { inkSections } from '#src/readout/ink-sections.js'
 import type { ShellSteps } from '#src/viewer/casting-viewer-shell.js'
 
 /*
- * What the full-screen casting runs of `hexagram-random` and
- * `hexagram-interactive` share over the ports: the use cases they go
- * through, and the Readout and keep steps that follow the Casting whatever
- * its Division Method.
+ * What the full-screen casting runs of `hexagram-random`,
+ * `hexagram-interactive` and `hexagram-manual` share over the ports: the
+ * use cases they go through, the Round a Casting begun here awaits, and
+ * the Readout and keep steps that follow the Casting whatever its Division
+ * Method.
  */
 
 /**
@@ -34,6 +37,22 @@ export function castingUseCases(
     clock: ports.clock,
     randomSource: namingRandomSourceFailure(ports.randomSource),
   })
+}
+
+/**
+ * The Round a Casting begun from the Empty Casting awaits, through use
+ * case 1's `nextRound`. Such a Casting always replays, so one that does
+ * not is a defect and is thrown.
+ */
+export function roundAwaitedBy(
+  cli: Pick<ReturnType<typeof composeCli>, 'nextRound'>,
+): (casting: PartialCasting) => NextRound {
+  return (casting) => {
+    const next = cli.nextRound(casting)
+    if (next.outcome === 'refused')
+      throw new Error('a Casting begun here did not replay', { cause: next })
+    return next.round
+  }
 }
 
 /**

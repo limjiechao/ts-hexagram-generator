@@ -1,9 +1,11 @@
-import type { PartialCasting } from '@hexagram/oracle/casting'
-import type { NextRound } from '@hexagram/oracle/division'
 import type { ReadingPreference } from '@hexagram/scripture-catalogue/reading-preference'
 import { createElement } from 'react'
 
-import { castingUseCases, readoutAndKeep } from '#src/commands/casting-steps.js'
+import {
+  castingUseCases,
+  readoutAndKeep,
+  roundAwaitedBy,
+} from '#src/commands/casting-steps.js'
 import type {
   CommandIo,
   CommandPorts,
@@ -128,13 +130,7 @@ export function virtualDivisionSteps(
   colour: boolean,
 ): VirtualDivisionSteps {
   const cli = castingUseCases(ports)
-  /** The Round a Casting made here awaits; one that does not replay is a defect. */
-  const roundAwaited = (casting: PartialCasting): NextRound => {
-    const next = cli.nextRound(casting)
-    if (next.outcome === 'refused')
-      throw new Error('a Casting begun here did not replay', { cause: next })
-    return next.round
-  }
+  const roundAwaited = roundAwaitedBy(cli)
   return {
     begin: () => {
       const casting = cli.beginCasting()
