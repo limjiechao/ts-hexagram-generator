@@ -7498,3 +7498,24 @@ test:stress:once`; whether the script itself changes is referred to the
 - Reason: R-566, R-569 Q-8, Q-10, Q-13, Q-15, R-571; ADR-0012; AGENTS.md
   §4, §5, §7.
 - Folded into: not yet
+
+### R-574: The ADR-0043 fold, Q-M-018-5 and control characters (rev-5)
+
+- Date: 2026-11-29
+- Raised in: the fold before M-019 (MATTERS.md M-019 notes, R-384);
+  Q-M-018-5 (R-573 (5)); R-561 (5) (rev-5)
+- Ruled by: owner
+- Owner's words: "Q-FOLD-1 to Q-FOLD-4: A. Land. Q-M-018-5: A. rev-5: A"
+- Ruling: (Q-FOLD-1 A) ADR-0043 is folded into ADR-0011 in place, as the
+  drafted fold has it. (Q-FOLD-2 A) ADR-0043's status becomes `Superseded by
+0011`. (Q-FOLD-3 A) R-384's consolidation is two folds: ADR-0011 with
+  ADR-0043, and ADR-0010 with ADR-0044, each drafted and ratified before
+  M-019. (Q-FOLD-4 A) the pages that cite ADR-0043 (`division.ts`'s
+  comments, `transcribe.test.ts`, `docs/manual/cli.md`, M-019's entry) move
+  to ADR-0011 in one follow-up commit. (Q-M-018-5 A) a stream ending while
+  the slider shows the eighteenth Pick, after the build, ends with the
+  stream's line alone, exit 1, nothing kept, as pinned. (rev-5 A) outside
+  text with control characters is stored exactly and shown with each
+  control character as U+FFFD on terminal output. PR #72 (M-018) lands.
+- Reason: ADR-0042 (folding); R-384, R-489, R-561 (5), R-566 (5), R-573 (5).
+- Folded into: not yet
