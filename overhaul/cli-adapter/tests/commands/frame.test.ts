@@ -45,9 +45,9 @@ import { scriptedTerminal, stdinEnds } from '../support/scripted-terminal.js'
 // Query-not-given line. `hexagram-random` and `hexagram-interactive`
 // full-screen mount their Viewers instead, in process on a recording
 // terminal, in the mode the table names; quitting at the empty Query box
-// ends the run with nothing written, exit 0, and no port touched. Every other ending writes exactly
-// one line to stderr (after that prompt), nothing to stdout, exits 1, and
-// touches no port, save the
+// ends the run with nothing written, exit 0, and no port touched. Every
+// other ending writes exactly one line to stderr (after that prompt),
+// nothing to stdout, exits 1, and touches no port, save the
 // built maintenance runs: `--export-journal` and `--export` read the Store,
 // whose throwing ports make it the Journal that cannot be read, before any
 // file is written;
