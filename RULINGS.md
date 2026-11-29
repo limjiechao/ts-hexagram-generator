@@ -7451,3 +7451,26 @@ test:stress:once`; whether the script itself changes is referred to the
   revision of R-570 Q-26 and the internal `asking()`.
 - Reason: R-563 Q-49, R-569 Q-12, R-570; ADR-0012; manual §6.1; AGENTS.md §5.
 - Folded into: not yet
+
+### R-572: M-018 slice 2's tests; Q-M-018-28 to -32
+
+- Date: 2026-11-29
+- Raised in: M-018 slice 2 (tester's 45d26980, 32057775, cff23d6f, 1e4b7f80)
+- Ruled by: delegate (R-423)
+- Ruling: approve the nine frame rows (rewrap one header comment line) and
+  the two refactor-only lifts; approve `interactive.test.tsx` with one new
+  row: a 309-digit `--slider-sweep-ms` through the entry point draws the
+  slider, writes nothing to stderr, and Escape then Y exits 0. R-521 holds.
+  Q-28 A (the lift into `tests/support/full-screen-terminal.ts`). Q-29 B (a
+  tester lifts the all-moving case, its Picks and the expected Virtual
+  Consultation into `tests/support/all-moving-cast.ts` now, refactor-only).
+  Q-30 A (a stream ending while the abandon confirmation is open
+  mid-Casting: the stream line alone, exit 1). Q-31 A (the build-failure
+  rows leave the order of the Clock read and the Id's draws loose). Q-32 A
+  (mirror M-017's "stdin cannot be read" omissions). A row that proves wrong
+  only once the run is built is raised as a question, not edited by the
+  implementer. For the owner's digest: Q-28 and Q-29 change approved tests'
+  imports; Q-30; Q-31.
+- Reason: R-306, R-521, R-536, R-542, R-565, R-566, R-569, R-571; ADR-0046;
+  manual §2; AGENTS.md §5.
+- Folded into: not yet
