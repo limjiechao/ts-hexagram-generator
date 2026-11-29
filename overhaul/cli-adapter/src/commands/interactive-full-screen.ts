@@ -3,6 +3,7 @@ import type { NextRound } from '@hexagram/oracle/division'
 import type { ReadingPreference } from '@hexagram/scripture-catalogue/reading-preference'
 import { createElement } from 'react'
 
+import { castingUseCases, readoutAndKeep } from '#src/commands/casting-steps.js'
 import type {
   CommandIo,
   CommandPorts,
@@ -14,10 +15,6 @@ import {
   watchedSteps,
 } from '#src/commands/full-screen-endings.js'
 import { buildingFailure } from '#src/commands/plain-casting.js'
-import {
-  castingUseCases,
-  readoutAndKeep,
-} from '#src/commands/random-full-screen.js'
 import {
   defaultVirtualPace,
   type VirtualPace,
