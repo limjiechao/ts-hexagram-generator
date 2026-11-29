@@ -319,8 +319,8 @@ export const virtualKeyHints = {
  * ADR-0011's order, the `MISSING STALKS` gauge, the resolved Round, the
  * help overlay, the notice that replaces the diagram on a terminal under
  * 32 rows, and the key hints. Each says
- * whether it is today's or new. Colour never carries a meaning alone: a
- * failure is marked `✗` and a pass `✓` in either mode (ADR-0010).
+ * whether it is today's or new. Colour never carries a meaning alone: in
+ * both colour modes a failure is marked `✗` and a pass `✓` (ADR-0010).
  */
 
 /**
@@ -428,8 +428,11 @@ export type StripState =
     }
 
 /**
- * The strip's one row. A failure is red and starts `✗`, a pass or a
- * resolved Round green and starts `✓`, the rest is plain:
+ * The strip's one row. In both colour modes a failing check starts `✗`
+ * and a passing or resolved Transcription `✓`; with colour the first is
+ * also red and the second green. The `complete` placeholder is neutral,
+ * unmarked and plain, since an incomplete Transcription is not yet a
+ * miscount:
  *
  * - `complete`, new, a neutral placeholder: `Type the four counts, then
  *   press Enter.` Today's strip is blank.
@@ -458,10 +461,11 @@ export function stripText(state: StripState): string {
 
 /**
  * The `MISSING STALKS` gauge's value: the Round's stalks less the counts
- * so far and the Hung Stalk, an empty count taken as 0, as today. Red and
- * followed by ` ✗` only when `conservation` is the first failing check,
- * green and followed by ` ✓` once every check passes, plain otherwise.
- * Today's carries the colour alone.
+ * so far and the Hung Stalk, an empty count taken as 0, as today. In both
+ * colour modes it is followed by ` ✗` only when `conservation` is the
+ * first failing check, and by ` ✓` once every check passes and while the
+ * Round is shown resolved, plain otherwise; with colour the first is also
+ * red and the second green. Today's carries the colour alone.
  */
 export function missingStalksValue(
   missing: number,
