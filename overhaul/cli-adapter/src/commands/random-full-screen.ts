@@ -1,5 +1,3 @@
-import { setImmediate } from 'node:timers'
-
 import { consultationReadoutFor } from '@hexagram/application/consultation-readout'
 import type { CastConsultation } from '@hexagram/consultation-journal/cast-consultation'
 import type { CompleteCasting } from '@hexagram/oracle/casting'
@@ -17,10 +15,8 @@ import type {
 } from '#src/commands/entry-point.js'
 import { isSet } from '#src/commands/frame.js'
 import {
-  endingWith,
+  fullScreenRun,
   watchedSteps,
-  watchingStreams,
-  type RunEnding,
 } from '#src/commands/full-screen-endings.js'
 import {
   buildingFailure,
@@ -33,7 +29,6 @@ import {
 } from '#src/commands/random-source-failure.js'
 import { composeCli } from '#src/composition-root.js'
 import { inkSections } from '#src/readout/ink-sections.js'
-import { paletteFor } from '#src/readout/palette.js'
 import type { AutomaticDivisionSteps } from '#src/viewer/automatic-flow.js'
 import { AutomaticViewer } from '#src/viewer/automatic-viewer.js'
 import { defaultPace, type PlaybackPace } from '#src/viewer/playback-pace.js'
@@ -101,55 +96,20 @@ export async function randomFullScreenRun(
     ...watched.steps,
     cast: watched.remembering(steps.cast),
   }
-  // The first ending wins: the Viewer's own, or a stream's.
-  let settle: ((ending: RunEnding) => void) | undefined
-  const ended = new Promise<RunEnding>((resolve) => {
-    settle = resolve
-  })
-  const streams = watchingStreams(io, command, (line) => {
-    settle?.({ by: 'stream', line })
-  })
-  try {
-    const mounted = io.mountFullScreen({
-      mode: options.mode,
-      viewer: createElement(AutomaticViewer, {
+  return await fullScreenRun(
+    io,
+    { command, mode: options.mode, colour, watched },
+    (onEnd) =>
+      createElement(AutomaticViewer, {
         steps: watchedCasting,
         typedInput: options.mode === 'full-screen, typed input',
         colour,
         wrapWidth: options.wrapWidth,
         pace: { ...options.pace, settledHoldMs: defaultPace.settledHoldMs },
         signals: io.signals,
-        onEnd: (ending) => {
-          // After a stream's ending, a Viewer that failed as it was drawn
-          // is remembered as a step's error is, the first one kept.
-          if (ending.ending === 'threw') watched.remember(ending.error)
-          watched.stop()
-          settle?.({ by: 'viewer', ending })
-        },
+        onEnd,
       }),
-    })
-    const ending = await ended
-    // A keep that runs, or that a Readout being built owes, is never cut
-    // short by a stream's ending.
-    if (ending.by === 'stream') {
-      await watched.idle()
-      // The Viewer reports a failure it caught meanwhile only as the keep
-      // settles, a few promise turns after `idle` resolves. One turn of the
-      // event loop is enough because Ink 7.0.3 renders in React's legacy
-      // root, where the error boundary's `componentDidCatch` runs
-      // synchronously in the commit, so the report is a chain of
-      // microtasks, all drained before the next macrotask. Were the report
-      // ever delayed by a macrotask, as under concurrent rendering, this
-      // wait would no longer be enough.
-      await new Promise((resolve) => {
-        setImmediate(resolve)
-      })
-    }
-    await mounted.unmount()
-    return endingWith(io, command, paletteFor(colour), ending, watched.record())
-  } finally {
-    streams.release()
-  }
+  )
 }
 
 /**

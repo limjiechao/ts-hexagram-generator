@@ -1,4 +1,9 @@
+import { setImmediate } from 'node:timers'
+
+import type { ReactElement } from 'react'
+
 import type { CommandIo, ExitCode } from '#src/commands/entry-point.js'
+import type { FullScreen } from '#src/commands/full-screen.js'
 import { journalFailureLine } from '#src/commands/maintenance-reports.js'
 import {
   consultationKeptLine,
@@ -7,7 +12,7 @@ import {
   stdoutUnwritableLine,
   type PlainCastingCommand,
 } from '#src/commands/plain-casting-wording.js'
-import type { Palette } from '#src/readout/palette.js'
+import { paletteFor, type Palette } from '#src/readout/palette.js'
 import type {
   AutomaticEnding,
   KeepOutcome,
@@ -22,13 +27,75 @@ import type { ShellSteps } from '#src/viewer/casting-viewer-shell.js'
  * stderr once the screen is restored, each naming the command.
  */
 
+/**
+ * A casting command's full-screen run: it mounts the Viewer `viewer`
+ * draws, its steps watched by `watched`, and waits for the first ending,
+ * the Viewer's own or a stream's; after a stream's, a keep running or
+ * owed completes first. Then it takes the Viewer down, writes the
+ * ending's lines below the restored screen, and gives the exit code,
+ * every listener it added removed.
+ */
+export async function fullScreenRun(
+  io: CommandIo,
+  run: {
+    readonly command: PlainCastingCommand
+    readonly mode: FullScreen['mode']
+    readonly colour: boolean
+    readonly watched: ReturnType<typeof watchedSteps>
+  },
+  viewer: (onEnd: (ending: AutomaticEnding) => void) => ReactElement,
+): Promise<ExitCode> {
+  const { command, colour, watched } = run
+  // The first ending wins: the Viewer's own, or a stream's.
+  let settle: ((ending: RunEnding) => void) | undefined
+  const ended = new Promise<RunEnding>((resolve) => {
+    settle = resolve
+  })
+  const streams = watchingStreams(io, command, (line) => {
+    settle?.({ by: 'stream', line })
+  })
+  try {
+    const mounted = io.mountFullScreen({
+      mode: run.mode,
+      viewer: viewer((ending) => {
+        // After a stream's ending, a Viewer that failed as it was drawn
+        // is remembered as a step's error is, the first one kept.
+        if (ending.ending === 'threw') watched.remember(ending.error)
+        watched.stop()
+        settle?.({ by: 'viewer', ending })
+      }),
+    })
+    const ending = await ended
+    // A keep that runs, or that a Readout being built owes, is never cut
+    // short by a stream's ending.
+    if (ending.by === 'stream') {
+      await watched.idle()
+      // The Viewer reports a failure it caught meanwhile only as the keep
+      // settles, a few promise turns after `idle` resolves. One turn of the
+      // event loop is enough because Ink 7.0.3 renders in React's legacy
+      // root, where the error boundary's `componentDidCatch` runs
+      // synchronously in the commit, so the report is a chain of
+      // microtasks, all drained before the next macrotask. Were the report
+      // ever delayed by a macrotask, as under concurrent rendering, this
+      // wait would no longer be enough.
+      await new Promise((resolve) => {
+        setImmediate(resolve)
+      })
+    }
+    await mounted.unmount()
+    return endingWith(io, command, paletteFor(colour), ending, watched.record())
+  } finally {
+    streams.release()
+  }
+}
+
 /** How the run ended: as the Viewer ended, or by a stream's line. */
-export type RunEnding =
+type RunEnding =
   | { readonly by: 'viewer'; readonly ending: AutomaticEnding }
   | { readonly by: 'stream'; readonly line: string }
 
 /** What the steps met, for an ending the Viewer did not choose. */
-export interface StepsRecord {
+interface StepsRecord {
   readonly catalogueFailed: boolean
   /** The last keep's outcome, if a keep settled. */
   readonly keep: KeepOutcome | undefined
@@ -41,7 +108,7 @@ export interface StepsRecord {
  * gives its exit code; an error that is no port's failure is thrown after
  * its lines.
  */
-export function endingWith(
+function endingWith(
   io: CommandIo,
   command: PlainCastingCommand,
   palette: Palette,
@@ -190,7 +257,7 @@ export function watchedSteps(steps: ShellSteps): {
  * to say so. Unheard, a stream's error would end the process. stdin's
  * bytes are the Viewer's, so no `data` listener is added here.
  */
-export function watchingStreams(
+function watchingStreams(
   io: CommandIo,
   command: PlainCastingCommand,
   ends: (line: string) => void,
