@@ -449,8 +449,8 @@ export type StripState =
  * - `passes`: `✓ Every check passes. Press Enter to commit the Round.`
  *   Today's: `Press Enter to commit`.
  * - `resolved`: `✓ Pick 21. The next Round has 44 stalks.`, or after a
- *   Line's third Round `✓ Pick 21. The Line is 9.` Today's: `→ next
- *   cast: 44 unparted`.
+ *   Line's third Round `✓ Pick 21. The Line Value is 9.` Today's: `→
+ *   next cast: 44 unparted`.
  *
  * Today's strip also ends `Shift+Tab: go back` on the right; the key
  * hints carry it instead.
