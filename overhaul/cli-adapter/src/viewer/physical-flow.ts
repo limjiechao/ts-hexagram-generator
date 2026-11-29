@@ -108,8 +108,9 @@ export type PhysicalStage =
       readonly round: NextRound
       readonly draft: TranscriptionDraft
       /**
-       * Whether the last Round committed was a Line's third and no Line
-       * has been retracted since: `lineRetraction`'s window.
+       * `lineRetraction`'s `lineJustCompleted`: true from the commit of a
+       * Line's third Round until the next Line's first Pick or a Line
+       * Retraction, whichever comes first.
        */
       readonly lineJustCompleted: boolean
       readonly helpOpen: boolean

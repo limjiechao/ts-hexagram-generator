@@ -526,7 +526,8 @@ export const physicalHelpLines: readonly string[] = [
   '',
   'Ctrl+R retracts the Line being transcribed, or the Line just completed',
   "before the next Line's first Round is committed, so its Rounds can be",
-  'transcribed again.',
+  'transcribed again. It reaches back one finished Line at most, and',
+  'never once the eighteenth Round is committed.',
 ]
 
 /** The help overlay's footer. As today. */
@@ -536,15 +537,18 @@ export const physicalHelpHints =
 /** The footer's key hints while the user transcribes, one line each. */
 export const physicalKeyHints = {
   /**
-   * While the form awaits the four counts and nothing can be retracted.
+   * While the form awaits the four counts and `lineRetraction` gives no
+   * Line.
    * Today's reads `Enter: commit   Tab/Shift+Tab: field   Esc: quit
    * Ctrl+C: quit   · ?: help`.
    */
   transcribing:
     'Enter: commit   Tab/Shift+Tab: count   ?: help   </>: pan   Esc: quit   Ctrl+C: quit',
   /**
-   * While the form awaits the four counts and a Line can be retracted.
-   * Today's appends `· Ctrl+R rewind line`, a word the glossary avoids.
+   * While the form awaits the four counts and `lineRetraction` gives a
+   * Line: the incomplete Line, or the Line just completed. Never while a
+   * resolved Round is shown. Today's appends `· Ctrl+R rewind line`, a
+   * word the glossary avoids.
    */
   retractable:
     'Enter: commit   Tab/Shift+Tab: count   Ctrl+R: retract Line   ?: help   </>: pan   Esc: quit   Ctrl+C: quit',

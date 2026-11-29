@@ -18,19 +18,27 @@ export interface Retraction {
 }
 
 /**
- * The Line `Ctrl+R` retracts at a partial Casting, if any:
+ * The Line `Ctrl+R` retracts at a partial Casting, if any. The window is
+ * the incomplete Line and the Line just completed, never more (ADR-0011's
+ * two-line window, not unlimited undo):
  *
  * - the incomplete Line, when it holds one or two Rounds: the Casting
  *   left is the finished Lines alone;
- * - otherwise the last finished Line, only when `lineJustCompleted`: its
- *   third Round was the last Round committed, and no Line has been
- *   retracted since. The Casting left holds the Lines before it;
- * - otherwise none: at the Empty Casting, or at a Line's first Round once
- *   the Line before it has been retracted or the window has passed.
+ * - otherwise the last finished Line, only when `lineJustCompleted`: the
+ *   Casting left holds the Lines before it;
+ * - otherwise none, as at the Empty Casting.
  *
- * So two `Ctrl+R` in a row never retract two finished Lines: the window
- * is the incomplete Line and the Line just completed, never more
- * (ADR-0011's two-line window, not unlimited undo).
+ * `lineJustCompleted` is the caller's, since a partial Casting cannot say
+ * how it was reached. It is true only from the commit of a Line's third
+ * Round until the next Line's first Pick, and only until that Line is
+ * retracted. So the window reaches back at most one finished Line: once a
+ * finished Line is retracted, the Line before it is not retractable. And
+ * it closes at the next Line's first Pick and does not reopen when that
+ * Round is retracted: retracting the incomplete Line never makes the
+ * finished Line below it retractable.
+ *
+ * After the eighteenth Round the Casting is complete, never a partial
+ * one, so the sixth Line is never retractable once committed.
  */
 export function lineRetraction(
   casting: PartialCasting,
