@@ -7649,3 +7649,16 @@ the four counts, then press Enter.`). Q-4 A (the `remainders` and
 - Reason: ADR-0010, ADR-0011, ADR-0038; CONTEXT.md (Line Retraction);
   R-383, R-400, R-580.
 - Folded into: manual §2 and §6.5
+
+### R-582: The incomplete Transcription's placeholder carries no marker
+
+- Date: 2026-11-29
+- Raised in: M-019 draft amendments (Q-M-019-31)
+- Ruled by: delegate (R-423)
+- Ruling: (A) the `complete` placeholder is plain and unmarked: `Type the
+four counts, then press Enter.` §6.5's "a failing check in the strip"
+  reads as the checks §6.5 names in red; an incomplete Transcription is a
+  "neutral placeholder". The six amendment commits (1fb03462 to 8e302d8e)
+  match R-580 and R-581. For the owner's digest.
+- Reason: manual §6.5; R-580, R-581.
+- Folded into: not yet
