@@ -1,12 +1,29 @@
+import type { PartialCasting } from '@hexagram/oracle/casting'
+import type { NextRound } from '@hexagram/oracle/division'
 import type { ReadingPreference } from '@hexagram/scripture-catalogue/reading-preference'
+import { createElement } from 'react'
 
 import type {
   CommandIo,
   CommandPorts,
   ExitCode,
 } from '#src/commands/entry-point.js'
-import type { VirtualPace } from '#src/viewer/playback-pace.js'
+import { isSet } from '#src/commands/frame.js'
+import {
+  fullScreenRun,
+  watchedSteps,
+} from '#src/commands/full-screen-endings.js'
+import { buildingFailure } from '#src/commands/plain-casting.js'
+import {
+  castingUseCases,
+  readoutAndKeep,
+} from '#src/commands/random-full-screen.js'
+import {
+  defaultVirtualPace,
+  type VirtualPace,
+} from '#src/viewer/playback-pace.js'
 import type { VirtualDivisionSteps } from '#src/viewer/virtual-flow.js'
+import { VirtualViewer } from '#src/viewer/virtual-viewer.js'
 
 /*
  * `hexagram-interactive` full-screen (CLI manual, sections 6.1 and 6.4):
@@ -62,14 +79,40 @@ export interface InteractiveFullScreenOptions {
 }
 
 /** `hexagram-interactive` full-screen: the Viewer, then its ending. */
-export function interactiveFullScreenRun(
+export async function interactiveFullScreenRun(
   io: CommandIo,
   ports: CommandPorts,
   preference: ReadingPreference,
   options: InteractiveFullScreenOptions,
 ): Promise<ExitCode> {
-  throw new Error('not built', { cause: { io, ports, preference, options } })
+  const colour = !isSet(io.env.NO_COLOR)
+  const steps = virtualDivisionSteps(ports, preference, colour)
+  const watched = watchedSteps(steps)
+  // Nothing is owed while the user divides, so only an error a Division's
+  // own step throws is watched for there.
+  const watchedDividing: VirtualDivisionSteps = {
+    ...watched.steps,
+    begin: watched.remembering(steps.begin),
+    divide: watched.remembering(steps.divide),
+    build: watched.remembering(steps.build),
+  }
+  return await fullScreenRun(
+    io,
+    { command, mode: options.mode, colour, watched },
+    (onEnd) =>
+      createElement(VirtualViewer, {
+        steps: watchedDividing,
+        typedInput: options.mode === 'full-screen, typed input',
+        colour,
+        wrapWidth: options.wrapWidth,
+        pace: { ...options.pace, pickShownMs: defaultVirtualPace.pickShownMs },
+        signals: io.signals,
+        onEnd,
+      }),
+  )
 }
+
+const command = 'hexagram-interactive'
 
 /**
  * The Viewer's steps over the ports: the Divisions go through use case
@@ -78,12 +121,48 @@ export function interactiveFullScreenRun(
  * touch no port; the build goes through `buildCastConsultation` with
  * Division Method Virtual, its Random Source's and Clock's failures named
  * as `hexagram-random`'s cast names them; the Readout and the keep are
- * `automaticDivisionSteps`', the same knowledge, shared.
+ * `readoutAndKeep`'s, the same knowledge, shared.
  */
 export function virtualDivisionSteps(
   ports: CommandPorts,
   preference: ReadingPreference,
   colour: boolean,
 ): VirtualDivisionSteps {
-  throw new Error('not built', { cause: { ports, preference, colour } })
+  const cli = castingUseCases(ports)
+  /** The Round a Casting made here awaits; one that does not replay is a defect. */
+  const roundAwaited = (casting: PartialCasting): NextRound => {
+    const next = cli.nextRound(casting)
+    if (next.outcome === 'refused')
+      throw new Error('a Casting begun here did not replay', { cause: next })
+    return next.round
+  }
+  return {
+    begin: () => {
+      const casting = cli.beginCasting()
+      return { casting, round: roundAwaited(casting) }
+    },
+    divide: (casting, pick) => {
+      const divided = cli.divide(casting, pick)
+      if (divided.outcome === 'refused')
+        throw new Error('a valid Pick was refused', { cause: divided })
+      if (divided.casting.state === 'complete')
+        return { outcome: 'complete', casting: divided.casting }
+      return {
+        outcome: 'next',
+        casting: divided.casting,
+        round: roundAwaited(divided.casting),
+      }
+    },
+    build: (query, casting) => {
+      try {
+        return {
+          outcome: 'built',
+          consultation: cli.buildCastConsultation(query, casting, 'virtual'),
+        }
+      } catch (error) {
+        return { outcome: 'failed', failure: buildingFailure(error) }
+      }
+    },
+    ...readoutAndKeep(cli, ports, preference, colour),
+  }
 }

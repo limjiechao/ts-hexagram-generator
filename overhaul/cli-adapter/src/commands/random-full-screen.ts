@@ -31,6 +31,7 @@ import { composeCli } from '#src/composition-root.js'
 import { inkSections } from '#src/readout/ink-sections.js'
 import type { AutomaticDivisionSteps } from '#src/viewer/automatic-flow.js'
 import { AutomaticViewer } from '#src/viewer/automatic-viewer.js'
+import type { ShellSteps } from '#src/viewer/casting-viewer-shell.js'
 import { defaultPace, type PlaybackPace } from '#src/viewer/playback-pace.js'
 
 /*
@@ -116,25 +117,15 @@ export async function randomFullScreenRun(
  * The Viewer's steps over the ports: casting draws through use case 1's
  * steps from the Empty Casting (ADR-0038), as plain mode's Automatic
  * Division does, its Random Source's and Clock's failures named; the
- * Readout goes through use case 3 and the Catalogue, its failures named;
- * the keep through use case 1's keep, naming the file by the Store's file
- * name in the Journal's folder. Ink sections are coloured unless `colour`
- * is false.
+ * Readout and the keep are `readoutAndKeep`'s. Ink sections are coloured
+ * unless `colour` is false.
  */
 export function automaticDivisionSteps(
   ports: CommandPorts,
   preference: ReadingPreference,
   colour: boolean,
 ): AutomaticDivisionSteps {
-  // The four driven ports alone: the Journal's folder is read only once
-  // a keep names its file, never before the Query is given.
-  const cli = composeCli({
-    scriptureCatalogue: ports.scriptureCatalogue,
-    consultationStore: ports.consultationStore,
-    clock: ports.clock,
-    randomSource: namingRandomSourceFailure(ports.randomSource),
-  })
-  const scriptureCatalogue = namingCatalogueFailure(ports.scriptureCatalogue)
+  const cli = castingUseCases(ports)
   return {
     cast: (query) => {
       let casting: CompleteCasting
@@ -152,6 +143,41 @@ export function automaticDivisionSteps(
       }
       return { outcome: 'cast', consultation }
     },
+    ...readoutAndKeep(cli, ports, preference, colour),
+  }
+}
+
+/**
+ * The use cases a full-screen casting run goes through, over the four
+ * driven ports alone: the Journal's folder is read only once a keep names
+ * its file, never before the Query is given. A Random Source failure is
+ * named, so building can tell it from the Clock's.
+ */
+export function castingUseCases(
+  ports: CommandPorts,
+): ReturnType<typeof composeCli> {
+  return composeCli({
+    scriptureCatalogue: ports.scriptureCatalogue,
+    consultationStore: ports.consultationStore,
+    clock: ports.clock,
+    randomSource: namingRandomSourceFailure(ports.randomSource),
+  })
+}
+
+/**
+ * The steps after the Casting is made, the same for every Division
+ * Method: the Readout goes through use case 3 and the Catalogue, its
+ * failures named; the keep through use case 1's keep, naming the file by
+ * the Store's file name in the Journal's folder.
+ */
+export function readoutAndKeep(
+  cli: Pick<ReturnType<typeof composeCli>, 'keepCastConsultation'>,
+  ports: CommandPorts,
+  preference: ReadingPreference,
+  colour: boolean,
+): ShellSteps {
+  const scriptureCatalogue = namingCatalogueFailure(ports.scriptureCatalogue)
+  return {
     readout: async (consultation) => {
       try {
         const readout = await consultationReadoutFor(
