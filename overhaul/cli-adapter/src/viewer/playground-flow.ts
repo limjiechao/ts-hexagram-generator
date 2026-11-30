@@ -3,6 +3,7 @@ import type { LineValue } from '@hexagram/oracle/line-value'
 import type { Transformation } from '@hexagram/oracle/transformation'
 
 import type { ExploredSections } from '#src/readout/ink-sections.js'
+import { nextLine, steppedValue } from '#src/viewer/line-stepping.js'
 
 /*
  * `hexagram-playground`'s screen as a pure state machine (ADR-0009): a
@@ -77,7 +78,11 @@ export type PlaygroundEvent =
  * Readout's sections as the run built them.
  */
 export function openingPlayground(sections: ExploredSections): PlaygroundState {
-  throw new Error('not built', { cause: sections })
+  return {
+    transformation: openingTransformation,
+    line: 1,
+    shown: { transformation: openingTransformation, sections },
+  }
 }
 
 /**
@@ -89,7 +94,55 @@ export function nextPlaygroundState(
   state: PlaygroundState,
   event: PlaygroundEvent,
 ): PlaygroundState {
-  throw new Error('not built', { cause: { state, event } })
+  switch (event.event) {
+    case 'line chosen': {
+      const line = nextLine(state.line, event.by)
+      return line === state.line ? state : { ...state, line }
+    }
+    case 'value set':
+      return withValue(state, event.value)
+    case 'value stepped': {
+      const current = state.transformation[state.line - 1]
+      if (current === undefined) return state
+      return withValue(state, steppedValue(current, event.by))
+    }
+    case 'readout built':
+      if (
+        !sameTransformation(event.transformation, state.transformation) ||
+        sameTransformation(state.shown.transformation, state.transformation)
+      )
+        return state
+      return {
+        ...state,
+        shown: {
+          transformation: event.transformation,
+          sections: event.sections,
+        },
+      }
+  }
+}
+
+/** The chosen Line set to `value`, unless it holds it already. */
+function withValue(state: PlaygroundState, value: LineValue): PlaygroundState {
+  const index = state.line - 1
+  if (state.transformation[index] === value) return state
+  const transformation: [
+    LineValue,
+    LineValue,
+    LineValue,
+    LineValue,
+    LineValue,
+    LineValue,
+  ] = [...state.transformation]
+  transformation[index] = value
+  return { ...state, transformation }
+}
+
+function sameTransformation(
+  left: Transformation,
+  right: Transformation,
+): boolean {
+  return left.every((value, index) => value === right[index])
 }
 
 /**
@@ -99,7 +152,9 @@ export function nextPlaygroundState(
 export function readoutWanted(
   state: PlaygroundState,
 ): Transformation | undefined {
-  throw new Error('not built', { cause: state })
+  return sameTransformation(state.shown.transformation, state.transformation)
+    ? undefined
+    : state.transformation
 }
 
 /**
