@@ -545,7 +545,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-020: Browsing the Journal, and Record a Consultation
 
-- Status: pending
+- Status: in-progress
 - Phase: 4
 - Licensed by: ADR-0026, ADR-0046, ADR-0037; manual sections 5, 6.7, 6.8;
   R-333, R-336, R-337
@@ -557,7 +557,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 - Acceptance: `test -f overhaul/cli-adapter/tests/viewer/browse.test.tsx && test -f overhaul/cli-adapter/tests/viewer/record-form.test.tsx && pnpm type:check && pnpm lint:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/viewer/browse.test.tsx tests/viewer/record-form.test.tsx`
 - Open questions: none open; ruled in R-378, R-379. Likely from the tester: deleting the last
   row; Enter on an empty list.
-- Commits: –
+- Commits: slice 1 ending b41df26
 - Notes: about 1,800 lines, three slices: list; open and delete; form.
 
 ### M-021: The Playground, Home, and the cutover

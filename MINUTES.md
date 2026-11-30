@@ -858,3 +858,14 @@ ephemeral-tier material: it may be cited by people, never by source code.
 ### Landing — PR #73 — 2026-11-30
 
 - The owner said "land"; `main` fast-forwarded c88b335..e31906b (M-019: hexagram-manual full-screen; the ADR-0043 and ADR-0044 folds; manual §2 and §6.5 additions; R-574 to R-588). Windows CI was green with R-588's race fix.
+
+### Iteration 57 — M-020 — 2026-11-30
+
+- Attempt: 1/2 (slice 1 of 3; R-058) · Outcome: landed on matters
+- Draft: `hexagram-history`'s wording, flows, components and run; one home for R-574 (`shownOnTerminal`); new exports `narrowedBy` and `momentAt`. Ruled R-589 (delegate) with five referrals answered "All recommended" (R-590, manual §5 folded); amendments and Q-32 to -35 in R-591.
+- Tests: `shownOnTerminal`, the Readout's Query section, `narrowedBy`, the list's flow, `browse.test.tsx` (Acceptance) and the five frame rows; approved R-592 with five rows added; review rows R-593.
+- Build: three refactor-only lifts; `shownOnTerminal` in the plain and Ink Readouts; `narrowedBy`; the list's flow; `JournalBrowser`; the run and the wiring. Review CHANGES: the Reading Preference was checked after the terminal, and the scrollbar lost its handle on the last page; fixed under R-593 with `ConsultationRow.file` required and any key clearing a note.
+- Verify: slice-1 tests · type:check · lint:check · format · drift:check · drift:prove · build and test forced 23/23 and 46/46 · `TURBO_FORCE=true pnpm test:stress:once` (no FULL TURBO), on matters; no `consultations/`
+- Owner touches: 1 (R-590); delegate rulings: 5 (R-589, R-591 to R-593) plus test approvals
+- Landed: 32 commits ending b41df26
+- Notes: the drafter ran a read-only `git stash list` once (R-589). Later Matters logged: R-574 for the maintenance reports' file names; text width for zero-width and emoji characters.
