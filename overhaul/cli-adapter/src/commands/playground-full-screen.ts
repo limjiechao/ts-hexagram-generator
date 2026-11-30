@@ -1,8 +1,22 @@
+import { transformationReadoutFor } from '@hexagram/application/consultation-readout'
 import type { ReadingPreference } from '@hexagram/scripture-catalogue/reading-preference'
+import { createElement } from 'react'
 
+import {
+  CatalogueFailureError,
+  namingCatalogueFailure,
+} from '#src/commands/catalogue-failure.js'
 import type { CommandIo, CommandPorts } from '#src/commands/entry-point.js'
 import type { FullScreenOutcome } from '#src/commands/full-screen.js'
-import type { PlaygroundSteps } from '#src/viewer/playground-flow.js'
+import { portFailureLine } from '#src/commands/plain-casting-wording.js'
+import { watchingStreams } from '#src/commands/watching-streams.js'
+import { exploredInkSections } from '#src/readout/ink-sections.js'
+import {
+  openingTransformation,
+  type PlaygroundEnding,
+  type PlaygroundSteps,
+} from '#src/viewer/playground-flow.js'
+import { Playground } from '#src/viewer/playground.js'
 
 /*
  * `hexagram-playground` full-screen (CLI manual, sections 6.1 and 6.6):
@@ -42,13 +56,104 @@ import type { PlaygroundSteps } from '#src/viewer/playground-flow.js'
  */
 
 /** `hexagram-playground` full-screen: the opening Readout, the screen, then its ending. */
-export function playgroundFullScreenRun(
+export async function playgroundFullScreenRun(
   io: CommandIo,
   ports: CommandPorts,
   preference: ReadingPreference,
   mode: 'full-screen' | 'full-screen, no colour, typed input',
 ): Promise<FullScreenOutcome> {
-  throw new Error('not built', { cause: { io, ports, preference, mode } })
+  const colour = mode === 'full-screen'
+  const steps = playgroundSteps(ports, preference, colour)
+  // The first ending wins: a SIGINT's, a stream's, or the screen's own.
+  let settle: ((ending: RunEnding) => void) | undefined
+  const ended = new Promise<RunEnding>((settled) => {
+    settle = settled
+  })
+  // Heard from the start, so a SIGINT or a stream's ending while the
+  // opening Readout is built ends the run before anything is drawn.
+  const streams = watchingStreams(io, command, (line) => {
+    settle?.({ by: 'stream', line })
+  })
+  const interrupted = (): void => {
+    settle?.({ by: 'interrupt' })
+  }
+  io.signals.on('SIGINT', interrupted)
+  try {
+    const building = steps.readout(openingTransformation)
+    // Once the run has ended another way, the opening Readout is owed to
+    // no one, and what it settles to is not heard.
+    building.catch(notHeard)
+    const opening = await Promise.race([
+      building.then((built) => ({ by: 'opening', built }) as const),
+      ended,
+    ])
+    if (opening.by !== 'opening') return endingWith(io, opening)
+    const { built } = opening
+    if (built.outcome === 'failed')
+      return endingWith(io, {
+        by: 'screen',
+        ending: { ending: 'failed', failure: built.failure },
+      })
+    const mounted = io.mountFullScreen({
+      mode,
+      viewer: createElement(Playground, {
+        opening: built.sections,
+        steps,
+        colour,
+        wrapWidth: readoutWrapWidth,
+        signals: io.signals,
+        onEnd: (ending) => {
+          settle?.({ by: 'screen', ending })
+        },
+      }),
+    })
+    const ending = await ended
+    // A Readout being built is not waited for: nothing is owed, since
+    // nothing is kept.
+    await mounted.unmount()
+    return endingWith(io, ending)
+  } finally {
+    io.signals.off('SIGINT', interrupted)
+    streams.release()
+  }
+}
+
+const command = 'hexagram-playground'
+
+/** The opening Readout's rejection once the run has ended another way. */
+function notHeard(): void {}
+
+/** The Readout's wrap width; the Readout screen caps it to the terminal's. */
+const readoutWrapWidth = 120
+
+/** How the run ended: by a SIGINT, by a stream's line, or as the screen ended. */
+type RunEnding =
+  | { readonly by: 'interrupt' }
+  | { readonly by: 'stream'; readonly line: string }
+  | { readonly by: 'screen'; readonly ending: PlaygroundEnding }
+
+/**
+ * Writes the ending's line, if any, to stderr, below the restored screen,
+ * and gives its outcome; an error that is no port's failure is thrown.
+ */
+function endingWith(io: CommandIo, ending: RunEnding): FullScreenOutcome {
+  if (ending.by === 'interrupt') return { exitCode: 0, interrupted: true }
+  if (ending.by === 'stream') {
+    io.stderr.write(`${ending.line}\n`)
+    return { exitCode: 1, interrupted: false }
+  }
+  const screen = ending.ending
+  switch (screen.ending) {
+    case 'quit':
+      return { exitCode: 0, interrupted: screen.by === 'interrupt' }
+    case 'failed':
+      io.stderr.write(
+        `${portFailureLine(command, 'the Scripture Catalogue cannot be read')}\n`,
+      )
+      return { exitCode: 1, interrupted: false }
+    case 'threw':
+      throw screen.error
+  }
 }
 
 /**
@@ -63,5 +168,25 @@ export function playgroundSteps(
   preference: ReadingPreference,
   colour: boolean,
 ): PlaygroundSteps {
-  throw new Error('not built', { cause: { ports, preference, colour } })
+  // The Catalogue alone: the Playground never reads the Journal's folder.
+  const scriptureCatalogue = namingCatalogueFailure(ports.scriptureCatalogue)
+  return {
+    readout: async (transformation) => {
+      try {
+        const readout = await transformationReadoutFor(
+          { scriptureCatalogue },
+          transformation,
+          preference,
+        )
+        return {
+          outcome: 'built',
+          sections: exploredInkSections(readout, { colour }),
+        }
+      } catch (error) {
+        if (error instanceof CatalogueFailureError)
+          return { outcome: 'failed', failure: 'catalogue' }
+        throw error
+      }
+    },
+  }
 }
