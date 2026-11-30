@@ -3,6 +3,7 @@ import path from 'node:path'
 
 import { consultationReadoutFor } from '@hexagram/application/consultation-readout'
 import type { CastConsultation } from '@hexagram/consultation-journal/cast-consultation'
+import type { Consultation } from '@hexagram/consultation-journal/consultation'
 import type { DivisionMethod } from '@hexagram/consultation-journal/division-method'
 import { isQuery } from '@hexagram/consultation-journal/query'
 import type { CompleteCasting } from '@hexagram/oracle/casting'
@@ -471,7 +472,7 @@ async function showThenKeep(
  */
 export function keptFile(
   ports: Pick<CommandPorts, 'journalFolder'>,
-  consultation: CastConsultation,
+  consultation: Consultation,
 ): string {
   return path.resolve(ports.journalFolder, consultationFileName(consultation))
 }

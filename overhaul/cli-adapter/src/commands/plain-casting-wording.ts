@@ -86,10 +86,13 @@ export function castingUnfinishedLine(command: PlainCastingCommand): string {
 
 /**
  * The one line on stderr, before exit 1, when stdin cannot be read while
- * the run still reads it, at the Query or at any Pick. Nothing is kept.
- * Once nothing more is read, a stdin error is heard and ignored.
+ * the run still reads it, at the Query or at any Pick, or, for
+ * `hexagram-history`, while its screens are up. Nothing is kept. Once
+ * nothing more is read, a stdin error is heard and ignored.
  */
-export function stdinUnreadableLine(command: FullScreenCastingCommand): string {
+export function stdinUnreadableLine(
+  command: FullScreenCastingCommand | 'hexagram-history',
+): string {
   return `${command}: stdin cannot be read`
 }
 
