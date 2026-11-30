@@ -317,6 +317,14 @@ export const lineValueNames: Readonly<Record<LineValue, string>> = {
   9: 'Old Yang',
 }
 
+/**
+ * The marker before the Record form's focused field and chosen Line, and
+ * before the Playground's chosen Line, text so it never relies on colour
+ * (ADR-0010); every other row is indented as far.
+ */
+export const focusMarker = '> '
+export const unfocusedMarker = '  '
+
 /** The dim hint under the Transformation field. */
 export const transformationHint =
   'Type 6, 7, 8 or 9, or step with ←/→. ↑↓ choose the Line.'

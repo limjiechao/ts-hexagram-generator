@@ -69,6 +69,16 @@ export type PlainCastingCommand = 'hexagram-random' | 'hexagram-interactive'
 export type FullScreenCastingCommand = PlainCastingCommand | 'hexagram-manual'
 
 /**
+ * A command with a full-screen run: the casting commands,
+ * `hexagram-history`, `hexagram-playground` and Home, `hexagram`.
+ */
+export type FullScreenCommand =
+  | FullScreenCastingCommand
+  | 'hexagram-history'
+  | 'hexagram-playground'
+  | 'hexagram'
+
+/**
  * The one line on stderr, before exit 1, when stdin ends before a Query is
  * given. Nothing is kept.
  */
@@ -86,13 +96,11 @@ export function castingUnfinishedLine(command: PlainCastingCommand): string {
 
 /**
  * The one line on stderr, before exit 1, when stdin cannot be read while
- * the run still reads it, at the Query or at any Pick, or, for
- * `hexagram-history`, while its screens are up. Nothing is kept. Once
+ * the run still reads it, at the Query or at any Pick, or, for a command
+ * with no Query, while its screens are up. Nothing is kept. Once
  * nothing more is read, a stdin error is heard and ignored.
  */
-export function stdinUnreadableLine(
-  command: FullScreenCastingCommand | 'hexagram-history',
-): string {
+export function stdinUnreadableLine(command: FullScreenCommand): string {
   return `${command}: stdin cannot be read`
 }
 
@@ -102,9 +110,7 @@ export function stdinUnreadableLine(
  * broken stdout never cuts short, and after the kept line or the Journal
  * line; for `hexagram-history --export`, after the file is written.
  */
-export function stdoutUnwritableLine(
-  command: FullScreenCastingCommand | 'hexagram-history',
-): string {
+export function stdoutUnwritableLine(command: FullScreenCommand): string {
   return `${command}: stdout cannot be written`
 }
 
@@ -116,7 +122,7 @@ export function stdoutUnwritableLine(
  * every command shares.
  */
 export function portFailureLine(
-  command: FullScreenCastingCommand | 'hexagram-history',
+  command: FullScreenCommand,
   failure:
     | 'the Scripture Catalogue cannot be read'
     | 'the Clock cannot be read'

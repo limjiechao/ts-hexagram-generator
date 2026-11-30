@@ -1,4 +1,3 @@
-import type { LinePosition } from '@hexagram/oracle/line-position'
 import type { LineValue } from '@hexagram/oracle/line-value'
 import { Box, Text, useInput, useWindowSize, type Key } from 'ink'
 import type { ReactElement } from 'react'
@@ -7,13 +6,20 @@ import { blankQueryLine } from '#src/commands/plain-casting-wording.js'
 import {
   divinedAtHint,
   divinedAtPlaceholders,
+  focusMarker,
   recordKeyHints,
   recordLabels,
   recordLine,
   recordRefusals,
   recordTitle,
   transformationHint,
+  unfocusedMarker,
 } from '#src/viewer/journal-wording.js'
+import {
+  lineValues,
+  nextLine,
+  steppedValue,
+} from '#src/viewer/line-stepping.js'
 import { QueryBox, useReadyOnce } from '#src/viewer/playback-boxes.js'
 import type {
   FormField,
@@ -190,10 +196,6 @@ export function RecordForm(props: RecordFormProps): ReactElement {
 const refusalText = (refusal: RecordRefusal): string =>
   refusal === 'query' ? `✗ ${blankQueryLine}` : recordRefusals[refusal]
 
-/** The marker before the focused field, text so it never relies on colour. */
-const focusMarker = '> '
-const unfocusedMarker = '  '
-
 /** The cursor after the focused part of Divined At. */
 const fieldCursor = '█'
 
@@ -222,9 +224,6 @@ const partRules = {
   time: { taken: /^[\d:]$/u, room: 'HH:MM'.length },
   offset: { taken: /^[\d:+-]$/u, room: '±HH:MM'.length },
 } as const
-
-/** The four Line Values in the order `→` steps through them. */
-const lineValues = [6, 7, 8, 9] as const satisfies readonly LineValue[]
 
 /** The draft after a key in a field other than the Query. */
 function edited(
@@ -281,9 +280,10 @@ function withLine(
     return line === 1 ? draft : { ...draft, line: nextLine(line, -1) }
   const current = draft.lines[line - 1]
   let value: LineValue | undefined
-  if (key.rightArrow) value = current === undefined ? 6 : stepped(current, 1)
+  if (key.rightArrow)
+    value = current === undefined ? 6 : steppedValue(current, 1)
   else if (key.leftArrow)
-    value = current === undefined ? 9 : stepped(current, -1)
+    value = current === undefined ? 9 : steppedValue(current, -1)
   else value = lineValues.find((each) => String(each) === input)
   if (value === undefined) return draft
   const lines: [
@@ -297,16 +297,3 @@ function withLine(
   lines[line - 1] = value
   return { ...draft, lines }
 }
-
-function stepped(value: LineValue, by: 1 | -1): LineValue {
-  const at = lineValues.indexOf(value)
-  return lineValues[(at + by + lineValues.length) % lineValues.length] ?? value
-}
-
-function nextLine(line: LinePosition, by: 1 | -1): LinePosition {
-  return linePositions.find((each) => each === line + by) ?? line
-}
-
-const linePositions = [
-  1, 2, 3, 4, 5, 6,
-] as const satisfies readonly LinePosition[]

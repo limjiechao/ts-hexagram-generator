@@ -2,7 +2,7 @@ import type { CommandIo } from '#src/commands/entry-point.js'
 import {
   stdinUnreadableLine,
   stdoutUnwritableLine,
-  type FullScreenCastingCommand,
+  type FullScreenCommand,
 } from '#src/commands/plain-casting-wording.js'
 
 /**
@@ -14,7 +14,7 @@ import {
  */
 export function watchingStreams(
   io: CommandIo,
-  command: FullScreenCastingCommand | 'hexagram-history',
+  command: FullScreenCommand,
   ends: (line: string) => void,
 ): { readonly release: () => void } {
   const onStdin = (): void => {

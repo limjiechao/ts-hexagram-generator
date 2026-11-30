@@ -12,14 +12,15 @@ import { textWidth } from '#src/readout/text-width.js'
 import {
   following,
   moved,
-  openingScreen,
+  openingScreenOf,
   screenMoveFor,
-  tabIds,
+  tabsOf,
   wrapsText,
   type FooterContent,
   type ScreenSections,
   type TabExtent,
   type TabId,
+  type Tabs,
 } from '#src/viewer/readout-screen-model.js'
 import {
   columnsOf,
@@ -111,7 +112,8 @@ export function ReadoutScreen(props: ReadoutScreenProps): ReactElement {
     1,
     rows - chromeRows - props.queryRows - (box?.rows ?? 0),
   )
-  const [state, setState] = useState(openingScreen)
+  const tabs = tabsOf(sections)
+  const [state, setState] = useState(() => openingScreenOf(tabs))
   const active: TabId = sections.locked ? 'casting' : state.active
   const wrapWidth = Math.max(1, Math.min(innerColumns, props.wrapWidth))
 
@@ -155,6 +157,7 @@ export function ReadoutScreen(props: ReadoutScreenProps): ReactElement {
   useInput(
     (input, key) => {
       const move = screenMoveFor(input, key, {
+        tabs,
         locked: sections.locked,
         boxPans: boxOverflow > 0,
         viewportRows,
@@ -167,7 +170,7 @@ export function ReadoutScreen(props: ReadoutScreenProps): ReactElement {
       else
         setState((screen) => {
           const tab = sections.locked ? 'casting' : screen.active
-          return moved(screen, move, extentOf(views[tab]))
+          return moved(screen, move, extentOf(views[tab]), tabs)
         })
     },
     { isActive: !props.keysHeld },
@@ -190,6 +193,7 @@ export function ReadoutScreen(props: ReadoutScreenProps): ReactElement {
     { ...state, active },
     { move: 'scroll', by: 0 },
     extent,
+    tabs,
   ).positions[active]
   const shown = view.rows
     .slice(row, row + viewportRows)
@@ -241,6 +245,7 @@ export function ReadoutScreen(props: ReadoutScreenProps): ReactElement {
       </Box>
       <Box marginTop={1} height={1} flexShrink={0}>
         <TabBar
+          tabs={tabs}
           active={active}
           locked={sections.locked}
           innerColumns={innerColumns}
@@ -291,10 +296,15 @@ interface TabView {
   readonly wrappedAt: number | undefined
 }
 
-/** A tab's text; while locked, only the Casting tab has any. */
+/**
+ * A tab's text; while locked, only the Casting tab has any, and a
+ * Transformation explored has no Casting tab.
+ */
 function textOf(sections: ScreenSections, tab: TabId): string {
-  if (!sections.locked) return sections.sections[tab]
-  return tab === 'casting' ? sections.casting : ''
+  if (sections.locked) return tab === 'casting' ? sections.casting : ''
+  if ('explored' in sections)
+    return tab === 'casting' ? '' : sections.explored[tab]
+  return sections.sections[tab]
 }
 
 /** Every tab's view, built again only when its text or the width changes. */
@@ -331,10 +341,12 @@ function tabView(text: string, tab: TabId, wrapWidth: number): TabView {
  * count; while locked, the active one alone. As today.
  */
 function TabBar(props: {
+  readonly tabs: Tabs
   readonly active: TabId
   readonly locked: boolean
   readonly innerColumns: number
 }): ReactElement {
+  const tabIds: readonly TabId[] = props.tabs
   const position = tabIds.indexOf(props.active) + 1
   const cell = (tab: TabId): string =>
     ` ${numberedTabLabel(tabIds.indexOf(tab) + 1, tabLabels[tab])} `

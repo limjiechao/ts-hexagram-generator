@@ -1,9 +1,13 @@
 import type { Key } from 'ink'
 
-import type { InkSections } from '#src/readout/ink-sections.js'
+import type {
+  ExploredSections,
+  InkSections,
+} from '#src/readout/ink-sections.js'
 
 /*
- * The full-screen Readout's state, pure: its four tabs, each tab's scroll
+ * The full-screen Readout's state, pure: its four tabs, or a
+ * Transformation explored's three, each tab's scroll
  * and pan, the keys that move them, and the footer's content (CLI manual,
  * section 6.1; ADR-0009). The Readout screen holds one `ScreenState` and
  * draws it; nothing here reads the terminal or a clock, so every move is
@@ -21,6 +25,24 @@ export const tabIds = [
 export type TabId = (typeof tabIds)[number]
 
 /**
+ * The tabs of a Transformation explored in the Playground, in tab order:
+ * nothing is cast, so there is no Casting tab (CLI manual, section 5).
+ */
+export const exploredTabIds = [
+  'transformation',
+  'standing',
+  'emerging',
+] as const
+
+/** A Readout's tabs, in tab order, the digit that jumps to each its place. */
+export type Tabs = typeof tabIds | typeof exploredTabIds
+
+/** The tabs the sections have: three for a Transformation explored, else four. */
+export function tabsOf(sections: ScreenSections): Tabs {
+  return 'explored' in sections ? exploredTabIds : tabIds
+}
+
+/**
  * Whether a tab's text wraps at the wrap width: the two Hexagram tabs'
  * prose does; the Casting ledger and the Transformation's side-by-side
  * Figures never wrap and are panned instead (CLI manual, section 2).
@@ -32,11 +54,13 @@ export function wrapsText(tab: TabId): boolean {
 /**
  * What the screen shows in its tabs. While the Casting plays back, only the
  * Casting tab has text and the tab bar is locked to it; once the Readout is
- * built, all four have the Ink sections' text.
+ * built, all four have the Ink sections' text. A Transformation explored
+ * has its three tabs only, never locked.
  */
 export type ScreenSections =
   | { readonly locked: true; readonly casting: string }
   | { readonly locked: false; readonly sections: InkSections }
+  | { readonly locked: false; readonly explored: ExploredSections }
 
 /** Where one tab is scrolled to and panned to, both from 0. */
 export interface TabPosition {
@@ -52,6 +76,14 @@ export interface ScreenState {
   readonly active: TabId
   readonly positions: Readonly<Record<TabId, TabPosition>>
   readonly boxPan: number
+}
+
+/**
+ * The screen as it opens on `tabs`: on their first tab, nothing scrolled
+ * or panned.
+ */
+export function openingScreenOf(tabs: Tabs): ScreenState {
+  return { ...openingScreen, active: tabs[0] }
 }
 
 /** The screen as it opens: the Casting tab, nothing scrolled or panned. */
@@ -85,14 +117,18 @@ export type ScreenMove =
  * (one the Query box or the playback box may take instead). `Escape` and
  * `Ctrl+C` always move. While `locked`, only scrolling the Casting tab,
  * and `<` and `>` on a box that pans, move; once unlocked, `Tab` and
- * `Shift+Tab`, `]` and `[`, and the digits 1 to 4 change tab, `↑`, `↓`,
- * `PgUp`, `PgDn`, `g`, `G`, `Home` and `End` scroll by a row, by a
- * viewport less one row, or to an end, and `<` and `>` pan by a column.
+ * `Shift+Tab`, `]` and `[`, and the digits 1 to 4, or 1 to 3 for a
+ * Transformation explored, change tab, `↑`, `↓`, `PgUp`, `PgDn`, `g`, `G`,
+ * `Home` and `End` scroll by a row, by a viewport less one row, or to an
+ * end, and `<` and `>` pan by a column. `Shift+↑` and `Shift+↓` scroll
+ * nothing: the Playground chooses a Line with them. `tabs` are the four
+ * unless given.
  */
 export function screenMoveFor(
   input: string,
   key: Key,
   screen: {
+    readonly tabs?: Tabs
     readonly locked: boolean
     readonly boxPans: boolean
     readonly viewportRows: number
@@ -113,7 +149,10 @@ export function screenMoveFor(
   if (input === ']') return { move: 'tab', by: 1 }
   if (input === '[') return { move: 'tab', by: -1 }
   const digit = Number(input)
-  const jumpedTo = input.length === 1 ? tabIds[digit - 1] : undefined
+  const jumpedTo =
+    input.length === 1 && digit >= 1
+      ? (screen.tabs ?? tabIds)[digit - 1]
+      : undefined
   return jumpedTo === undefined ? undefined : { move: 'jump', to: jumpedTo }
 }
 
@@ -125,8 +164,8 @@ function scrollMoveFor(
   // A page keeps one row of the last view in sight, and moves at least
   // one row on the smallest viewport.
   const page = Math.max(1, viewportRows - 1)
-  if (key.upArrow) return { move: 'scroll', by: -1 }
-  if (key.downArrow) return { move: 'scroll', by: 1 }
+  if (key.upArrow) return key.shift ? undefined : { move: 'scroll', by: -1 }
+  if (key.downArrow) return key.shift ? undefined : { move: 'scroll', by: 1 }
   if (key.pageUp) return { move: 'scroll', by: -page }
   if (key.pageDown) return { move: 'scroll', by: page }
   if (key.home || input === 'g') return { move: 'scroll to', end: 'top' }
@@ -149,18 +188,21 @@ export interface TabExtent {
 }
 
 /**
- * The state after a move, clamped to the extent. `quit` and `interrupt`
- * change nothing here.
+ * The state after a move, clamped to the extent, `tab` moving through
+ * `tabs`, the four unless given, wrapping. `quit` and `interrupt` change
+ * nothing here.
  */
 export function moved(
   state: ScreenState,
   move: ScreenMove,
   extent: TabExtent,
+  tabs: Tabs = tabIds,
 ): ScreenState {
   switch (move.move) {
     case 'tab': {
-      const index = tabIds.indexOf(state.active) + move.by + tabIds.length
-      return { ...state, active: tabIds[index % tabIds.length] ?? 'casting' }
+      const order: readonly TabId[] = tabs
+      const index = order.indexOf(state.active) + move.by + order.length
+      return { ...state, active: order[index % order.length] ?? tabs[0] }
     }
     case 'jump':
       return { ...state, active: move.to }
