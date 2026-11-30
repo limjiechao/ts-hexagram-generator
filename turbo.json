@@ -23,6 +23,12 @@
       "dependsOn": ["^build"],
       "env": ["FORCE_COLOR"]
     },
+    // cutover.test.ts reads the root scripts, so a change to them reruns it.
+    "@hexagram/cli-adapter#test": {
+      "dependsOn": ["^build"],
+      "env": ["FORCE_COLOR"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/package.json"]
+    },
     "type:check": {
       "dependsOn": ["^build"]
     },
