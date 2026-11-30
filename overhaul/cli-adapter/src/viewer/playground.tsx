@@ -177,6 +177,10 @@ function PlaygroundBody(props: PlaygroundProps): ReactElement {
   // flow, but its Catalogue failure still ends the screen.
   const wantedKey = readoutWanted(state)?.join('')
   useEffect(() => {
+    // Read from the ref, the state as of the last key, not this render's:
+    // after a burst of keys two runs of this effect may ask for the same
+    // Readout. Neither is ever shown stale, since `readoutWanted` and the
+    // flow's dropping of a Readout no longer set decide what is shown.
     const transformation = readoutWanted(stateRef.current)
     if (transformation === undefined) return
     latestSteps.current.readout(transformation).then(
