@@ -252,12 +252,16 @@ function edited(
       : { ...draft, [focus]: [...text].slice(0, -1).join('') }
   if (key.ctrl || key.meta) return draft
   const rule = partRules[focus]
-  let typed = text
-  for (const character of input) {
-    if (!rule.taken.test(character) || typed.length >= rule.room) break
-    typed += character
-  }
-  return typed === text ? draft : { ...draft, [focus]: typed }
+  // A key, or a pasted chunk, types only when every character is one the
+  // part takes and all of it fits the part's room; otherwise nothing.
+  const typed = [...input]
+  if (
+    typed.length === 0 ||
+    typed.some((character) => !rule.taken.test(character)) ||
+    [...text].length + typed.length > rule.room
+  )
+    return draft
+  return { ...draft, [focus]: text + input }
 }
 
 /**
