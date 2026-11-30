@@ -51,7 +51,10 @@ import { scriptedTerminal, stdinEnds } from '../support/scripted-terminal.js'
 // empty one, then mounts its browse screens, which are no Viewer, in the
 // mode the table names; `Escape` on the empty list ends the run with
 // nothing written, exit 0, the Store listed once and no other port
-// touched. Every
+// touched. `hexagram-playground` full-screen builds its opening Readout
+// over a Catalogue that answers, unrecorded, then mounts the Playground,
+// which is no Viewer, in the mode the table names; `Escape` ends the run
+// with nothing written, exit 0, and no other port touched. Every
 // other ending writes exactly one line to stderr (after that prompt),
 // nothing to stdout, exits 1, and touches no port, save the
 // built maintenance runs: `--export-journal` and `--export` read the Store,
@@ -200,8 +203,9 @@ async function expectEnding(
   argv: readonly string[],
   terminal: Terminal,
   expectedStderr: string,
+  ports?: (touched: string[]) => CommandPorts,
 ): Promise<void> {
-  const result = await runCommand(command, argv, terminal)
+  const result = await runCommand(command, argv, terminal, ports)
   expect(result.stderr.join('')).toBe(expectedStderr)
   expect(result.stdout.join('')).toBe('')
   expect(result.exitCode).toBe(1)
@@ -226,11 +230,20 @@ const browses = (mode: FullScreen['mode']): BrowsesJournal => ({
   browses: mode,
 })
 
+/** A cell where `hexagram-playground` mounts the Playground in the mode named. */
+interface ExploresTransformation {
+  readonly explores: FullScreen['mode']
+}
+
+const explores = (mode: FullScreen['mode']): ExploresTransformation => ({
+  explores: mode,
+})
+
 /**
- * What a row expects: one line on stderr and exit 1, the Viewer, or the
- * browse screens.
+ * What a row expects: one line on stderr and exit 1, the Viewer, the
+ * browse screens, or the Playground.
  */
-type Cell = string | MountsViewer | BrowsesJournal
+type Cell = string | MountsViewer | BrowsesJournal | ExploresTransformation
 
 /**
  * `hexagram-random` or `hexagram-interactive` full-screen: the Viewer
@@ -333,8 +346,74 @@ async function expectQuitAtEmptyList(
 }
 
 /**
- * Asserts a row's cell: its one-line ending, the Viewer quit at once, or
- * the browse screens quit at once.
+ * The throwing ports, save a Catalogue that answers every use, unrecorded,
+ * from the bundled Catalogue, so the Playground can build its Readout.
+ */
+function portsAnsweringCatalogue(touched: string[]): CommandPorts {
+  return {
+    ...untouchablePorts(touched),
+    scriptureCatalogue: {
+      passageTexts: (...args) =>
+        bundledScriptureCatalogue.passageTexts(...args),
+      hexagramNames: (...args) =>
+        bundledScriptureCatalogue.hexagramNames(...args),
+      receivedSequenceNumber: (...args) =>
+        bundledScriptureCatalogue.receivedSequenceNumber(...args),
+      trigramNames: (...args) =>
+        bundledScriptureCatalogue.trigramNames(...args),
+      editions: (...args) => bundledScriptureCatalogue.editions(...args),
+    },
+  }
+}
+
+/**
+ * `hexagram-playground` full-screen over a Catalogue that answers: the
+ * Playground mounted once, in the mode named, on a terminal of the row's
+ * size, and `Escape` on it. The run takes the Playground down and ends
+ * with nothing on stdout or stderr, exit 0, having touched no port but
+ * the Catalogue.
+ */
+async function expectQuitAtPlayground(
+  argv: readonly string[],
+  terminal: Terminal,
+  mode: FullScreen['mode'],
+): Promise<void> {
+  const recorded: Recorded = { stdout: [], stderr: [], portsTouched: [] }
+  const screen = recordingMount({
+    columns: terminal.columns ?? 120,
+    rows: terminal.rows ?? 40,
+  })
+  try {
+    const running = playgroundCommand.run(
+      argv,
+      fakeIo(recorded, terminal, screen.mount),
+      portsAnsweringCatalogue(recorded.portsTouched),
+    )
+    const playground = await Promise.race([
+      screen.mounted(),
+      running.then((exitCode) => {
+        throw new Error(
+          `the run ended with ${String(exitCode)} and no Playground: ${recorded.stderr.join('')}`,
+        )
+      }),
+    ])
+    await waitForReady(playground.onReady)
+    playground.stdin.write(ESCAPE)
+    const exitCode = await running
+    expect(screen.screens.map((each) => each.mode)).toEqual([mode])
+    expect(playground.unmounted()).toBe(true)
+    expect(recorded.stdout.join('')).toBe('')
+    expect(recorded.stderr.join('')).toBe('')
+    expect(exitCode).toBe(0)
+    expect(recorded.portsTouched).toEqual([])
+  } finally {
+    screen.cleanUp()
+  }
+}
+
+/**
+ * Asserts a row's cell: its one-line ending, the Viewer quit at once, the
+ * browse screens quit at once, or the Playground quit at once.
  */
 async function expectCell(
   command: Command,
@@ -344,7 +423,11 @@ async function expectCell(
   ports?: (touched: string[]) => CommandPorts,
 ): Promise<void> {
   if (typeof cell === 'string') {
-    await expectEnding(command, argv, terminal, cell)
+    await expectEnding(command, argv, terminal, cell, ports)
+    return
+  }
+  if ('explores' in cell) {
+    await expectQuitAtPlayground(argv, terminal, cell.explores)
     return
   }
   await ('mounts' in cell
@@ -602,13 +685,8 @@ describe('the terminal table: each command with no options, in each column', () 
       command: 'hexagram-playground',
       run: playgroundCommand.run,
       cells: {
-        TTY: line(notBuiltLine('hexagram-playground', 'full-screen')),
-        'TTY with NO_COLOR': line(
-          notBuiltLine(
-            'hexagram-playground',
-            'full-screen, no colour, typed input',
-          ),
-        ),
+        TTY: explores('full-screen'),
+        'TTY with NO_COLOR': explores('full-screen, no colour, typed input'),
         'TTY with CI': refusal('hexagram-playground'),
         'stdout not a TTY': refusal('hexagram-playground'),
       },
@@ -709,7 +787,7 @@ describe('the environment: NO_COLOR and CI count when present and non-empty', ()
       case: 'an empty NO_COLOR on a TTY leaves hexagram-playground full-screen',
       run: playgroundCommand.run,
       terminal: tty({ NO_COLOR: '' }),
-      expected: line(notBuiltLine('hexagram-playground', 'full-screen')),
+      expected: explores('full-screen'),
     },
     {
       case: 'an empty NO_COLOR on a TTY leaves hexagram-interactive full-screen',
@@ -927,7 +1005,7 @@ describe('the height check: hexagram-manual needs 32 rows', () => {
       run: playgroundCommand.run,
       argv: [],
       terminal: tty({}, 10),
-      expected: line(notBuiltLine('hexagram-playground', 'full-screen')),
+      expected: explores('full-screen'),
     },
     {
       case: 'hexagram at 10 rows is not checked',
@@ -1067,16 +1145,21 @@ describe('options a command accepts run to its full-screen not-built line, or it
       // these ports answer; nothing else is touched.
       ports: portsAnsweringEditions,
     },
-    ...[
-      ['--script', 'simplified'],
-      ['--translation', 'x', '--translation', 'y', '--commentary', 'z'],
-      ['--yilin'],
-    ].map((argv) => ({
+    ...[['--script', 'simplified'], ['--yilin']].map((argv) => ({
       name: 'hexagram-playground',
       run: playgroundCommand.run,
       argv,
-      expected: line(notBuiltLine('hexagram-playground', 'full-screen')),
+      expected: explores('full-screen'),
     })),
+    {
+      name: 'hexagram-playground',
+      run: playgroundCommand.run,
+      argv: ['--translation', 'x', '--translation', 'y', '--commentary', 'z'],
+      // An unknown --translation is refused once checked against the
+      // Catalogue's Editions, which these ports answer.
+      expected: line(playgroundCommand.usage),
+      ports: portsAnsweringEditions,
+    },
     ...[['--script', 'simplified'], ['--']].map((argv) => ({
       name: 'hexagram-history',
       run: historyCommand.run,
