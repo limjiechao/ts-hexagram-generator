@@ -8000,3 +8000,18 @@ four counts, then press Enter.` §6.5's "a failing check in the strip"
 - Reason: ADR-0012; R-145, R-565 Q-57, R-566 (3), R-570 Q-23, R-580 Q-12,
   R-583 Q-36, R-588, R-589 Q-12, R-591 Q-33, R-595 (1), R-596 Q-66.
 - Folded into: not yet
+
+### R-598: R-597's two departures
+
+- Date: 2026-11-30
+- Raised in: M-020 slice 3 fixes (28648d29 to 593947c8)
+- Ruled by: delegate (R-423)
+- Ruling: (1) A: `onRecordDiscarded` is required; a tester adds it to the
+  `JournalBrowserProps` builders in `browse.test.tsx` and
+  `record-form.test.tsx`, assertions unchanged, and the implementer then
+  drops the `?`. (2) accepted: `discardRecorded` may switch between the
+  whole Readout and the confirmation alone rather than shrink the Readout
+  row by row. For the owner's digest: the list and the Readout make room
+  under a confirmation differently.
+- Reason: R-593 (3), R-595 (1), R-597 (3a).
+- Folded into: not yet
