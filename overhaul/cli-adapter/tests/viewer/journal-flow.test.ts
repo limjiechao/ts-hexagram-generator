@@ -18,11 +18,14 @@ import {
   type ListPlace,
 } from '#src/viewer/journal-flow.js'
 
+import { inkSectionsFixture } from '../support/readout-cases.js'
+
 // `hexagram-history`'s browse list as a pure state machine (ADR-0009; CLI
 // manual, sections 5 and 6.7): the rows, the focus and how the keys move
-// it, the filter, and the notes an Unreadable row gives, each transition
-// tested by dispatch alone. Opening, deleting and the Record form are
-// tested elsewhere. Every Query, Id and file name is invented.
+// it, the filter, the notes an Unreadable row gives, opening a
+// Consultation as a Readout and deleting one after a confirmation, each
+// transition tested by dispatch alone. The Record form is tested
+// elsewhere. Every Query, Id and file name is invented.
 
 function consultationId(suffix: string): ConsultationId {
   const text = `01M6E6AHA84T7V2M5N6P0R${suffix.padStart(4, '0')}`
@@ -469,4 +472,288 @@ describe('Enter and Ctrl+D with no row to act on do nothing', () => {
       expect(dispatch(unmatched, { event })).toStrictEqual(unmatched)
     },
   )
+})
+
+// --- Opening a Consultation ------------------------------------------------
+
+const sections = inkSectionsFixture('ink-recorded-day.json')
+
+const opened = (each: ConsultationRow): JournalEvent => ({
+  event: 'opened',
+  consultation: each.consultation,
+  sections,
+  file: each.file,
+})
+
+/** Focused on `each`, the list as it opened. */
+const focusedOn = (each: ConsultationRow, shown = listing): JournalState => {
+  const opening = openingJournal(shown)
+  const at = shown.rows.indexOf(each)
+  return dispatch(opening, ...Array.from({ length: at }, () => moved(1)))
+}
+
+describe('opening a Consultation', () => {
+  it('Enter on one starts opening it by its Id, the list kept', () => {
+    const before = focusedOn(embassy)
+    const state = dispatch(before, { event: 'open asked' })
+    expect(state).toStrictEqual({
+      stage: {
+        stage: 'opening',
+        place: placeOf(before),
+        id: embassy.consultation.id,
+      },
+      confirming: 'none',
+    })
+  })
+
+  it('once opened, shows its Readout with the file it is kept in', () => {
+    const before = focusedOn(embassy)
+    const state = dispatch(before, { event: 'open asked' }, opened(embassy))
+    expect(state).toStrictEqual({
+      stage: {
+        stage: 'readout',
+        place: placeOf(before),
+        consultation: embassy.consultation,
+        sections,
+        file: embassy.file,
+      },
+      confirming: 'none',
+    })
+  })
+
+  it('Escape on the Readout returns to the list, the same row focused, no note', () => {
+    const before = focusedOn(ford)
+    const reading = dispatch(before, { event: 'open asked' }, opened(ford))
+    expect(reading.stage.stage).toBe('readout')
+    const state = dispatch(reading, { event: 'back' })
+    expect(state).toStrictEqual({
+      stage: { stage: 'list', place: placeOf(before), note: undefined },
+      confirming: 'none',
+    })
+  })
+
+  it('Escape on the Readout returns to the list with the filter as it was', () => {
+    const filtered = dispatch(
+      openingJournal(listing),
+      { event: 'filter opened' },
+      typed('granary'),
+      moved(1),
+    )
+    expect(focusOf(filtered)).toStrictEqual(onConsultation(ford))
+    const state = dispatch(filtered, { event: 'open asked' }, opened(ford), {
+      event: 'back',
+    })
+    expect(placeOf(state).filter).toBe('granary')
+    expect(focusOf(state)).toStrictEqual(onConsultation(ford))
+  })
+
+  it.each([
+    { shown: 'Ctrl+C', event: { event: 'quit asked' } as const },
+    { shown: 'Escape', event: { event: 'back' } as const },
+    { shown: '↓', event: moved(1) },
+  ])('$shown while opening runs changes nothing', ({ event }) => {
+    const opening = dispatch(focusedOn(embassy), { event: 'open asked' })
+    expect(opening.stage.stage).toBe('opening')
+    expect(dispatch(opening, event)).toStrictEqual(opening)
+  })
+
+  it('a Consultation gone from the Journal gives the gone note and has the Journal listed again', () => {
+    const state = dispatch(
+      focusedOn(embassy),
+      { event: 'open asked' },
+      {
+        event: 'not found',
+      },
+    )
+    expect(state.stage.stage).toBe('listing')
+    expect(state.stage.stage === 'listing' && state.stage.note).toStrictEqual({
+      note: 'gone',
+    })
+  })
+
+  it('listed again after a gone Consultation: the new listing, the gone note, the row now in its place focused', () => {
+    const relisted: JournalListing = {
+      rows: [granary, ford, ferry, weir],
+      unreadable: listing.unreadable,
+    }
+    const state = dispatch(
+      focusedOn(embassy),
+      { event: 'open asked' },
+      { event: 'not found' },
+      { event: 'listed', listing: relisted },
+    )
+    expect(state.stage.stage).toBe('list')
+    expect(placeOf(state).listing).toStrictEqual(relisted)
+    expect(noteOf(state)).toStrictEqual({ note: 'gone' })
+    expect(focusOf(state)).toStrictEqual(onConsultation(ford))
+  })
+})
+
+// --- Deleting a Consultation ------------------------------------------------
+
+/** Ctrl+D then Y on `each`, the deletion running. */
+const deletingOf = (each: ConsultationRow, shown = listing): JournalState =>
+  dispatch(
+    focusedOn(each, shown),
+    { event: 'delete asked' },
+    {
+      event: 'confirmed',
+    },
+  )
+
+describe('deleting a Consultation', () => {
+  it('Ctrl+D on one asks first, the list unchanged', () => {
+    const before = focusedOn(embassy)
+    const state = dispatch(before, { event: 'delete asked' })
+    expect(state).toStrictEqual({ stage: before.stage, confirming: 'delete' })
+  })
+
+  it('N keeps it: the list as it was', () => {
+    const before = focusedOn(embassy)
+    const asking = dispatch(before, { event: 'delete asked' })
+    expect(asking.confirming).toBe('delete')
+    expect(dispatch(asking, { event: 'cancelled' })).toStrictEqual(before)
+  })
+
+  it.each([
+    { shown: 'Ctrl+C', event: { event: 'quit asked' } as const },
+    { shown: 'Escape', event: { event: 'back' } as const },
+    { shown: '↓', event: moved(1) },
+    { shown: 'Enter', event: { event: 'open asked' } as const },
+  ])('$shown while the confirmation is open changes nothing', ({ event }) => {
+    const asking = dispatch(focusedOn(embassy), { event: 'delete asked' })
+    expect(asking.confirming).toBe('delete')
+    expect(dispatch(asking, event)).toStrictEqual(asking)
+  })
+
+  it('Y starts deleting it by its Id', () => {
+    const before = focusedOn(embassy)
+    expect(deletingOf(embassy)).toStrictEqual({
+      stage: {
+        stage: 'deleting',
+        place: placeOf(before),
+        id: embassy.consultation.id,
+      },
+      confirming: 'none',
+    })
+  })
+
+  it.each([
+    { shown: 'Ctrl+C', event: { event: 'quit asked' } as const },
+    { shown: 'Escape', event: { event: 'back' } as const },
+    { shown: 'Ctrl+D', event: { event: 'delete asked' } as const },
+  ])('$shown while deleting runs changes nothing', ({ event }) => {
+    const deleting = deletingOf(embassy)
+    expect(deleting.stage.stage).toBe('deleting')
+    expect(dispatch(deleting, event)).toStrictEqual(deleting)
+  })
+
+  it('once deleted, the Journal is listed again with the deleted note to come', () => {
+    const state = dispatch(deletingOf(embassy), { event: 'deleted' })
+    expect(state.stage.stage).toBe('listing')
+    expect(state.stage.stage === 'listing' && state.stage.note).toStrictEqual({
+      note: 'deleted',
+    })
+    expect(state.confirming).toBe('none')
+  })
+
+  it('listed again: the new listing, the deleted note, the row now in the deleted one’s place focused', () => {
+    const relisted: JournalListing = {
+      rows: [granary, ford, ferry, weir],
+      unreadable: listing.unreadable,
+    }
+    const state = dispatch(
+      deletingOf(embassy),
+      { event: 'deleted' },
+      { event: 'listed', listing: relisted },
+    )
+    expect(state.stage.stage).toBe('list')
+    expect(placeOf(state).listing).toStrictEqual(relisted)
+    expect(noteOf(state)).toStrictEqual({ note: 'deleted' })
+    expect(focusOf(state)).toStrictEqual(onConsultation(ford))
+  })
+
+  it('the last Consultation deleted, with Unreadable rows after it: the first Unreadable row, now in its place', () => {
+    const relisted: JournalListing = {
+      rows: [granary, embassy, ford, ferry],
+      unreadable: listing.unreadable,
+    }
+    const state = dispatch(
+      deletingOf(weir),
+      { event: 'deleted' },
+      { event: 'listed', listing: relisted },
+    )
+    expect(focusOf(state)).toStrictEqual(onUnreadable(noFrontmatter))
+  })
+
+  it('the last row deleted: the row that is now last', () => {
+    const noUnreadable: JournalListing = { ...listing, unreadable: [] }
+    const relisted: JournalListing = {
+      rows: [granary, embassy, ford, ferry],
+      unreadable: [],
+    }
+    const state = dispatch(
+      deletingOf(weir, noUnreadable),
+      { event: 'deleted' },
+      { event: 'listed', listing: relisted },
+    )
+    expect(focusOf(state)).toStrictEqual(onConsultation(ferry))
+  })
+
+  it('the only row deleted: nothing focused, the deleted note', () => {
+    const one: JournalListing = { rows: [granary], unreadable: [] }
+    const state = dispatch(
+      deletingOf(granary, one),
+      { event: 'deleted' },
+      { event: 'listed', listing: emptyListing },
+    )
+    expect(state.stage.stage).toBe('list')
+    expect(focusOf(state)).toBeUndefined()
+    expect(noteOf(state)).toStrictEqual({ note: 'deleted' })
+  })
+
+  it('a deletion that fails stays on the list, the row focused, with the deleteFailed note', () => {
+    const before = focusedOn(embassy)
+    const state = dispatch(deletingOf(embassy), { event: 'delete failed' })
+    expect(state).toStrictEqual({
+      stage: {
+        stage: 'list',
+        place: placeOf(before),
+        note: { note: 'deleteFailed' },
+      },
+      confirming: 'none',
+    })
+  })
+
+  it('after a failed deletion, Ctrl+D asks again, and Y deletes again', () => {
+    const failed = dispatch(deletingOf(embassy), { event: 'delete failed' })
+    const asking = dispatch(failed, { event: 'delete asked' })
+    expect(asking.confirming).toBe('delete')
+    const again = dispatch(asking, { event: 'confirmed' })
+    expect(again.stage.stage).toBe('deleting')
+    expect(again.stage.stage === 'deleting' && again.stage.id).toBe(
+      embassy.consultation.id,
+    )
+  })
+
+  it('Ctrl+D while the filter is open asks too, and the filter is kept through the deletion', () => {
+    const filtered = dispatch(
+      openingJournal(listing),
+      { event: 'filter opened' },
+      typed('granary'),
+    )
+    const relisted: JournalListing = {
+      rows: [embassy, ford, ferry, weir],
+      unreadable: listing.unreadable,
+    }
+    const state = dispatch(
+      filtered,
+      { event: 'delete asked' },
+      { event: 'confirmed' },
+      { event: 'deleted' },
+      { event: 'listed', listing: relisted },
+    )
+    expect(placeOf(state).filter).toBe('granary')
+    expect(focusOf(state)).toStrictEqual(onConsultation(ford))
+  })
 })
