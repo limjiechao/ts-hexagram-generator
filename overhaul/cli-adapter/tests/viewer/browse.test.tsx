@@ -2482,3 +2482,102 @@ describe('the run: opening and deleting, further rows', () => {
     ])
   })
 })
+
+// --- The confirmation on a short terminal, and quitting during a re-list --
+
+describe('the delete confirmation’s prompt on a short terminal', () => {
+  it.each([
+    { columns: 60, rows: 8 },
+    { columns: 60, rows: 9 },
+  ])(
+    'at $columns×$rows: the prompt is on screen, and Y deletes',
+    async ({ columns, rows }) => {
+      const remove = removedAs({ outcome: 'deleted' })
+      const browser = await browse(listing, {
+        columns,
+        rows,
+        steps: {
+          remove,
+          list: listedAs({ rows: [embassyRow, festivalRow], unreadable: [] }),
+        },
+      })
+      browser.stdin.write(CTRL_D)
+      await waitFor(() =>
+        expect(browser.plain()).toContain(deleteConsultationWording.prompt),
+      )
+      await waitForReady(
+        vi.mocked(browser.props.onConfirmationReady ?? vi.fn()),
+      )
+      expect(fitsTerminal(browser.frame(), columns, rows)).toBe(true)
+      browser.stdin.write('y')
+      await waitFor(() => expect(remove).toHaveBeenCalledWith(granary.id))
+      expect(remove).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it('at 60×40, N gives back the list and footer as they were', async () => {
+    const browser = await browse(listing, { columns: 60, rows: 40 })
+    await waitFor(() => expect(browser.plain()).toContain(granaryRow.file))
+    await yieldMacrotask()
+    const before = browser.frame()
+    browser.stdin.write(CTRL_D)
+    await waitFor(() =>
+      expect(browser.plain()).toContain(deleteConsultationWording.prompt),
+    )
+    await waitForReady(vi.mocked(browser.props.onConfirmationReady ?? vi.fn()))
+    browser.stdin.write('n')
+    await waitFor(() => expect(browser.frame()).toBe(before))
+    expect(browser.steps.remove).not.toHaveBeenCalled()
+  })
+})
+
+describe('the run: quitting while the Journal is listed again after a deletion', () => {
+  it.each([
+    { key: 'Ctrl+C', act: (run: Run) => run.browser.stdin.write(CTRL_C) },
+    { key: 'a SIGINT', act: (run: Run) => run.terminal.interrupt() },
+  ])(
+    '$key: exit 0 at once, nothing on stderr, the Deletion Record kept',
+    async ({ act }) => {
+      const journalFolder = await temporaryJournal()
+      await keepAll(journalFolder, [granary, embassy])
+      const ports = portsOver(journalFolder, [])
+      const store = ports.consultationStore
+      let lists = 0
+      let relisting = false
+      const released = deferred()
+      const run = await start({
+        ports: {
+          ...ports,
+          consultationStore: {
+            ...store,
+            list: async () => {
+              lists += 1
+              if (lists > 1) {
+                relisting = true
+                await released.promise
+              }
+              return store.list()
+            },
+          },
+        },
+      })
+      try {
+        run.browser.stdin.write(CTRL_D)
+        await deleteAskedInRun(run, granaryHeadline)
+        run.browser.stdin.write('y')
+        await waitFor(() => expect(relisting).toBe(true))
+        expect(await keptConsultations(journalFolder)).toStrictEqual([embassy])
+        await yieldMacrotask()
+        act(run)
+        await waitFor(() => expect(run.browser.unmounted()).toBe(true))
+        expect(await run.exitCode()).toBe(0)
+        expect(run.terminal.stderr()).toBe('')
+        expect(await freshStore(journalFolder).deletionRecords()).toStrictEqual(
+          [{ consultationId: granary.id, deletedAt: clockMoment }],
+        )
+      } finally {
+        released.settle()
+      }
+    },
+  )
+})
