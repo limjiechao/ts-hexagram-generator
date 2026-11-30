@@ -45,5 +45,17 @@ export type LineBreaks = 'kept' | 'one line'
  * `"First line\r\nSecond line"` as `"First line Second line"`.
  */
 export function shownOnTerminal(text: string, lineBreaks: LineBreaks): string {
-  throw new Error('not built', { cause: { text, lineBreaks } })
+  const safe = text.replaceAll(otherControlCharacter, controlCharacterShown)
+  return lineBreaks === 'kept'
+    ? safe.replaceAll(lineBreak, '\n')
+    : safe.replaceAll(runOfLineBreaks, ' ')
 }
+
+/** A Cc character that is no part of a line break. */
+const otherControlCharacter = /(?![\n\r])\p{Cc}/gu
+
+/** One line break: CR LF, a lone CR, or LF, so LF then CR is two. */
+const lineBreak = /\r\n|\r|\n/gu
+
+/** A run of line breaks, of whatever kinds. */
+const runOfLineBreaks = /[\n\r]+/gu

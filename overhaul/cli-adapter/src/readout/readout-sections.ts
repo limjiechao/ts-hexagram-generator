@@ -19,6 +19,7 @@ import {
 } from '#src/readout/figure-rows.js'
 import { ledgerGrid, type LedgerRow } from '#src/readout/ledger-grid.js'
 import type { Palette } from '#src/readout/palette.js'
+import { shownOnTerminal } from '#src/readout/terminal-safe.js'
 import { padToColumn, textWidth } from '#src/readout/text-width.js'
 
 /*
@@ -57,7 +58,7 @@ function editionBlocks(
 function querySection(readout: ConsultationReadout, palette: Palette): string {
   return (
     `${palette.heading}${wording.query}:\n\n` +
-    `  ${palette.emphasis}${indented(readout.query)}\n` +
+    `  ${palette.emphasis}${indented(shownOnTerminal(readout.query, 'kept'))}\n` +
     `  ${palette.muted}${divinedAtText(readout.divinedAt)}`
   )
 }
