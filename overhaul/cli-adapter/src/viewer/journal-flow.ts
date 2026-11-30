@@ -1,0 +1,277 @@
+import type { Consultation } from '@hexagram/consultation-journal/consultation'
+import type { ConsultationId } from '@hexagram/consultation-journal/consultation-id'
+import type { UtcOffset } from '@hexagram/consultation-journal/divined-at'
+import type { UnreadableFile } from '@hexagram/consultation-journal/unreadable-file'
+
+import type { InkSections } from '#src/readout/ink-sections.js'
+import type { RowHexagram } from '#src/viewer/journal-wording.js'
+import type {
+  RecordDraft,
+  RecordEntry,
+  RecordRefusal,
+} from '#src/viewer/record-flow.js'
+
+/*
+ * `hexagram-history`'s screens as a pure state machine (ADR-0009): the
+ * browse list with its filter, an opened Readout, deleting with a
+ * confirmation, and the Record a Consultation form (CLI manual, sections
+ * 6.1, 6.7 and 6.8). It calls no port and reads no clock or terminal
+ * size; the screen feeds it events and runs the steps it asks for. None of
+ * it is a Viewer: no casting runs here (CONTEXT.md, Viewer).
+ *
+ * In order:
+ *
+ * 1. `list`: the Journal's rows, the Consultations newest first, then the
+ *    Unreadable files, one focused; `↑`/`↓` move, wrapping at the ends,
+ *    `PgUp`/`PgDn` move a page, `g`/`G` jump to the ends. `/` opens the
+ *    filter: typed keys then narrow the Consultations, by use case 4's own
+ *    rule (`narrowedBy`), and `Escape` clears and closes it. A footer note
+ *    stays until the next key.
+ * 2. `Enter` on a Consultation: `opening`, while use case 5 loads it again
+ *    by its Id and its Readout is built; then `readout`, the tabs unlocked.
+ *    `Escape` there returns to `list`, the same row focused, the filter as
+ *    it was. `Enter` on an Unreadable row opens nothing: the `cannotOpen`
+ *    note.
+ * 3. `Ctrl+D` on a Consultation asks `deleteConsultation`; `Y` runs use
+ *    case 6, `deleting`, then the Journal is listed again and the row now
+ *    at the deleted one's place is focused, or the last row. `Ctrl+D` on
+ *    an Unreadable row deletes nothing: the `cannotDelete` note.
+ * 4. `r` on the list opens `recording`, the form; `Enter` checks it and,
+ *    when every field passes, runs use case 2, `keeping`; once kept the
+ *    Readout opens as in 2, with the kept line in its footer, and `Escape`
+ *    returns to the list listed again, the new Consultation focused. A
+ *    failed keep returns to the form, filled, with `recordFailedLine`.
+ *    `Escape` or `Ctrl+C` on a form with anything in it asks
+ *    `discardRecord` first.
+ * 5. `Ctrl+C` anywhere quits, asking first only where quitting would lose
+ *    something: a form with anything in it. `Escape` on the list quits.
+ *
+ * Every step that only reads, and every Clock or Random Source read, ends
+ * the screens on its failure; a failed write stays on screen to be tried
+ * again (CLI manual, section 6.1).
+ */
+
+/** A Consultation's row: the Consultation and what its second line names. */
+export interface ConsultationRow {
+  readonly consultation: Consultation
+  readonly standing: RowHexagram
+  /** Absent for X之X, which has no Moving Line. */
+  readonly emerging: RowHexagram | undefined
+}
+
+/**
+ * The Journal as the list shows it: every Consultation's row, newest
+ * first by Divined At (use case 4's order), and every Unreadable file.
+ */
+export interface JournalListing {
+  readonly rows: readonly ConsultationRow[]
+  readonly unreadable: readonly UnreadableFile[]
+}
+
+/** What the list keeps across an opened Readout or the form. */
+export interface ListPlace {
+  readonly listing: JournalListing
+  /** The filter's text, `undefined` while the filter is closed. */
+  readonly filter: string | undefined
+  /** The focused row: a Consultation's Id, or an Unreadable file's location. */
+  readonly focus:
+    | { readonly row: 'consultation'; readonly id: ConsultationId }
+    | { readonly row: 'unreadable'; readonly location: string }
+    | undefined
+}
+
+/** A footer note on the list, until the next key (`journalNotes`). */
+export type ListNote =
+  | { readonly note: 'cannotOpen'; readonly file: UnreadableFile }
+  | { readonly note: 'cannotDelete'; readonly location: string }
+  | { readonly note: 'deleted' }
+  | { readonly note: 'deleteFailed' }
+  | { readonly note: 'gone' }
+
+export type JournalStage =
+  | {
+      readonly stage: 'list'
+      readonly place: ListPlace
+      readonly note: ListNote | undefined
+    }
+  | {
+      readonly stage: 'opening'
+      readonly place: ListPlace
+      readonly id: ConsultationId
+      /** Set when it was just recorded, so its footer says it was kept. */
+      readonly kept: boolean
+    }
+  | {
+      readonly stage: 'readout'
+      readonly place: ListPlace
+      readonly consultation: Consultation
+      readonly sections: InkSections
+      readonly file: string
+      readonly kept: boolean
+    }
+  | {
+      readonly stage: 'deleting'
+      readonly place: ListPlace
+      readonly id: ConsultationId
+    }
+  | {
+      readonly stage: 'listing'
+      readonly place: ListPlace
+      /** The row to focus once listed, by its Id. */
+      readonly focusing: ConsultationId | undefined
+      readonly note: ListNote | undefined
+    }
+  | {
+      readonly stage: 'recording'
+      readonly place: ListPlace
+      readonly draft: RecordDraft
+      readonly refusal: RecordRefusal | undefined
+      readonly keepFailed: boolean
+    }
+  | {
+      readonly stage: 'keeping'
+      readonly place: ListPlace
+      readonly draft: RecordDraft
+      readonly entry: RecordEntry
+    }
+
+/**
+ * Which confirmation is open over the stage, if any: `deleteConsultation`,
+ * or `discardRecord` asked by `Escape`, which confirmed returns to the
+ * list, or by `Ctrl+C`, which confirmed quits.
+ */
+export type JournalConfirming =
+  | 'none'
+  | 'delete'
+  | 'discard and go back'
+  | 'discard and quit'
+
+export interface JournalState {
+  readonly stage: JournalStage
+  readonly confirming: JournalConfirming
+}
+
+export type JournalEvent =
+  | { readonly event: 'moved'; readonly by: 1 | -1 | 'page up' | 'page down' }
+  | { readonly event: 'jumped'; readonly to: 'first' | 'last' }
+  | { readonly event: 'filter opened' }
+  | {
+      readonly event: 'filter edited'
+      readonly edit: (filter: string) => string
+    }
+  | { readonly event: 'open asked' }
+  | {
+      readonly event: 'opened'
+      readonly consultation: Consultation
+      readonly sections: InkSections
+      readonly file: string
+    }
+  | { readonly event: 'not found' }
+  | { readonly event: 'delete asked' }
+  | { readonly event: 'deleted' }
+  | { readonly event: 'delete failed' }
+  | { readonly event: 'listed'; readonly listing: JournalListing }
+  | { readonly event: 'record asked'; readonly offset: UtcOffset }
+  | {
+      readonly event: 'form edited'
+      readonly edit: (draft: RecordDraft) => RecordDraft
+    }
+  | { readonly event: 'record entered' }
+  | { readonly event: 'recorded'; readonly consultation: Consultation }
+  | { readonly event: 'record failed' }
+  /** `Escape`: back from a Readout or the form, clear the filter, or quit. */
+  | { readonly event: 'back' }
+  /** `Ctrl+C`, or a `SIGINT` from outside. */
+  | { readonly event: 'quit asked' }
+  | { readonly event: 'confirmed' }
+  | { readonly event: 'cancelled' }
+
+/**
+ * A port's failure that ends the screens, as the run's line names it after
+ * `hexagram-history: `: `the Journal cannot be read` when listing or
+ * opening fails, `the Scripture Catalogue cannot be read` when a row's
+ * names or a Readout cannot be built, and the Clock's or Random Source's
+ * when a Deletion Record or a Recorded Consultation's Id cannot be made.
+ */
+export type JournalFailure =
+  | { readonly failure: 'journal read' }
+  | { readonly failure: 'catalogue' }
+  | { readonly failure: 'clock' }
+  | { readonly failure: 'random source' }
+
+/**
+ * The steps the screens run over the ports, each settling with its
+ * outcome; a port's failure that ends the screens is `failed` with what
+ * failed, and an error that is no port's failure rejects.
+ */
+export interface JournalSteps {
+  /** Use case 4 with an empty filter, each row's Hexagrams named. */
+  readonly list: () => Promise<
+    | { readonly outcome: 'listed'; readonly listing: JournalListing }
+    | ({ readonly outcome: 'failed' } & JournalFailure)
+  >
+  /**
+   * Use case 5 by Id, then its Readout through use case 3 and the
+   * Catalogue, and the file it is kept in; `gone` when the Store no longer
+   * holds it.
+   */
+  readonly open: (id: ConsultationId) => Promise<
+    | {
+        readonly outcome: 'opened'
+        readonly consultation: Consultation
+        readonly sections: InkSections
+        readonly file: string
+      }
+    | { readonly outcome: 'gone' }
+    | ({ readonly outcome: 'failed' } & JournalFailure)
+  >
+  /** Use case 6: `not deleted` when the Store cannot be written. */
+  readonly remove: (
+    id: ConsultationId,
+  ) => Promise<
+    | { readonly outcome: 'deleted' }
+    | { readonly outcome: 'not deleted' }
+    | ({ readonly outcome: 'failed' } & JournalFailure)
+  >
+  /**
+   * The system's current UTC offset, the Clock's, which the form opens
+   * holding (an editable part of Divined At); read as `r` opens the form.
+   */
+  readonly currentOffset: () =>
+    | { readonly outcome: 'read'; readonly offset: UtcOffset }
+    | ({ readonly outcome: 'failed' } & JournalFailure)
+  /** Use case 2: `not kept` when the Store cannot be written. */
+  readonly record: (
+    entry: RecordEntry,
+  ) => Promise<
+    | { readonly outcome: 'kept'; readonly consultation: Consultation }
+    | { readonly outcome: 'not kept' }
+    | ({ readonly outcome: 'failed' } & JournalFailure)
+  >
+}
+
+/** How the screens end; the run then restores the terminal. */
+export type JournalEnding =
+  /** Quit, by `Escape` on the list or `Ctrl+C`, confirmed where asked. */
+  | { readonly ending: 'quit' }
+  /** A port failed where nothing can go on; its line, exit 1. */
+  | ({ readonly ending: 'failed' } & JournalFailure)
+  /**
+   * An error that is no port's failure, thrown once the terminal is
+   * restored. A deletion or keep already running completes first.
+   */
+  | { readonly ending: 'threw'; readonly error: unknown }
+
+/** The screens as they open, on a Journal already listed. */
+export function openingJournal(listing: JournalListing): JournalState {
+  throw new Error('not built', { cause: listing })
+}
+
+/** The state after an event; an event the stage does not take changes nothing. */
+export function nextJournalState(
+  state: JournalState,
+  event: JournalEvent,
+  rows: { readonly page: number },
+): JournalState {
+  throw new Error('not built', { cause: { state, event, rows } })
+}
