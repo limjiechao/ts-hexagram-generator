@@ -574,6 +574,6 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
   the last spawning each root script under `CI` and expecting M-010's
   refusal line.
 - Open questions: none open; ruled in R-355.
-- Commits: slice 1 ending 95c419c
+- Commits: slice 1 ending 95c419c; slice 2 ending c207dac
 - Notes: about 1,500 lines, three slices. The owner migrates the real Journal
   after it lands; no agent opens `consultations/`.

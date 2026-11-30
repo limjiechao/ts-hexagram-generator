@@ -903,3 +903,13 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Owner touches: 1 (R-600); delegate rulings: 4 (R-599, R-601 to R-603) plus test approvals
 - Landed: 29 commits ending 95c419c
 - Notes: the implementer ran a read-only `git stash list` once; the tester ran a formatter in write mode on one test file. For the owner's digest: Shift+↑/↓ no longer scroll in any Readout.
+
+### Iteration 61 — M-021 — 2026-12-01
+
+- Attempt: 1/2 (slice 2 of 3; R-058) · Outcome: landed on matters
+- Tests: `by` added to every quitting ending's rows (R-601 Q-40); Home's flow, `home.test.tsx` (Acceptance), the hand-off rows, `recordFullScreenRun` and the Home frame rows; approved R-604; two test conflicts ruled test-side (R-605: the four runs report `{ exitCode, interrupted }`; `journalFolder` kept a getter); review rows R-606.
+- Build: `by` required; Record's stages lifted out of the browse screens; the four built runs return `FullScreenOutcome`; `recordFullScreenRun`; Home's flow, banner (ADR-0014's three lines) and screen; `homeFullScreenRun` with one SIGINT listener; `hexagram` wired; `not-built.ts` deleted. Review CHANGES: a SIGINT between the menu and an item still opened the item, and Home's notes were cut at their start; fixed under R-606.
+- Verify: slice-2 tests · type:check · lint:check · format · drift:check · drift:prove · build and test forced 23/23 and 46/46 · `TURBO_FORCE=true pnpm test:stress:once` (no FULL TURBO), on matters; no `consultations/`
+- Owner touches: 0; delegate rulings: 3 (R-604 to R-606) plus test approvals
+- Landed: 24 commits ending c207dac
+- Notes: the implementer and the tester each ran a read-only `git stash list` once. For the owner's digest: a SIGINT an item ignores while it holds stays latched; history's pre-mount stream gap left for a later Matter. Slice 3 (the cutover) lands in its own PR on the owner's word (R-600 Q-36).
