@@ -24,34 +24,40 @@ import type { JournalSteps } from '#src/viewer/journal-flow.js'
  * with its one line and no screen at all.
  *
  * Every Consultation recorded in the run and kept is named once the
- * screen is restored, whatever the ending: first one `consultationKeptLine`
- * for each, in the order they were kept, then the ending's own line, if
- * any. The run counts them from the `record` steps it watches, so a
- * stream's ending names them too.
+ * screen is restored, whatever the ending, by one `consultationKeptLine`.
+ * The run writes the lines in the order their events happened: each kept
+ * line as its keep settled, a failure's line as the failure was met. A
+ * stream's line always comes last: a step the stream's ending lets
+ * complete settles after it, but its line goes before the stream's, as
+ * in the casting commands. The run learns of each from the steps it
+ * watches, so a stream's ending names every Consultation kept.
  *
  * Its endings, each once the screen is restored:
  *
  * - quit, by `Escape` on the list or `Ctrl+C`, confirmed where the form
  *   holds something or a Recorded Consultation's keep failed: the kept
  *   lines, if any, exit 0;
- * - the Journal cannot be read, at the start or when listing again or
- *   opening: the kept lines, then `hexagram-history: the Journal cannot be
- *   read`, exit 1;
+ * - the Journal cannot be read, when listing again or opening: the kept
+ *   lines, then `hexagram-history: the Journal cannot be read`, exit 1;
+ *   at the start, before anything is drawn or kept, that line alone;
  * - the Catalogue cannot be read, for the rows' names or an opened
  *   Readout: the kept lines, then `hexagram-history: the Scripture
  *   Catalogue cannot be read`, exit 1;
  * - the Catalogue fails while a Recorded Consultation's Readout is built:
- *   it is kept all the same, then the kept lines, this one's last, or
- *   instead of it the Journal line, `hexagram-history: the Journal cannot
- *   be written`, should its keep fail; then the Catalogue line, exit 1;
+ *   it is kept all the same; the earlier kept lines, then the Catalogue
+ *   line, then this one's kept line, or the Journal line,
+ *   `hexagram-history: the Journal cannot be written`, should its keep
+ *   fail; then the stream's line, should a stream have ended meanwhile;
+ *   exit 1;
  * - the Clock or the Random Source fails, for a Deletion Record's moment,
  *   the form's opening offset, or a Recorded Consultation's Id: the kept
  *   lines, then its `portFailureLine`, exit 1, nothing more deleted or
  *   kept;
  * - stdin ends or cannot be read, or stdout cannot be written: a Readout
  *   being built for a Record, a deletion or a keep already running
- *   completes first, the Readout's keep with it; then the kept lines and
- *   the stream's line, exit 1;
+ *   completes first, the Readout's keep with it; the kept lines, the
+ *   lines of what completed, each in the order it settled, then the
+ *   stream's line; exit 1;
  * - an error that is no port's failure: the kept lines, then it is thrown,
  *   the first one met.
  *
