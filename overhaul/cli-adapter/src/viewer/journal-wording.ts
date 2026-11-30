@@ -1,0 +1,314 @@
+import type { DivinedAt } from '@hexagram/consultation-journal/divined-at'
+import type { DivisionMethod } from '@hexagram/consultation-journal/division-method'
+import type { LinePosition } from '@hexagram/oracle/line-position'
+import type { LineValue } from '@hexagram/oracle/line-value'
+
+import type { ConfirmationWording } from '#src/viewer/viewer-wording.js'
+
+/*
+ * Every string `hexagram-history`'s full-screen screens draw besides the
+ * Readout's own sections, whose bytes are the fixtures' (ADR-0013): the
+ * browse list, its filter, its Unreadable rows, the delete confirmation,
+ * the opened Readout's title and footer, and the Record a Consultation
+ * form (CLI manual, sections 5, 6.7 and 6.8). Each says whether it is
+ * today's, edited to the glossary's terms, or new; today's history browser
+ * has no Record form, so all of the form's wording is new.
+ *
+ * Reused, not repeated: the Query box's placeholder and `blankQueryLine`,
+ * the keep's `keepingLine` and `consultationKeptLine`, the Readout's
+ * `keyHints.readout` layout, the scroll status, and the reasons an
+ * Unreadable file failed to load, `unreadableReasonText`, which the
+ * maintenance reports already share with the footer below. What the run
+ * writes to stderr once the screen is restored is `journalFailureLine`,
+ * `portFailureLine`, `stdinUnreadableLine` and `stdoutUnwritableLine`.
+ *
+ * Text from outside the CLI, a Query or an Unreadable file's name, is
+ * passed through `shownOnTerminal` before any of these take it. Nothing
+ * here relies on colour alone (ADR-0010): an Unreadable row is marked by
+ * text, a refusal starts with `✗`.
+ */
+
+// --- The browse list ------------------------------------------------------
+
+/**
+ * The list's title, naming the Journal and counting both kinds of record,
+ * each count of one in the singular: `Journal · 40 consultations · 2
+ * unreadable`, `Journal · 1 consultation · 0 unreadable`. Both counts are
+ * the whole Journal's, whatever the filter. Today's is `Past Consultations
+ * · consultations/ · 40 consultations · 2 unreadable`, its unreadable count
+ * shown only when not 0.
+ */
+export function journalTitle(counts: {
+  readonly consultations: number
+  readonly unreadable: number
+}): string {
+  throw new Error('not built', { cause: counts })
+}
+
+/**
+ * A Consultation's row, two lines (CLI manual, section 5). The first is
+ * its Divined At in brackets, `divinedAtText`'s words, then its Query on
+ * one line, cut at its end with `…` where the row is too narrow; a
+ * date-only Divined At is padded so every Query starts in one column:
+ *
+ * ```
+ * [2026-11-02 21:14] Should the granary at Greyfen Hold be rebuilt before winter?
+ * [2026-10-28]       Will Steward Aelric's embassy to Westmill succeed?
+ * ```
+ *
+ * As today, but today's first line has no date-only form.
+ */
+export function rowHeadline(divinedAt: DivinedAt, query: string): string {
+  throw new Error('not built', { cause: { divinedAt, query } })
+}
+
+/** A Hexagram as a row names it: its Received Sequence Number and one name. */
+export interface RowHexagram {
+  readonly receivedSequenceNumber: number
+  /**
+   * The first name the Reading Preference shows: the Chinese name, in the
+   * preference's script, as the Transformation tab's side-by-side cells
+   * show it.
+   */
+  readonly name: string
+}
+
+/**
+ * A Consultation's row's second line, under the Query: four spaces, the
+ * Standing Hexagram, then two spaces, `──▶` and the Emerging Hexagram when
+ * a Line moves: `    #1 乾  ──▶ #44 姤`, or `    #2 坤`. Today's names each
+ * Hexagram by its Wilhelm–Baynes English name too; the names now follow
+ * the Reading Preference.
+ */
+export function rowHexagrams(
+  standing: RowHexagram,
+  emerging: RowHexagram | undefined,
+): string {
+  throw new Error('not built', { cause: { standing, emerging } })
+}
+
+/**
+ * An Unreadable file's row, two lines, listed after the Consultations. The
+ * first marks it by text and names the file, `[unreadable] 2026-10-01--
+ * 01M6E6AHA84T7V2M5N6P0R1S2K.md`; the second, indented as a
+ * Consultation's, is `unreadableReasonText`'s reason, `    its Casting
+ * does not replay to its Transformation`. Today's reads `[unreadable —
+ * <reason>]` over the path.
+ */
+export function unreadableRow(
+  location: string,
+  reason: string,
+): readonly [string, string] {
+  throw new Error('not built', { cause: { location, reason } })
+}
+
+/**
+ * In the list's place while the Journal holds no Consultation and no
+ * Unreadable file. Today's reads `No consultations yet.` and `Run
+ * hexagram-random or hexagram-interactive first.`
+ */
+export const emptyJournalLines: readonly string[] = [
+  'The Journal holds no Consultation yet.',
+  'Press r to record one, or cast one with hexagram-random, hexagram-interactive or hexagram-manual.',
+]
+
+/**
+ * In the Consultations' place while the filter matches none; any
+ * Unreadable rows are still listed below it. New: today's list is blank.
+ */
+export const noMatchLine = 'No Consultation has a Query containing the filter.'
+
+/**
+ * The filter's row, above the list while the filter is open: `Filter:
+ * granary` with a cursor, then on the right the number of Consultations
+ * it keeps, `3 matches`, `1 match`. Today's reads `Filter <text>`.
+ */
+export function filterRow(filter: string, matches: number): string {
+  throw new Error('not built', { cause: { filter, matches } })
+}
+
+// --- The footer -----------------------------------------------------------
+
+/**
+ * The footer's key hints, one line each, in the Readout's `·` layout, by
+ * what the screen is doing.
+ */
+export const journalKeyHints = {
+  /**
+   * The list, with no filter typed. Today's reads `↑/↓ nav · PgUp/PgDn
+   * page · g/G first/last · Enter load · / filter · ^D delete · ESC quit`.
+   */
+  list: '↑↓ move · PgUp/PgDn page · g/G ends · Enter open · / filter · r record · Ctrl+D delete · Esc quit',
+  /**
+   * While the filter is open: typed keys go to it. Today's reads `Esc
+   * clear filter · Enter load · ^D delete`.
+   */
+  filtering: '↑↓ move · Enter open · Ctrl+D delete · Esc clear filter',
+  /** The Journal empty. Today's reads `ESC quit`. */
+  empty: 'r record · Esc quit',
+  /**
+   * An opened Readout. Today's reads `Tab switch · ↑↓ scroll · </> pan ·
+   * g/G ends · Esc back to history`.
+   */
+  readout: 'Tab switch · ↑↓ scroll · </> pan · g/G ends · Esc back',
+} as const
+
+/**
+ * The footer's bottom line on the list: the file the focused Consultation
+ * is kept in, as today, until a key brings one of these instead, which
+ * stays until the next key.
+ *
+ * - `cannotOpen`: `Enter` on an Unreadable row, `Cannot open — its Casting
+ *   does not replay to its Transformation`, the reason
+ *   `unreadableReasonText`'s. As today.
+ * - `cannotDelete`: `Ctrl+D` on an Unreadable row, naming the file: `Cannot
+ *   delete — 2026-10-01--01M6….md is an Unreadable file; deal with it by
+ *   hand.` Today deletes it.
+ * - `deleted`: after a deletion: `Consultation deleted; its Deletion Record
+ *   is kept.` Today's reads `✓ Deleted <path>`.
+ * - `deleteFailed`: `The Journal cannot be written. Press Ctrl+D to try
+ *   again.` New.
+ * - `gone`: `Enter` on a Consultation no longer in the Journal, its file
+ *   removed since the list was read: `That Consultation is no longer in the
+ *   Journal.` New.
+ */
+export const journalNotes = {
+  cannotOpen: (reason: string): string => {
+    throw new Error('not built', { cause: reason })
+  },
+  cannotDelete: (location: string): string => {
+    throw new Error('not built', { cause: location })
+  },
+  deleted: 'Consultation deleted; its Deletion Record is kept.',
+  deleteFailed: 'The Journal cannot be written. Press Ctrl+D to try again.',
+  gone: 'That Consultation is no longer in the Journal.',
+} as const
+
+/**
+ * Asked before deleting the focused Consultation (CLI manual, section
+ * 6.7): its title, then the row's first line, `rowHeadline`'s, and the
+ * permanence. Today's reads `Delete consultation`, the row, the path,
+ * `This permanently deletes the file — it cannot be undone.` and `Press Y
+ * to delete · N to cancel`.
+ */
+export function deleteConsultation(headline: string): ConfirmationWording {
+  throw new Error('not built', { cause: headline })
+}
+
+/** `deleteConsultation`'s fixed lines, around the row's headline. */
+export const deleteConsultationWording = {
+  title: 'Delete this Consultation?',
+  permanence:
+    'Deleting is permanent: only a Deletion Record of it is kept, so a merge never brings it back.',
+  prompt: 'Press Y to delete · N to keep it',
+} as const
+
+// --- An opened Readout ----------------------------------------------------
+
+/**
+ * The title line above an opened Consultation's Query, as the casting
+ * Viewers' titles name their Division Method: `Consultation · Physical
+ * Division`, `… · Virtual Division`, `… · Automatic Division`, or
+ * `Consultation · Recorded` for a Recorded Consultation. Today's is
+ * `Consultation · loaded <its timestamp>`. Its footer's bottom line is
+ * `consultationKeptLine`'s, `Consultation kept in <file>.`, the file it is
+ * kept in, as after a keep.
+ */
+export function openedTitle(
+  divisionMethod: DivisionMethod | undefined,
+): string {
+  throw new Error('not built', { cause: divisionMethod })
+}
+
+// --- Record a Consultation ------------------------------------------------
+
+/** The Record form's title line. New. */
+export const recordTitle = 'Record a Consultation'
+
+/**
+ * The form's field labels, in `Tab` order (CLI manual, section 6.8). The
+ * Query field is the casting Viewers' Query box, its placeholder
+ * `Enter your Query.` and its paste rule shared.
+ */
+export const recordLabels = {
+  query: 'Query',
+  divinedAt: 'Divined At',
+  transformation: 'Transformation',
+} as const
+
+/**
+ * Divined At's three parts, each a placeholder while empty: the date,
+ * required; the time, which left empty records the date alone; and the
+ * UTC offset, which opens holding the system's current offset, editable,
+ * and applies only with a time.
+ */
+export const divinedAtPlaceholders = {
+  date: 'YYYY-MM-DD',
+  time: 'HH:MM',
+  offset: '±HH:MM',
+} as const
+
+/** The dim hint under Divined At. */
+export const divinedAtHint =
+  'A date, or a date and time with its UTC offset. Leave the time empty for the date alone.'
+
+/**
+ * A Line of the Transformation field, Line 6 at the top to Line 1 at the
+ * bottom, as the Readout draws a Figure: `Line 6  8 Young Yin`, or `Line 6
+ * ·` while unset. The Line Values' names are the glossary's.
+ */
+export function recordLine(
+  line: LinePosition,
+  value: LineValue | undefined,
+): string {
+  throw new Error('not built', { cause: { line, value } })
+}
+
+/** The Line Values' names, as `recordLine` shows them. */
+export const lineValueNames: Readonly<Record<LineValue, string>> = {
+  6: 'Old Yin',
+  7: 'Young Yang',
+  8: 'Young Yin',
+  9: 'Old Yang',
+}
+
+/** The dim hint under the Transformation field. */
+export const transformationHint =
+  'Type 6, 7, 8 or 9, or step with ←/→. ↑↓ choose the Line.'
+
+/**
+ * Under the form after `Enter`, until the next edit, the first field that
+ * fails in `Tab` order, each starting `✗`: the Query's is plain casting's
+ * `blankQueryLine` after the mark.
+ */
+export const recordRefusals = {
+  date: '✗ Divined At needs a date that exists, written YYYY-MM-DD.',
+  time: '✗ The time must be HH:MM, from 00:00 to 23:59, or empty.',
+  offset: '✗ The UTC offset must be ±HH:MM, from -12:00 to +14:00.',
+  lines: '✗ Set all six Line Values.',
+} as const
+
+/**
+ * The form's footer bottom line while the Recorded Consultation is kept
+ * is `keepingLine`; once the keep has failed, until `Enter` tries again:
+ * `The Journal cannot be written. Press Enter to try again.` New.
+ */
+export const recordFailedLine =
+  'The Journal cannot be written. Press Enter to try again.'
+
+/** The form's key hints, in the casting Viewers' layout. New. */
+export const recordKeyHints =
+  'Enter: record   Tab/Shift+Tab: field   Esc: back   Ctrl+C: quit'
+
+/**
+ * Asked before leaving the form, by `Escape` or `Ctrl+C`, once anything is
+ * typed or set, so a stray key never loses it. New.
+ */
+export const discardRecord: ConfirmationWording = {
+  title: 'Leave without recording?',
+  body: [
+    'What is typed has not been kept.',
+    'Confirming leaves the form and keeps nothing.',
+  ],
+  prompt: 'Press Y to discard · N to go on',
+}
