@@ -7908,3 +7908,26 @@ four counts, then press Enter.` §6.5's "a failing check in the strip"
   4's rule); bidi Cf characters are kept; any key clears a note.
 - Reason: R-533, R-574, R-580 Q-21, R-589 Q-2, R-592 Q-39.
 - Folded into: not yet
+
+### R-594: M-020 slice 2's tests; Q-M-020-51 to -61
+
+- Date: 2026-11-30
+- Raised in: M-020 slice 2 (tester's 0c54d43c, 2494a568, 722533f3)
+- Ruled by: delegate (R-423)
+- Ruling: approved, with four rows added red for approval before the build:
+  (1) stdin ends or stdout fails while opening runs → the stream's line at
+  once, exit 1, nothing written, the Clock unread; (2) a gone Consultation
+  with the filter open keeps the filter text, shows the note and lists
+  again; (3) a Catalogue failure in the re-list after a delete → the
+  deletion done (file removed, Deletion Record kept), the Catalogue line,
+  exit 1; (4) Ctrl+D on an opened Readout opens no confirmation and calls no
+  `remove`. Q-51 A (after a gone Consultation, focus on the row now in its
+  place). Q-52 A (Ctrl+D after a failed deletion asks again). Q-53 A (keys
+  while opening or deleting runs are dropped, not queued). Q-54 A (Escape on
+  the delete confirmation cancels, as N). Q-55 A. Q-56 A (the Deletion
+  Record's moment is exactly the Clock's at Y, one read). Q-57 A (a stream
+  ending while opening runs ends at once; nothing is owed). Q-58 A. Q-59 A.
+  Q-60 A. Q-61 A. For the owner's digest: Q-52, Q-53, Q-57.
+- Reason: ADR-0012, ADR-0037; manual §6.1, §6.7; R-521, R-556 Q-13, R-566,
+  R-574, R-589 Q-9, Q-13, Q-14, Q-24, R-592 Q-49.
+- Folded into: not yet
