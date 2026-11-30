@@ -84,6 +84,16 @@ import {
 
 ## Install globally from local source
 
+> **Before migrating the Journal to the overhaul's CLI**, check whether a legacy install is still on your `PATH`, for each of the six names:
+>
+> ```bash
+> for name in hexagram hexagram-random hexagram-interactive hexagram-manual hexagram-playground hexagram-history; do
+>   command -v "$name"
+> done
+> ```
+>
+> Unlink any that resolve to a legacy install (for Option 1 below, `pnpm --filter @hexagram/cli uninstall --global`). A globally linked legacy `hexagram` would write version-1 files into the migrated Journal. From the cutover on, run the CLI from this checkout's root scripts, `pnpm hexagram` and the others.
+
 The CLI bins are exposed by the `@hexagram/cli` workspace package (under `apps/cli`). Until publishing lands you can install them globally from your local clone.
 
 `hexagram` opens on a Home menu from which you can cast a new consultation or browse past ones. The `hexagram-random` and `hexagram-interactive` CLIs present the reading directly in a full-screen tabbed viewer by default (Casting / Transformation / Standing Hexagram / Emerging Hexagram tabs), opening on the Casting tab — a record of the eighteen stalk divisions that produced the hexagram. Pass `--plain` (or `--no-ui`) for the classic scrolling console output; non-interactive (piped) runs fall back to plain output automatically. Either mode saves the reading as a timestamped `.md` under `consultations/`.
