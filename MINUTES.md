@@ -869,3 +869,12 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Owner touches: 1 (R-590); delegate rulings: 5 (R-589, R-591 to R-593) plus test approvals
 - Landed: 32 commits ending b41df26
 - Notes: the drafter ran a read-only `git stash list` once (R-589). Later Matters logged: R-574 for the maintenance reports' file names; text width for zero-width and emoji characters.
+
+### Iteration 58 — M-020 — 2026-11-30
+
+- Attempt: 1/2 (slice 2 of 3; R-058) · Outcome: landed on matters
+- Tests: opening and deleting in the flow, the screens and the run; approved R-594 (Q-51 to -61) with four rows added; review rows R-595.
+- Build: the flow's opening and deleting stages; `openedTitle` and `deleteConsultation`; the opened Readout and the delete confirmation in `JournalBrowser`; `open` and `remove` in the run, with their endings. Review APPROVE, finding no path that deletes twice or without its own Y; fixed under R-595: the delete prompt always on screen, and Ctrl+C quits during a re-list.
+- Verify: slice-2 tests · type:check · lint:check · format · drift:check · drift:prove · build and test forced 23/23 and 46/46 · `TURBO_FORCE=true pnpm test:stress:once` (no FULL TURBO), on matters; no `consultations/`
+- Owner touches: 0; delegate rulings: 2 (R-594, R-595) plus test approvals
+- Landed: 11 commits ending ed83b58
