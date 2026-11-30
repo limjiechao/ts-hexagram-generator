@@ -20,7 +20,7 @@ export const reachable = {
   'hexagram-random': [],
   'hexagram-interactive': [],
   'hexagram-manual': [],
-  'hexagram-playground': ['full-screen', 'full-screen, no colour, typed input'],
+  'hexagram-playground': [],
   'hexagram-history': [
     '--import-legacy',
     '--rerender-bodies',
