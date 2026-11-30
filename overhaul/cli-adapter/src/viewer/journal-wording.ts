@@ -6,7 +6,12 @@ import { divinedAtText } from '@hexagram/presentation/build-readout'
 
 import { counted } from '#src/commands/maintenance-reports.js'
 import { padToColumn } from '#src/readout/text-width.js'
-import type { ConfirmationWording } from '#src/viewer/viewer-wording.js'
+import {
+  automaticViewerTitle,
+  physicalViewerTitle,
+  virtualViewerTitle,
+  type ConfirmationWording,
+} from '#src/viewer/viewer-wording.js'
 
 /*
  * Every string `hexagram-history`'s full-screen screens draw besides the
@@ -213,7 +218,11 @@ export const journalNotes = {
  * to delete · N to cancel`.
  */
 export function deleteConsultation(headline: string): ConfirmationWording {
-  throw new Error('not built', { cause: headline })
+  return {
+    title: deleteConsultationWording.title,
+    body: [headline, deleteConsultationWording.permanence],
+    prompt: deleteConsultationWording.prompt,
+  }
 }
 
 /** `deleteConsultation`'s fixed lines, around the row's headline. */
@@ -238,7 +247,16 @@ export const deleteConsultationWording = {
 export function openedTitle(
   divisionMethod: DivisionMethod | undefined,
 ): string {
-  throw new Error('not built', { cause: divisionMethod })
+  switch (divisionMethod) {
+    case 'physical':
+      return physicalViewerTitle
+    case 'virtual':
+      return virtualViewerTitle
+    case 'automatic':
+      return automaticViewerTitle
+    case undefined:
+      return 'Consultation · Recorded'
+  }
 }
 
 // --- Record a Consultation ------------------------------------------------
