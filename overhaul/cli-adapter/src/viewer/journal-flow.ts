@@ -348,13 +348,118 @@ export function nextJournalState(
   event: JournalEvent,
   rows: { readonly page: number },
 ): JournalState {
+  const { stage, confirming } = state
+  if (confirming === 'delete') return onDeleteAsked(state, event)
+  // The Record form, and its confirmations, are not built yet.
+  if (confirming !== 'none') return state
+  switch (stage.stage) {
+    case 'list':
+      return onListStage(stage, event, rows.page) ?? state
+    case 'opening':
+      if (event.event === 'opened')
+        return shown({
+          stage: 'readout',
+          place: stage.place,
+          consultation: event.consultation,
+          sections: event.sections,
+          file: event.file,
+        })
+      if (event.event === 'not found')
+        return listingAgain(stage.place, { note: 'gone' })
+      return state
+    case 'readout':
+      return event.event === 'back'
+        ? shown({ stage: 'list', place: stage.place, note: undefined })
+        : state
+    case 'deleting':
+      if (event.event === 'deleted')
+        return listingAgain(stage.place, { note: 'deleted' })
+      if (event.event === 'delete failed')
+        return shown({
+          stage: 'list',
+          place: stage.place,
+          note: { note: 'deleteFailed' },
+        })
+      return state
+    case 'listing':
+      return event.event === 'listed'
+        ? shown({
+            stage: 'list',
+            place: relisted(stage.place, event.listing, stage.focusing),
+            note: stage.note,
+          })
+        : state
+    default:
+      return state
+  }
+}
+
+/** A stage with no confirmation open. */
+const shown = (stage: JournalStage): JournalState => ({
+  stage,
+  confirming: 'none',
+})
+
+/** The Journal to be listed again, the place kept, with `note` to come. */
+const listingAgain = (place: ListPlace, note: ListNote): JournalState =>
+  shown({ stage: 'listing', place, focusing: undefined, note })
+
+/**
+ * The list's keys; `Enter` and `Ctrl+D` on a Consultation open it, or ask
+ * before deleting it, the list kept as it is behind.
+ */
+function onListStage(
+  stage: Extract<JournalStage, { readonly stage: 'list' }>,
+  event: JournalEvent,
+  page: number,
+): JournalState | undefined {
+  const { place } = stage
+  const { focus } = place
+  if (focus?.row === 'consultation') {
+    if (event.event === 'open asked')
+      return shown({ stage: 'opening', place, id: focus.id })
+    if (event.event === 'delete asked')
+      return { stage: { ...stage, note: undefined }, confirming: 'delete' }
+  }
+  const after = onList(place, event, page)
+  return after === undefined ? undefined : shown({ stage: 'list', ...after })
+}
+
+/**
+ * The delete confirmation holds every key: `Y` deletes the focused
+ * Consultation by its Id, `N` or `Escape` keeps it.
+ */
+function onDeleteAsked(state: JournalState, event: JournalEvent): JournalState {
   const { stage } = state
-  // Opening, deleting and the Record form are not built yet: every stage
-  // but the list takes no event.
-  if (stage.stage !== 'list' || state.confirming !== 'none') return state
-  const after = onList(stage.place, event, rows.page)
-  if (after === undefined) return state
-  return { stage: { stage: 'list', ...after }, confirming: 'none' }
+  if (event.event === 'cancelled') return { stage, confirming: 'none' }
+  if (event.event !== 'confirmed' || stage.stage !== 'list') return state
+  const { focus } = stage.place
+  return focus?.row === 'consultation'
+    ? shown({ stage: 'deleting', place: stage.place, id: focus.id })
+    : state
+}
+
+/**
+ * The place over the Journal listed again, the filter kept: the row asked
+ * for by `focusing` if listed; otherwise the row now at the focused one's
+ * place, or the last row, or none.
+ */
+function relisted(
+  place: ListPlace,
+  listing: JournalListing,
+  focusing: ConsultationId | undefined,
+): ListPlace {
+  const after = { listing, filter: place.filter }
+  const now = listedRows(after)
+  const asked = now.find(
+    (each) => each.row === 'consultation' && each.id === focusing,
+  )
+  if (asked !== undefined) return { ...after, focus: asked }
+  const at = Math.max(
+    0,
+    listedRows(place).findIndex((each) => sameRow(each, place.focus)),
+  )
+  return { ...after, focus: now[Math.min(at, now.length - 1)] }
 }
 
 /** A row of the list as the focus names it. */
@@ -455,9 +560,9 @@ function onList(
 }
 
 /**
- * `Enter` or `Ctrl+D` on the focused row: on an Unreadable file, the note
- * that it opens or deletes nothing. With no row focused, nothing but the
- * note gone; on a Consultation too, opening and deleting being unbuilt.
+ * `Enter` or `Ctrl+D` on a row that is no Consultation: on an Unreadable
+ * file, the note that it opens or deletes nothing; with no row focused,
+ * nothing but the note gone.
  */
 function asked(
   place: ListPlace,
