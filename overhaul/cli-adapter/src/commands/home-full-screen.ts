@@ -1,10 +1,21 @@
 import type { ReadingPreference } from '@hexagram/scripture-catalogue/reading-preference'
+import { createElement } from 'react'
 
 import type {
   CommandIo,
   CommandPorts,
   ExitCode,
 } from '#src/commands/entry-point.js'
+import type { FullScreenOutcome } from '#src/commands/full-screen.js'
+import { historyFullScreenRun } from '#src/commands/history-full-screen.js'
+import { interactiveFullScreenRun } from '#src/commands/interactive-full-screen.js'
+import { manualFullScreenRun } from '#src/commands/manual-full-screen.js'
+import { playgroundFullScreenRun } from '#src/commands/playground-full-screen.js'
+import { randomFullScreenRun } from '#src/commands/random-full-screen.js'
+import { recordFullScreenRun } from '#src/commands/record-full-screen.js'
+import { watchingStreams } from '#src/commands/watching-streams.js'
+import type { HomeEnding, HomeItem } from '#src/viewer/home-flow.js'
+import { Home } from '#src/viewer/home.js'
 import type {
   PhysicalPace,
   PlaybackPace,
@@ -49,18 +60,19 @@ import type {
  *   run's outcome `interrupted`: Home quits too, exit 0, nothing more
  *   written.
  *
- * The run holds one `SIGINT` listener from its start to its end. While
- * the menu or an item is mounted, that screen's own listener hears a
- * `SIGINT` and the run's does nothing; between the two, as one is taken
- * down and the next mounted, the run's quits Home, exit 0, so no
- * `SIGINT` ever falls to the process's default and ends it with 130.
+ * The run holds one `SIGINT` listener from its start to its end. A
+ * `SIGINT` it hears takes effect as soon as the current screen or item
+ * ends: Home quits, exit 0, and is not mounted again. While the menu or
+ * an item is mounted, that screen's own listener hears the `SIGINT` too
+ * and ends it, so the effect is at once; between screens, no `SIGINT`
+ * ever falls to the process's default and ends it with 130.
  *
  * Its endings, each once the screen is restored:
  *
  * - quit from the menu, by `Escape`, `Ctrl+C` or a `SIGINT`: exit 0,
  *   nothing more written;
- * - an item's run `interrupted`, or a `SIGINT` between screens: exit 0,
- *   nothing more written;
+ * - an item's run `interrupted`, or a `SIGINT` the run heard while that
+ *   item was in hand: exit 0, nothing more written;
  * - an item's run ends with exit 1, its line already written: Home is
  *   not mounted again, exit 1;
  * - stdin ends or cannot be read, or stdout cannot be written, on the
@@ -91,11 +103,141 @@ export interface HomeOptions {
 }
 
 /** `hexagram` full-screen: Home, each item it opens, then its ending. */
-export function homeFullScreenRun(
+export async function homeFullScreenRun(
   io: CommandIo,
   ports: CommandPorts,
   preference: ReadingPreference,
   options: HomeOptions,
 ): Promise<ExitCode> {
-  throw new Error('not built', { cause: { io, ports, preference, options } })
+  let interrupted = false
+  // Settles the menu's wait, while the menu is up.
+  let menuInterrupted: (() => void) | undefined
+  const interrupt = (): void => {
+    interrupted = true
+    menuInterrupted?.()
+  }
+  io.signals.on('SIGINT', interrupt)
+  try {
+    let focus: HomeItem | undefined
+    for (;;) {
+      if (interrupted) return 0
+      const ending = await menu(io, options, focus, (settle) => {
+        menuInterrupted = settle
+      })
+      menuInterrupted = undefined
+      if (ending.by === 'interrupt') return 0
+      if (ending.by === 'stream') {
+        io.stderr.write(`${ending.line}\n`)
+        return 1
+      }
+      const home = ending.ending
+      if (home.ending === 'quit') return 0
+      if (home.ending === 'threw') throw home.error
+      const outcome = await opened(home.item, io, ports, preference, options)
+      if (outcome.exitCode === 1) return 1
+      if (outcome.interrupted || interrupted) return 0
+      focus = home.item
+    }
+  } finally {
+    io.signals.off('SIGINT', interrupt)
+  }
+}
+
+const command = 'hexagram'
+
+/** How the menu ended: as Home ended, by a stream's line, or by a `SIGINT`. */
+type MenuEnding =
+  | { readonly by: 'home'; readonly ending: HomeEnding }
+  | { readonly by: 'stream'; readonly line: string }
+  | { readonly by: 'interrupt' }
+
+/**
+ * Home's menu, `focus` focused: mounted, heard until it ends or a stream
+ * does, then taken down, every listener it added removed. `interrupted`
+ * is handed the settle a `SIGINT` the run hears ends the menu with.
+ */
+async function menu(
+  io: CommandIo,
+  options: HomeOptions,
+  focus: HomeItem | undefined,
+  interrupted: (settle: () => void) => void,
+): Promise<MenuEnding> {
+  const colour = options.mode === 'full-screen'
+  // The first ending wins: Home's own, a stream's, or a SIGINT's.
+  let settle: ((ending: MenuEnding) => void) | undefined
+  const ended = new Promise<MenuEnding>((settled) => {
+    settle = settled
+  })
+  interrupted(() => {
+    settle?.({ by: 'interrupt' })
+  })
+  const streams = watchingStreams(io, command, (line) => {
+    settle?.({ by: 'stream', line })
+  })
+  try {
+    const mounted = io.mountFullScreen({
+      mode: options.mode,
+      viewer: createElement(Home, {
+        focus,
+        colour,
+        // A still banner under `NO_COLOR`, as the mode says.
+        animated: colour,
+        bannerIntervalMs: options.bannerIntervalMs,
+        signals: io.signals,
+        onEnd: (ending) => {
+          settle?.({ by: 'home', ending })
+        },
+      }),
+    })
+    const ending = await ended
+    await mounted.unmount()
+    return ending
+  } finally {
+    streams.release()
+  }
+}
+
+/**
+ * The item chosen, opened by its own command's full-screen run with the
+ * options that command takes, Home's own ports passed on as they are.
+ */
+function opened(
+  item: HomeItem,
+  io: CommandIo,
+  ports: CommandPorts,
+  preference: ReadingPreference,
+  options: HomeOptions,
+): Promise<FullScreenOutcome> {
+  // The two casting items with a slider take typed input under `NO_COLOR`
+  // or with `--numeric-input`, as their own commands' table does.
+  const castingMode =
+    options.mode === 'full-screen' && !options.numericInput
+      ? 'full-screen'
+      : 'full-screen, typed input'
+  switch (item) {
+    case 'virtual':
+      return interactiveFullScreenRun(io, ports, preference, {
+        mode: castingMode,
+        wrapWidth: options.wrapWidth,
+        pace: options.virtualPace,
+      })
+    case 'automatic':
+      return randomFullScreenRun(io, ports, preference, {
+        mode: castingMode,
+        wrapWidth: options.wrapWidth,
+        pace: options.automaticPace,
+      })
+    case 'physical':
+      return manualFullScreenRun(io, ports, preference, {
+        mode: options.mode,
+        wrapWidth: options.wrapWidth,
+        pace: options.physicalPace,
+      })
+    case 'record':
+      return recordFullScreenRun(io, ports, preference, options.mode)
+    case 'browse':
+      return historyFullScreenRun(io, ports, preference, options.mode)
+    case 'explore':
+      return playgroundFullScreenRun(io, ports, preference, options.mode)
+  }
 }
