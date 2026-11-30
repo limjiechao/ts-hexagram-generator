@@ -39,7 +39,7 @@ import { scriptedTerminal, stdinEnds } from '../support/scripted-terminal.js'
 
 // The command frame, driven in process: each command parses its options,
 // applies the terminal table of the CLI manual (section 2), and ends in a
-// refusal, a usage line or a not-built line, or, for `hexagram-random` and
+// refusal or a usage line, or, for `hexagram-random` and
 // `hexagram-interactive` in plain mode over a stdin that ends at once, the
 // Query prompt (after `hexagram-interactive`'s welcome) and then the
 // Query-not-given line. `hexagram-random` and `hexagram-interactive`
@@ -1127,7 +1127,7 @@ describe('order: a usage refusal wins over the terminal', () => {
   })
 })
 
-describe('options a command accepts run to its full-screen not-built line, or its Viewer', () => {
+describe('options a command accepts reach its full-screen run: its Viewer, the browse screens, the Playground or Home; an unknown --translation is the usage line', () => {
   const huge = '123456789012345678901234567890'
   const rows: readonly {
     readonly name: string
