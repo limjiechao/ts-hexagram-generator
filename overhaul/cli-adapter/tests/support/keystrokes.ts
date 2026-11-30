@@ -13,5 +13,9 @@ export const ARROW_DOWN = '\u001B[B'
 export const ARROW_RIGHT = '\u001B[C'
 export const ARROW_LEFT = '\u001B[D'
 
+/** Shift+↑ and Shift+↓, as xterm and most terminals send them. */
+export const SHIFT_ARROW_UP = '\u001B[1;2A'
+export const SHIFT_ARROW_DOWN = '\u001B[1;2B'
+
 export const TAB = '\t'
 export const CTRL_R = '\u0012'
