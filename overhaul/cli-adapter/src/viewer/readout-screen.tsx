@@ -390,8 +390,13 @@ export function Scrollbar(props: {
     1,
     Math.floor((viewportRows * viewportRows) / rows),
   )
-  const handleTop = Math.floor(
-    (row * (viewportRows - handleRows)) / Math.max(1, rows - viewportRows),
+  // Clamped, so a row past the last full viewport, as the browse list's
+  // last page shows, keeps the handle in the bottom cell.
+  const handleTop = Math.min(
+    viewportRows - handleRows,
+    Math.floor(
+      (row * (viewportRows - handleRows)) / Math.max(1, rows - viewportRows),
+    ),
   )
   const cells = Array.from({ length: viewportRows }, (_, index) =>
     index >= handleTop && index < handleTop + handleRows ? '█' : '░',
