@@ -7888,3 +7888,23 @@ four counts, then press Enter.` §6.5's "a failing check in the strip"
 - Reason: ADR-0010; manual §6.1, §6.7; CONTEXT.md (Query); R-306, R-521,
   R-557, R-574, R-589, R-590; AGENTS.md §6.
 - Folded into: not yet
+
+### R-593: M-020 slice 1's review items
+
+- Date: 2026-11-30
+- Raised in: M-020 slice 1 review (ae48be8d to 67af5d85; CHANGES)
+- Ruled by: delegate (R-423)
+- Ruling: fixed now, a tester pinning each first: (1) `hexagram-history`
+  checks parse, Reading Preference, then mode, as its ratified header and
+  R-580 Q-21 say; `--translation bogus` not on a TTY, or under CI, gives the
+  usage line, exit 1, no port touched. (2) the scrollbar handle stays
+  visible on the last page (5 Consultations at 60×9, `G`). (3)
+  `ConsultationRow.file` is required; a tester adds `file` to the four row
+  builders, assertions unchanged. (4) any key clears a footer note, whether
+  or not the list acts on it. Noted only: (5) the Consultation's path, made
+  by the Store, stays raw; (6) zero-width and emoji width is logged for a
+  later text-width Matter; (7) `counted` stays where it is. For the owner's
+  digest: `narrowedBy` does no full case folding or normalisation (use case
+  4's rule); bidi Cf characters are kept; any key clears a note.
+- Reason: R-533, R-574, R-580 Q-21, R-589 Q-2, R-592 Q-39.
+- Folded into: not yet
