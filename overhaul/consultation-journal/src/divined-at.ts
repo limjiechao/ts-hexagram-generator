@@ -83,6 +83,29 @@ export function isDay(value: {
   )
 }
 
+/**
+ * The Moment a wall clock reads on `date` at `time`, in `offset`: hours 0
+ * to 23, minutes and seconds 0 to 59 and milliseconds 0 to 999, whole
+ * numbers; undefined for any other time. It is the one place a date and
+ * time in an offset becomes an instant: the record codec reads a stored
+ * Moment through it, and the CLI's Record a Consultation form builds the
+ * Divined At the user enters with it, seconds and milliseconds 0
+ * (ADR-0046). Drafted: the codec's own arithmetic is to move here,
+ * unchanged.
+ */
+export function momentAt(
+  date: Day,
+  time: {
+    readonly hours: number
+    readonly minutes: number
+    readonly seconds: number
+    readonly milliseconds: number
+  },
+  offset: UtcOffset,
+): Moment | undefined {
+  throw new Error('not built', { cause: { date, time, offset } })
+}
+
 function daysInMonth(year: number, month: number): number {
   if (month === 2) return isLeapYear(year) ? 29 : 28
   return [4, 6, 9, 11].includes(month) ? 30 : 31
