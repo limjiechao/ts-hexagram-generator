@@ -11,6 +11,7 @@ import {
   isDay,
   isUtcOffset,
   localDate,
+  momentAt,
   type Day,
   type DivinedAt,
   type Moment,
@@ -330,29 +331,18 @@ function decodeDivinedAt(value: unknown): DivinedAt | undefined {
   const dateTime = dateTimePattern.exec(value)?.groups
   if (dateTime === undefined) return undefined
   const day = calendarDay(dateTime)
-  const hours = Number(dateTime.hours)
-  const minutes = Number(dateTime.minutes)
-  const seconds = Number(dateTime.seconds)
   const { offset = '' } = dateTime
-  if (day === undefined || hours > 23 || minutes > 59 || seconds > 59) {
-    return undefined
-  }
-  if (!isUtcOffset(offset)) return undefined
-  // Date.UTC reads the years 0 to 99 as 1900 to 1999, so the date is set on
-  // its own.
-  const instant = new Date(0)
-  instant.setUTCFullYear(day.year, day.month - 1, day.day)
-  instant.setUTCHours(
-    hours,
-    minutes,
-    seconds,
-    Number(dateTime.milliseconds ?? 0),
-  )
-  return {
-    precision: 'moment',
-    epochMilliseconds: instant.getTime() - offsetMinutes(offset) * 60_000,
+  if (day === undefined || !isUtcOffset(offset)) return undefined
+  return momentAt(
+    day,
+    {
+      hours: Number(dateTime.hours),
+      minutes: Number(dateTime.minutes),
+      seconds: Number(dateTime.seconds),
+      milliseconds: Number(dateTime.milliseconds ?? 0),
+    },
     offset,
-  }
+  )
 }
 
 function calendarDay(
