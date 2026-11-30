@@ -8094,3 +8094,31 @@ interrupted }`, returned by the runs Home opens, is accepted (Tier B);
   digest: `FullScreenOutcome` and the widened ending types.
 - Reason: ADR-0014; R-306, R-593 (3), R-598 (1), R-599, R-600.
 - Folded into: not yet
+
+### R-602: M-021 slice 1's tests; Q-M-021-41 to -48
+
+- Date: 2026-11-30
+- Raised in: M-021 slice 1 (tester's 70a2e1d9, 10551818, 4480ee34, ceed9474,
+  8353bcb7)
+- Ruled by: delegate (R-423)
+- Ruling: approved, with rows added red for approval before the build: the
+  digits 4, 5 and 0 change no tab, set no Line and ask for no Readout
+  (Q-42); a Catalogue failure building a stale Readout ends the run, its
+  line, exit 1 (Q-43); while the opening Readout is built, a SIGINT gives
+  exit 0 with `interrupted: true` and nothing written, and each stream
+  ending gives its line alone, exit 1 (Q-44); Shift+←/→ step the Line as
+  ←/→ (Q-46); `hexagram-playground` joins the frame rows that check the
+  Reading Preference before the mode, a bad `--translation` under CI or not
+  on a TTY giving the usage line (Q-47); at about 40 columns the Lines and
+  `linesHint` are cut at the end, one row each (Q-48). Q-41 A (opens on the
+  Transformation tab). Q-45 A (the chosen Line marked by the Record form's
+  `> `, moved to shared wording refactor-only). Accepted: literal stream and
+  Catalogue lines until the unions widen; `expectEnding`'s optional ports.
+  On the build: a section row whose fixture does not hold its named
+  Transformation is raised as a question; the entry point reading
+  `journalFolder` is a defect, not a row to relax. The tester's one write-mode
+  `oxfmt` is recorded. For the owner's digest: Q-43, Q-44, Q-46, Q-48.
+- Reason: ADR-0012, ADR-0024, ADR-0026, ADR-0037; manual §5, §6.1, §6.6,
+  §6.8; R-306, R-521, R-533, R-561, R-580 Q-21, R-593 (1), R-599, R-600,
+  R-601; AGENTS.md §5.
+- Folded into: not yet
