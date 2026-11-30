@@ -321,7 +321,7 @@ describe('the screen: a footer note too wide for the terminal', () => {
   function bottomLine(screen: Mounted): string {
     const lines = screen.lines()
     const hints = lines.findIndex((each) => each.includes(homeKeyHints))
-    if (hints < 0) throw new Error('no key hints shown')
+    if (hints === -1) throw new Error('no key hints shown')
     return (lines[hints + 1] ?? '').trim()
   }
 
@@ -338,10 +338,10 @@ describe('the screen: a footer note too wide for the terminal', () => {
     const screen = await mountHome({ columns: 60, rows: 31 })
     await press(screen, ...downTo('physical'))
     screen.stdin.write(ENTER)
-    const start = tooShortForPhysical(31).slice(0, 20)
-    await waitFor(() => expect(screen.plain()).toContain(start))
+    const noteStart = tooShortForPhysical(31).slice(0, 20)
+    await waitFor(() => expect(screen.plain()).toContain(noteStart))
     const shown = bottomLine(screen)
-    expect(shown.startsWith(start)).toBe(true)
+    expect(shown.startsWith(noteStart)).toBe(true)
     expect(shown).not.toContain(tooShortForPhysical(31).slice(-12))
   })
 })
