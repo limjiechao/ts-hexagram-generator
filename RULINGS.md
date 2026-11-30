@@ -8015,3 +8015,33 @@ four counts, then press Enter.` §6.5's "a failing check in the strip"
   under a confirmation differently.
 - Reason: R-593 (3), R-595 (1), R-597 (3a).
 - Folded into: not yet
+
+### R-599: M-021's drafted surface; Q-M-021-1 to -39
+
+- Date: 2026-11-30
+- Raised in: M-021 draft (969140b1 to 671c9db1)
+- Ruled by: delegate (R-423); Q-1, Q-2, Q-11/Q-12, Q-20, Q-26/Q-27, Q-28,
+  Q-29, Q-30/Q-31, Q-32, Q-33 and Q-36 referred to the owner
+- Ruling: the surface is ratified except where held or changed here. Q-3 A
+  (opens on 777777, Line 1 chosen). Q-4 A. Q-5 A. Q-6 A (a Catalogue failure
+  after a change ends the run). Q-7 A (`transformationReadoutFor`, a new
+  application export; `consultationReadoutFor` moves onto it, refactor-only).
+  Q-8 A. Q-9 A. Q-10 A. Q-13 A (items keep their own key hints). Q-14: each
+  item's lines name its own command; Record from Home names `hexagram`. Q-15
+  A. Q-16 A (the Record stages lifted refactor-only; `recordFullScreenRun`).
+  Q-17 A. Q-18 A. Q-19 A (Home's wording table). Q-21 A. Q-22 A. Q-23 A. Q-24
+  A. Q-25 A (one SIGINT listener across Home's loop, following Q-12). Q-34 C
+  (`cutover.test.ts` checks both the terminal table and a bad option's usage
+  line for all six). Q-35 A (Tier C: the root `package.json` in
+  `cli-adapter`'s test inputs only). Q-37 A. Q-38 A. Q-39 A. Surface changes:
+  `home-full-screen.ts`'s header says only the casting items get
+  `--wrap-width`; `linesHint` reordered to the Record form's order;
+  `playground-wording.ts`'s header names what replaces what. Held for the
+  owner: `homeIdentity` (Q-20), the Playground's Line keys and tabs (Q-1,
+  Q-2), Home's quitting (Q-11/Q-12), and the cutover. Three slices approved
+  (Playground, Home, cutover); the R-306 frame-row plan approved. For the
+  owner's digest: Q-7, Q-13, Q-14, Q-22, Q-34, Q-35, the comment fixes.
+- Reason: ADR-0010, ADR-0012, ADR-0014, ADR-0024, ADR-0026, ADR-0037; manual
+  §2, §3, §5, §6.1, §6.2, §6.6, §7; R-331, R-338, R-350, R-351, R-355, R-521,
+  R-533, R-558, R-580 Q-21, R-589 Q-14, R-590, R-591; AGENTS.md §4, §5, §7.
+- Folded into: not yet
