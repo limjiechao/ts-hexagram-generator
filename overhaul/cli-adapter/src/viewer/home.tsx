@@ -31,6 +31,7 @@ import {
 import { focusMarker, unfocusedMarker } from '#src/viewer/journal-wording.js'
 import { useReadyOnce } from '#src/viewer/playback-boxes.js'
 import { Footer } from '#src/viewer/readout-screen.js'
+import { cutAtEnd } from '#src/viewer/terminal-text.js'
 import { useLatest } from '#src/viewer/use-latest.js'
 
 export interface HomeProps {
@@ -181,10 +182,15 @@ function HomeBody(props: HomeProps): ReactElement {
     props.onReady,
   )
 
-  const bottomLine =
+  const footerColumns = Math.max(1, columns - 2)
+  // A note is prose, so it is cut at its end and its start kept; the
+  // footer cuts its bottom line at the start, which suits a file's path.
+  const bottomLine = cutAtEnd(
     state.note === undefined
       ? homeItemNotes[state.focus]
-      : tooShortForPhysical(state.note.rows)
+      : tooShortForPhysical(state.note.rows),
+    footerColumns,
+  )
   return (
     <Box
       flexDirection="column"
@@ -212,7 +218,7 @@ function HomeBody(props: HomeProps): ReactElement {
       </Box>
       <Footer
         content={{ keyHints: homeKeyHints, status: [], bottomLine }}
-        innerColumns={Math.max(1, columns - 2)}
+        innerColumns={footerColumns}
         colour={colour}
         spaced
       />
