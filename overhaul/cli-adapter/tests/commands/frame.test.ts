@@ -31,6 +31,7 @@ import {
 } from '#src/commands/plain-casting-wording.js'
 import { paletteFor } from '#src/readout/palette.js'
 
+import { emptyJournalStore } from '../support/empty-journal.js'
 import { recordingMount } from '../support/full-screen-mount.js'
 import { waitForReady } from '../support/ink-waits.js'
 import { ESCAPE } from '../support/keystrokes.js'
@@ -45,7 +46,12 @@ import { scriptedTerminal, stdinEnds } from '../support/scripted-terminal.js'
 // Query-not-given line. `hexagram-random` and `hexagram-interactive`
 // full-screen mount their Viewers instead, in process on a recording
 // terminal, in the mode the table names; quitting at the empty Query box
-// ends the run with nothing written, exit 0, and no port touched. Every
+// ends the run with nothing written, exit 0, and no port touched.
+// `hexagram-history` full-screen lists the Journal, here a Store holding an
+// empty one, then mounts its browse screens, which are no Viewer, in the
+// mode the table names; `Escape` on the empty list ends the run with
+// nothing written, exit 0, the Store listed once and no other port
+// touched. Every
 // other ending writes exactly one line to stderr (after that prompt),
 // nothing to stdout, exits 1, and touches no port, save the
 // built maintenance runs: `--export-journal` and `--export` read the Store,
@@ -211,8 +217,20 @@ interface MountsViewer {
 
 const mounts = (mode: FullScreen['mode']): MountsViewer => ({ mounts: mode })
 
-/** What a row expects: one line on stderr and exit 1, or the Viewer. */
-type Cell = string | MountsViewer
+/** A cell where `hexagram-history` mounts its browse screens in the mode named. */
+interface BrowsesJournal {
+  readonly browses: FullScreen['mode']
+}
+
+const browses = (mode: FullScreen['mode']): BrowsesJournal => ({
+  browses: mode,
+})
+
+/**
+ * What a row expects: one line on stderr and exit 1, the Viewer, or the
+ * browse screens.
+ */
+type Cell = string | MountsViewer | BrowsesJournal
 
 /**
  * `hexagram-random` or `hexagram-interactive` full-screen: the Viewer
@@ -260,7 +278,64 @@ async function expectQuitAtQuery(
   }
 }
 
-/** Asserts a row's cell: its one-line ending, or the Viewer quit at once. */
+/** The ports given, their Store holding an empty Journal. */
+const overEmptyJournal =
+  (ports: (touched: string[]) => CommandPorts = untouchablePorts) =>
+  (touched: string[]): CommandPorts => ({
+    ...ports(touched),
+    consultationStore: emptyJournalStore(touched),
+  })
+
+/**
+ * `hexagram-history` full-screen over an empty Journal: the Journal listed
+ * once, then the browse screens mounted once, in the mode named, on a
+ * terminal of the row's size, and `Escape` on the empty list. The run takes
+ * the screens down and ends with nothing on stdout or stderr, exit 0,
+ * having touched no port but the Store's listing.
+ */
+async function expectQuitAtEmptyList(
+  argv: readonly string[],
+  terminal: Terminal,
+  mode: FullScreen['mode'],
+  ports?: (touched: string[]) => CommandPorts,
+): Promise<void> {
+  const recorded: Recorded = { stdout: [], stderr: [], portsTouched: [] }
+  const screen = recordingMount({
+    columns: terminal.columns ?? 120,
+    rows: terminal.rows ?? 40,
+  })
+  try {
+    const running = historyCommand.run(
+      argv,
+      fakeIo(recorded, terminal, screen.mount),
+      overEmptyJournal(ports)(recorded.portsTouched),
+    )
+    const browser = await Promise.race([
+      screen.mounted(),
+      running.then((exitCode) => {
+        throw new Error(
+          `the run ended with ${String(exitCode)} and no screens: ${recorded.stderr.join('')}`,
+        )
+      }),
+    ])
+    await waitForReady(browser.onReady)
+    browser.stdin.write(ESCAPE)
+    const exitCode = await running
+    expect(screen.screens.map((each) => each.mode)).toEqual([mode])
+    expect(browser.unmounted()).toBe(true)
+    expect(recorded.stdout.join('')).toBe('')
+    expect(recorded.stderr.join('')).toBe('')
+    expect(exitCode).toBe(0)
+    expect(recorded.portsTouched).toEqual(['Consultation Store'])
+  } finally {
+    screen.cleanUp()
+  }
+}
+
+/**
+ * Asserts a row's cell: its one-line ending, the Viewer quit at once, or
+ * the browse screens quit at once.
+ */
 async function expectCell(
   command: Command,
   argv: readonly string[],
@@ -268,9 +343,13 @@ async function expectCell(
   cell: Cell,
   ports?: (touched: string[]) => CommandPorts,
 ): Promise<void> {
-  await (typeof cell === 'string'
-    ? expectEnding(command, argv, terminal, cell)
-    : expectQuitAtQuery(command, argv, terminal, cell.mounts, ports))
+  if (typeof cell === 'string') {
+    await expectEnding(command, argv, terminal, cell)
+    return
+  }
+  await ('mounts' in cell
+    ? expectQuitAtQuery(command, argv, terminal, cell.mounts, ports)
+    : expectQuitAtEmptyList(argv, terminal, cell.browses, ports))
 }
 
 /**
@@ -538,13 +617,8 @@ describe('the terminal table: each command with no options, in each column', () 
       command: 'hexagram-history',
       run: historyCommand.run,
       cells: {
-        TTY: line(notBuiltLine('hexagram-history', 'full-screen')),
-        'TTY with NO_COLOR': line(
-          notBuiltLine(
-            'hexagram-history',
-            'full-screen, no colour, typed input',
-          ),
-        ),
+        TTY: browses('full-screen'),
+        'TTY with NO_COLOR': browses('full-screen, no colour, typed input'),
         'TTY with CI': refusal('hexagram-history'),
         'stdout not a TTY': refusal('hexagram-history'),
       },
@@ -1007,7 +1081,7 @@ describe('options a command accepts run to its full-screen not-built line, or it
       name: 'hexagram-history',
       run: historyCommand.run,
       argv,
-      expected: line(notBuiltLine('hexagram-history', 'full-screen')),
+      expected: browses('full-screen'),
     })),
   ]
 
@@ -1020,19 +1094,14 @@ describe('options a command accepts run to its full-screen not-built line, or it
 
   it('hexagram-history --translation legge-1882 --commentary daxiang --yilin', async () => {
     // A valid --translation may be checked against the Catalogue's
-    // Editions, which these ports answer; nothing else is touched.
-    const result = await runCommand(
-      historyCommand.run,
+    // Editions, which these ports answer; the empty Journal is listed
+    // once, and nothing else is touched.
+    await expectQuitAtEmptyList(
       ['--translation', 'legge-1882', '--commentary', 'daxiang', '--yilin'],
       tty(),
+      'full-screen',
       portsAnsweringEditions,
     )
-    expect(result.stderr.join('')).toBe(
-      line(notBuiltLine('hexagram-history', 'full-screen')),
-    )
-    expect(result.stdout.join('')).toBe('')
-    expect(result.exitCode).toBe(1)
-    expect(result.portsTouched).toEqual([])
   })
 })
 
