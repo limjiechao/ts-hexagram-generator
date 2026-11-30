@@ -65,6 +65,7 @@ import {
   keepingLine,
   keyHints,
   queryPlaceholder,
+  tabLabels,
   type ConfirmationWording,
 } from '#src/viewer/viewer-wording.js'
 
@@ -266,7 +267,10 @@ function interruptSource() {
   }
 }
 
-async function mountBrowser(overrides: Partial<Steps> = {}) {
+async function mountBrowser(
+  overrides: Partial<Steps> = {},
+  shown: JournalListing = listing,
+) {
   const steps = { ...scriptedSteps(), ...overrides }
   const interrupts = interruptSource()
   const onReady = vi.fn()
@@ -274,7 +278,7 @@ async function mountBrowser(overrides: Partial<Steps> = {}) {
   const onConfirmationReady = vi.fn()
   const onEnd = vi.fn()
   const props: JournalBrowserProps = {
-    listing,
+    listing: shown,
     steps,
     colour: true,
     wrapWidth: 120,
@@ -306,8 +310,11 @@ afterEach(() => {
   for (const each of mounted.splice(0)) each.unmount()
 })
 
-async function browse(overrides?: Partial<Steps>): Promise<Browser> {
-  const browser = await mountBrowser(overrides)
+async function browse(
+  overrides?: Partial<Steps>,
+  shown?: JournalListing,
+): Promise<Browser> {
+  const browser = await mountBrowser(overrides, shown)
   mounted.push(browser)
   return browser
 }
@@ -1002,6 +1009,7 @@ const catalogueFailed = line(
 )
 const clockFailed = line(portFailureLine(command, 'the Clock cannot be read'))
 const journalWriteFailed = line(journalFailureLine(command, 'written'))
+const journalReadFailed = line(journalFailureLine(command, 'read'))
 const stdinLine = line('hexagram-history: stdin cannot be read')
 const stdoutLine = line(stdoutUnwritableLine(command))
 
@@ -1474,4 +1482,255 @@ describe('the run: a stream that ends or fails', () => {
       )
     },
   )
+})
+
+// --- Rows added for the approval of the Record form's tests ---------------
+
+describe('the date and time fields take only what fits them', () => {
+  /** The form open, the date field focused. */
+  async function onDate(): Promise<Browser> {
+    const browser = await browse()
+    await openForm(browser, browser.onScreenReady)
+    await press(browser, TAB)
+    return browser
+  }
+
+  it('Backspace in the date takes off its last character', async () => {
+    const browser = await onDate()
+    await typeText(browser, '2026-11-02')
+    await waitFor(() => expect(browser.plain()).toContain('2026-11-02'))
+    await press(browser, BACKSPACE)
+    await waitFor(() => {
+      expect(browser.plain()).toContain('2026-11-0')
+      expect(browser.plain()).not.toContain('2026-11-02')
+    })
+  })
+
+  it('Backspace on an empty date changes nothing', async () => {
+    const browser = await onDate()
+    const before = browser.lastFrame()
+    await press(browser, BACKSPACE)
+    expect(browser.lastFrame()).toBe(before)
+    expect(browser.plain()).toContain(divinedAtPlaceholders.date)
+  })
+
+  it('a key past the date’s room types nothing', async () => {
+    const browser = await onDate()
+    await typeText(browser, '2026-11-023')
+    await waitFor(() => expect(browser.plain()).toContain('2026-11-02'))
+    expect(browser.plain()).not.toContain('2026-11-023')
+  })
+
+  it.each([
+    { shown: 'a letter', key: 'a' },
+    { shown: 'a colon', key: ':' },
+    { shown: 'a space', key: ' ' },
+  ])('$shown in the date types nothing', async ({ key }) => {
+    const browser = await onDate()
+    await typeText(browser, '2026')
+    await waitFor(() => expect(browser.plain()).toContain('2026'))
+    const before = browser.lastFrame()
+    await press(browser, key)
+    expect(browser.lastFrame()).toBe(before)
+  })
+
+  it('Backspace in the time takes off its last character, and on an empty time changes nothing', async () => {
+    const browser = await onDate()
+    await press(browser, TAB)
+    const empty = browser.lastFrame()
+    await press(browser, BACKSPACE)
+    expect(browser.lastFrame()).toBe(empty)
+    await typeText(browser, '21:14')
+    await waitFor(() => expect(browser.plain()).toContain('21:14'))
+    await press(browser, BACKSPACE)
+    await waitFor(() => {
+      expect(browser.plain()).toContain('21:1')
+      expect(browser.plain()).not.toContain('21:14')
+    })
+  })
+
+  it('a key past the time’s room types nothing', async () => {
+    const browser = await onDate()
+    await press(browser, TAB)
+    await typeText(browser, '21:145')
+    await waitFor(() => expect(browser.plain()).toContain('21:14'))
+    expect(browser.plain()).not.toContain('21:145')
+  })
+
+  it.each([
+    { shown: 'a letter', key: 'x' },
+    { shown: 'a hyphen', key: '-' },
+  ])('$shown in the time types nothing', async ({ key }) => {
+    const browser = await onDate()
+    await press(browser, TAB)
+    await typeText(browser, '21')
+    await waitFor(() => expect(browser.plain()).toContain('21'))
+    const before = browser.lastFrame()
+    await press(browser, key)
+    expect(browser.lastFrame()).toBe(before)
+  })
+})
+
+describe('the Lines at their ends', () => {
+  async function onLines(): Promise<Browser> {
+    const browser = await browse()
+    await openForm(browser, browser.onScreenReady)
+    await press(browser, SHIFT_TAB)
+    return browser
+  }
+
+  it('↓ on Line 1 changes nothing', async () => {
+    const browser = await onLines()
+    await press(browser, ARROW_DOWN, '7')
+    await waitFor(() => expect(browser.plain()).toContain(lineText(1, 7)))
+    expect(browser.plain()).toContain(lineText(6))
+  })
+
+  it('↑ on Line 6 changes nothing', async () => {
+    const browser = await onLines()
+    await press(browser, ARROW_UP, ARROW_UP, ARROW_UP, ARROW_UP, ARROW_UP)
+    await press(browser, ARROW_UP, '8')
+    await waitFor(() => expect(browser.plain()).toContain(lineText(6, 8)))
+    expect(browser.plain()).toContain(lineText(5))
+    expect(browser.plain()).toContain(lineText(1))
+  })
+
+  it('→ on 9 steps to 6, and ← on 6 steps to 9', async () => {
+    const browser = await onLines()
+    await press(browser, '9', ARROW_RIGHT)
+    await waitFor(() => expect(browser.plain()).toContain(lineText(1, 6)))
+    await press(browser, ARROW_LEFT)
+    await waitFor(() => expect(browser.plain()).toContain(lineText(1, 9)))
+  })
+})
+
+describe('leaving a Readout whose keep failed, and the Catalogue failure’s keep', () => {
+  it('Escape, then Y on discardRecorded: back on the list as it was, not listed again', async () => {
+    const list = vi.fn<JournalSteps['list']>(() =>
+      Promise.resolve({ outcome: 'listed' as const, listing }),
+    )
+    const browser = await browse({
+      list,
+      record: vi.fn<JournalSteps['record']>(() =>
+        Promise.resolve({ outcome: 'not kept' as const }),
+      ),
+    })
+    await openForm(browser, browser.onScreenReady)
+    await fill(browser, { query: weirQuery, date: '2026-11-02', lines: allSet })
+    browser.stdin.write(ENTER)
+    await waitFor(() => expect(browser.plain()).toContain(keepFailedLine))
+    await yieldMacrotask()
+    browser.stdin.write(ESCAPE)
+    await confirmationOn(browser, browser.onConfirmationReady, discardRecorded)
+    browser.stdin.write('y')
+    await waitFor(() => {
+      expect(browser.plain()).toContain(
+        'Journal · 1 consultation · 1 unreadable',
+      )
+      expect(browser.plain()).toContain(granaryQuery)
+      expect(browser.plain()).toContain(journalKeyHints.list)
+    })
+    expect(list).not.toHaveBeenCalled()
+  })
+
+  it('while the keep runs after a Catalogue failure, no Readout tab is shown', async () => {
+    const held = deferred()
+    const started = deferred()
+    const browser = await browse({
+      recordReadout: vi.fn<JournalSteps['recordReadout']>(() =>
+        Promise.resolve({
+          outcome: 'failed' as const,
+          failure: 'catalogue' as const,
+        }),
+      ),
+      record: vi.fn<JournalSteps['record']>(async (entry) => {
+        started.settle()
+        await held.promise
+        return {
+          outcome: 'kept',
+          consultation: keptFrom(entry),
+          file: '/journal/kept.md',
+        }
+      }),
+    })
+    await openForm(browser, browser.onScreenReady)
+    await fill(browser, { query: weirQuery, date: '2026-11-02', lines: allSet })
+    browser.stdin.write(ENTER)
+    await started.promise
+    await yieldMacrotask()
+    for (const label of [
+      tabLabels.casting,
+      tabLabels.standing,
+      tabLabels.emerging,
+    ])
+      expect(browser.plain()).not.toContain(label)
+    held.settle()
+    await waitFor(() =>
+      expect(browser.onEnd).toHaveBeenCalledWith({
+        ending: 'failed',
+        failure: 'catalogue',
+      }),
+    )
+  })
+
+  it('on an empty Journal, r opens the form', async () => {
+    const browser = await browse({}, { rows: [], unreadable: [] })
+    await openForm(browser, browser.onScreenReady)
+    expect(browser.steps.currentOffset).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the run: a failed keep, and a failed re-list', () => {
+  it.each(streamEndings)(
+    '$stream on a Readout whose keep failed: the Journal line, then its line, exit 1',
+    async ({ act, expected }) => {
+      const journalFolder = await temporaryJournal()
+      const base = portsOver(journalFolder, [])
+      const run = await start({
+        ports: {
+          ...base,
+          consultationStore: {
+            ...base.consultationStore,
+            keep: () => Promise.reject(new Error('an invented write failure')),
+          },
+        },
+      })
+      await recordInRun(run, weirTyped)
+      await waitFor(() => expect(run.browser.plain()).toContain(keepFailedLine))
+      act(run.terminal)
+      expect(await run.exitCode()).toBe(1)
+      expect(run.terminal.stderr()).toBe(journalWriteFailed + expected)
+      expect(await filesIn(journalFolder)).toEqual([])
+    },
+  )
+
+  it('the Journal cannot be listed again after Escape from the kept Readout: the kept line, then the Journal-read line, exit 1', async () => {
+    const journalFolder = await temporaryJournal()
+    const base = portsOver(journalFolder, [])
+    let kept = false
+    const run = await start({
+      ports: {
+        ...base,
+        consultationStore: {
+          ...base.consultationStore,
+          keep: async (consultation) => {
+            await base.consultationStore.keep(consultation)
+            kept = true
+          },
+          list: () =>
+            kept
+              ? Promise.reject(new Error('an invented read failure'))
+              : base.consultationStore.list(),
+        },
+      },
+    })
+    await recordInRun(run, weirTyped)
+    const consultation = recordedAt(1, weir)
+    await keptShown(run, journalFolder, consultation)
+    run.browser.stdin.write(ESCAPE)
+    expect(await run.exitCode()).toBe(1)
+    expect(run.terminal.stderr()).toBe(
+      keptLine(journalFolder, consultation) + journalReadFailed,
+    )
+  })
 })
