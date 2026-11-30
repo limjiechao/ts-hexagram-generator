@@ -76,11 +76,14 @@ import {
 import { waitFor, waitForReady, yieldMacrotask } from '../support/ink-waits.js'
 import {
   ARROW_DOWN,
+  ARROW_LEFT,
+  ARROW_RIGHT,
   ARROW_UP,
   BACKSPACE,
   CTRL_C,
   ENTER,
   ESCAPE,
+  TAB,
 } from '../support/keystrokes.js'
 import {
   brokenPipe,
@@ -185,16 +188,19 @@ const granaryRow: ConsultationRow = {
   consultation: granary,
   standing: { receivedSequenceNumber: 1, name: '乾' },
   emerging: { receivedSequenceNumber: 44, name: '姤' },
+  file: `/journal/${consultationFileName(granary)}`,
 }
 const embassyRow: ConsultationRow = {
   consultation: embassy,
   standing: { receivedSequenceNumber: 2, name: '坤' },
   emerging: undefined,
+  file: `/journal/${consultationFileName(embassy)}`,
 }
 const festivalRow: ConsultationRow = {
   consultation: festival,
   standing: { receivedSequenceNumber: 1, name: '乾' },
   emerging: { receivedSequenceNumber: 2, name: '坤' },
+  file: `/journal/${consultationFileName(festival)}`,
 }
 
 const doesNotReplay: UnreadableFile = {
@@ -845,6 +851,95 @@ describe('the list: an Unreadable row opens and deletes nothing', () => {
     await yieldMacrotask()
     browser.stdin.write(ARROW_UP)
     await waitFor(() => expect(browser.plain()).not.toContain('Cannot open'))
+  })
+})
+
+describe('the list: any key clears a footer note', () => {
+  it.each([
+    { key: 'x', bytes: 'x' },
+    { key: '←', bytes: ARROW_LEFT },
+    { key: '→', bytes: ARROW_RIGHT },
+    { key: 'Tab', bytes: TAB },
+  ])(
+    '$key, which the list does not act on, clears the cannotOpen note and changes nothing else',
+    async ({ bytes }) => {
+      const browser = await browse(listing)
+      await browser.press('G')
+      await waitFor(() =>
+        expect(browser.plain()).toContain(doesNotReplay.location),
+      )
+      await yieldMacrotask()
+      const beforeNote = browser.frame()
+      browser.stdin.write(ENTER)
+      await waitFor(() => expect(browser.plain()).toContain('Cannot open'))
+      await yieldMacrotask()
+      browser.stdin.write(bytes)
+      await waitFor(() => expect(browser.plain()).not.toContain('Cannot open'))
+      expect(browser.frame()).toBe(beforeNote)
+      expectNothingRun(browser)
+    },
+  )
+
+  // The Record form is not yet drawn, so r only clears the note for now.
+  it('r clears the cannotOpen note', async () => {
+    const browser = await browse(listing)
+    await browser.press('G')
+    await yieldMacrotask()
+    browser.stdin.write(ENTER)
+    await waitFor(() => expect(browser.plain()).toContain('Cannot open'))
+    await yieldMacrotask()
+    browser.stdin.write('r')
+    await waitFor(() => expect(browser.plain()).not.toContain('Cannot open'))
+  })
+})
+
+describe('the list: its scrollbar', () => {
+  /** The scrollbar's cells, top to bottom: each line's last track or handle cell. */
+  const scrollbarCells = (plain: string): readonly string[] =>
+    plain
+      .split('\n')
+      .map((each) => [...each].filter((cell) => cell === '░' || cell === '█'))
+      .filter((cells) => cells.length > 0)
+      .map((cells) => cells.at(-1) ?? '')
+
+  it('five Consultations at 60×9: the handle at the top as it opens, and in the bottom cell after G', async () => {
+    const more = (suffix: string, dayOfMonth: number): ConsultationRow => {
+      const consultation = recorded(
+        suffix,
+        day(2026, 9, dayOfMonth),
+        `Will the invented mill number ${suffix} turn?`,
+        [7, 7, 7, 7, 7, 7],
+      )
+      return {
+        consultation,
+        standing: { receivedSequenceNumber: 1, name: '乾' },
+        emerging: undefined,
+        file: `/journal/${consultationFileName(consultation)}`,
+      }
+    }
+    const five: JournalListing = {
+      rows: [
+        granaryRow,
+        embassyRow,
+        festivalRow,
+        more('0009', 20),
+        more('0008', 10),
+      ],
+      unreadable: [],
+    }
+    const browser = await browse(five, { columns: 60, rows: 9 })
+    await waitFor(() => {
+      const cells = scrollbarCells(browser.plain())
+      expect(cells).toContain('░')
+      expect(cells[0]).toBe('█')
+    })
+    await yieldMacrotask()
+    browser.stdin.write('G')
+    await waitFor(() => {
+      const cells = scrollbarCells(browser.plain())
+      expect(cells).toContain('░')
+      expect(cells.at(-1)).toBe('█')
+    })
   })
 })
 

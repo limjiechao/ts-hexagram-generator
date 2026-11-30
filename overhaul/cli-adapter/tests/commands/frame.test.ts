@@ -1121,17 +1121,25 @@ describe.each([
     command: manualCommand,
     checked: mounts('full-screen'),
   },
+  {
+    name: 'hexagram-history',
+    command: historyCommand,
+    checked: browses('full-screen'),
+  },
 ] as const)(
   '$name checks its Reading Preference while parsing, before choosing a mode',
-  ({ command, checked }) => {
+  ({ name, command, checked }) => {
     // Over ports that throw if touched, save a Catalogue whose `editions`
     // answers from the bundled Catalogue: a `--translation` is checked
     // against it, and the Scripture Catalogue is the one port that may be
     // read before the Query.
-    async function runOverCatalogue(argv: readonly string[]) {
+    async function runOverCatalogue(
+      argv: readonly string[],
+      terminal: Terminal = tty(),
+    ) {
       const recorded: Recorded = { stdout: [], stderr: [], portsTouched: [] }
       const ports = untouchablePorts(recorded.portsTouched)
-      const exitCode = await command.run(argv, fakeIo(recorded, tty()), {
+      const exitCode = await command.run(argv, fakeIo(recorded, terminal), {
         ...ports,
         scriptureCatalogue: {
           ...ports.scriptureCatalogue,
@@ -1160,17 +1168,36 @@ describe.each([
 
     it('--translation legge-1882 on a TTY reaches its full-screen run', async () => {
       const argv = ['--translation', 'legge-1882']
-      if (typeof checked === 'string')
-        expect(await runOverCatalogue(argv)).toBe(checked)
-      else
-        await expectQuitAtQuery(
-          command.run,
-          argv,
-          tty(),
-          checked.mounts,
-          portsAnsweringEditions,
-        )
+      await ('mounts' in checked
+        ? expectQuitAtQuery(
+            command.run,
+            argv,
+            tty(),
+            checked.mounts,
+            portsAnsweringEditions,
+          )
+        : expectQuitAtEmptyList(
+            argv,
+            tty(),
+            checked.browses,
+            portsAnsweringEditions,
+          ))
     })
+
+    // hexagram-history refuses these terminals for browsing, but the
+    // Reading Preference is checked first, so a bad one is the usage line.
+    if (name === 'hexagram-history')
+      it.each([
+        { shown: 'stdout not a TTY', terminal: notTty() },
+        { shown: 'a TTY with CI', terminal: tty({ CI: 'true' }) },
+      ])(
+        '--translation bogus with $shown is a usage refusal, not the terminal refusal',
+        async ({ terminal }) => {
+          expect(
+            await runOverCatalogue(['--translation', 'bogus'], terminal),
+          ).toBe(line(command.usage))
+        },
+      )
   },
 )
 

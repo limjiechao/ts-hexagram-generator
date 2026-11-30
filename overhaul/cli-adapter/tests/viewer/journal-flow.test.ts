@@ -46,6 +46,7 @@ function row(suffix: string, day: number, text: string): ConsultationRow {
     consultation,
     standing: { receivedSequenceNumber: 1, name: '乾' },
     emerging: undefined,
+    file: `/journal/2026-11-${String(day).padStart(2, '0')}--${consultation.id}.md`,
   }
 }
 
