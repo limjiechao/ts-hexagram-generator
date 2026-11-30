@@ -1209,6 +1209,11 @@ describe.each([
     command: historyCommand,
     checked: browses('full-screen'),
   },
+  {
+    name: 'hexagram-playground',
+    command: playgroundCommand,
+    checked: explores('full-screen'),
+  },
 ] as const)(
   '$name checks its Reading Preference while parsing, before choosing a mode',
   ({ name, command, checked }) => {
@@ -1251,6 +1256,10 @@ describe.each([
 
     it('--translation legge-1882 on a TTY reaches its full-screen run', async () => {
       const argv = ['--translation', 'legge-1882']
+      if ('explores' in checked) {
+        await expectQuitAtPlayground(argv, tty(), checked.explores)
+        return
+      }
       await ('mounts' in checked
         ? expectQuitAtQuery(
             command.run,
@@ -1267,9 +1276,10 @@ describe.each([
           ))
     })
 
-    // hexagram-history refuses these terminals for browsing, but the
-    // Reading Preference is checked first, so a bad one is the usage line.
-    if (name === 'hexagram-history')
+    // hexagram-history and hexagram-playground refuse these terminals for
+    // their screens, but the Reading Preference is checked first, so a bad
+    // one is the usage line.
+    if (name === 'hexagram-history' || name === 'hexagram-playground')
       it.each([
         { shown: 'stdout not a TTY', terminal: notTty() },
         { shown: 'a TTY with CI', terminal: tty({ CI: 'true' }) },

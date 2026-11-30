@@ -57,6 +57,7 @@ import {
 } from '../support/full-screen-terminal.js'
 import {
   colourParameters,
+  fitsTerminal,
   plainFrame,
   renderAt,
 } from '../support/ink-terminal.js'
@@ -69,6 +70,8 @@ import {
   CTRL_C,
   ESCAPE,
   SHIFT_ARROW_DOWN,
+  SHIFT_ARROW_LEFT,
+  SHIFT_ARROW_RIGHT,
   SHIFT_ARROW_UP,
 } from '../support/keystrokes.js'
 import { brokenPipe } from '../support/plain-casting-ports.js'
@@ -417,6 +420,49 @@ describe('the screen: its frame', () => {
       expect(screen.plain()).toContain(recordLine(position, 7))
   })
 
+  it('opens on the Transformation tab, <1>', async () => {
+    const screen = await mountPlayground()
+    expect(screen.plain()).toContain('TRANSFORMATION 777777')
+    expect(screen.plain()).not.toContain('STANDING 777777')
+    expect(screen.plain()).not.toContain('EMERGING 777777')
+  })
+
+  it('the digits 4, 5 and 0 change no tab, set no Line and ask for no Readout', async () => {
+    const screen = await mountPlayground()
+    await press(screen, '2')
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 777777'))
+    await press(screen, '4', '5', '0')
+    expect(screen.plain()).toContain('STANDING 777777')
+    expect(screen.plain()).not.toContain('TRANSFORMATION 777777')
+    expect(screen.plain()).not.toContain('EMERGING 777777')
+    for (const position of linePositions)
+      expect(screen.plain()).toContain(recordLine(position, 7))
+    expect(screen.readout).not.toHaveBeenCalled()
+  })
+
+  it('at 40 columns, each Line takes one row and the Lines’ hint one row, cut at its end', async () => {
+    const screen = await mountPlayground({ columns: 40, rows: 40 })
+    expect(fitsTerminal(screen.frame(), 40, 40)).toBe(true)
+    const lines = screen.lines()
+    for (const position of linePositions)
+      expect(
+        lines.filter((each) => each.includes(`Line ${String(position)} `)),
+      ).toHaveLength(1)
+    const hintStart = linesHint.slice(0, 12)
+    const hintRows = lines.filter((each) => each.includes(hintStart))
+    expect(hintRows).toHaveLength(1)
+    const row = hintRows[0] ?? ''
+    const rest = row.slice(row.indexOf(hintStart))
+    let shown = 0
+    while (
+      shown < linesHint.length &&
+      rest.startsWith(linesHint.slice(0, shown + 1))
+    )
+      shown += 1
+    expect(shown).toBeLessThan(linesHint.length)
+    expect(screen.plain()).not.toContain(linesHint.slice(-12))
+  })
+
   it('marks the chosen Line by text, Line 1 as it opens', async () => {
     const screen = await mountPlayground()
     const unmarked = markerOf(screen, 2, 7)
@@ -530,6 +576,19 @@ describe('the screen: choosing and setting a Line', () => {
     await waitFor(() => expect(screen.plain()).toContain(recordLine(2, 6)))
     await press(screen, ARROW_LEFT)
     await waitFor(() => expect(screen.plain()).toContain(recordLine(2, 9)))
+  })
+
+  it('Shift+→ and Shift+← step the chosen Line as → and ← do, wrapping', async () => {
+    const screen = await mountPlayground()
+    await press(screen, SHIFT_ARROW_RIGHT)
+    await waitFor(() => expect(screen.plain()).toContain(recordLine(1, 8)))
+    await press(screen, SHIFT_ARROW_RIGHT, SHIFT_ARROW_RIGHT)
+    await waitFor(() => expect(screen.plain()).toContain(recordLine(1, 6)))
+    await press(screen, SHIFT_ARROW_LEFT)
+    await waitFor(() => expect(screen.plain()).toContain(recordLine(1, 9)))
+    await waitFor(() =>
+      expect(screen.readout).toHaveBeenCalledWith([9, 7, 7, 7, 7, 7]),
+    )
   })
 
   it('plain ↓ and ↑ scroll the tab and choose no Line', async () => {
@@ -859,16 +918,25 @@ const stdoutLine = line(`${command}: stdout cannot be written`)
 /**
  * The bundled Catalogue, each use recorded, which a row can make fail or
  * hold: once `fail` is called every use rejects, and once `hold` is called
- * every use waits for `release`.
+ * every use waits for `release`. Once `failNextOnRelease` is called, the
+ * next use alone waits for `release` and then rejects; every other use
+ * answers.
  */
 function controlledCatalogue(touched: string[]) {
   let failing = false
   let holding = false
+  let failNext: 'unarmed' | 'armed' | 'spent' = 'unarmed'
   const started = deferred()
   const released = deferred()
   const use = async <T,>(answer: () => Promise<T>): Promise<T> => {
     touched.push('Scripture Catalogue')
     if (failing) throw new Error('an invented Catalogue failure')
+    if (failNext === 'armed') {
+      failNext = 'spent'
+      started.settle()
+      await released.promise
+      throw new Error('an invented Catalogue failure')
+    }
     if (holding) {
       started.settle()
       await released.promise
@@ -894,6 +962,9 @@ function controlledCatalogue(touched: string[]) {
     },
     hold: () => {
       holding = true
+    },
+    failNextOnRelease: () => {
+      failNext = 'armed'
     },
     started: started.promise,
     release: released.settle,
@@ -1174,6 +1245,19 @@ describe('the run: the Readout as the Lines change', () => {
     expect(started.terminal.stderr()).toBe(catalogueLine)
   })
 
+  it('the Catalogue cannot be read for a Readout no longer wanted: its one line below the screen, exit 1', async () => {
+    const started = startRun()
+    const playground = await playgroundOf(started)
+    started.catalogue.failNextOnRelease()
+    playground.stdin.write('9')
+    await started.catalogue.started
+    await yieldMacrotask()
+    await press(playground, SHIFT_ARROW_UP, '8')
+    started.catalogue.release()
+    expect(await ended(started)).toEqual({ exitCode: 1, interrupted: false })
+    expect(started.terminal.stderr()).toBe(catalogueLine)
+  })
+
   it('without colour, a Readout built after a change has no colour either', async () => {
     const started = startRun({ env: { NO_COLOR: '1' } })
     const playground = await playgroundOf(started)
@@ -1249,6 +1333,43 @@ const streamEndings = [
     expected: stdoutLine,
   },
 ] as const
+
+describe('the run: while the opening Readout is built, before anything is drawn', () => {
+  /** Starts the run with the Catalogue held, and waits for its first use. */
+  async function heldAtOpening(): Promise<Started<FullScreenOutcome>> {
+    const started = startRun({ prepare: (catalogue) => catalogue.hold() })
+    await Promise.race([
+      started.catalogue.started,
+      started.running.then((outcome) => {
+        throw new Error(
+          `the run ended without reading the Catalogue: ${JSON.stringify(outcome)}`,
+        )
+      }),
+    ])
+    return started
+  }
+
+  it('a SIGINT: exit 0, interrupted, nothing written, nothing drawn', async () => {
+    const started = await heldAtOpening()
+    started.terminal.interrupt()
+    expect(await ended(started)).toEqual({ exitCode: 0, interrupted: true })
+    expect(started.screen.screens).toEqual([])
+    expect(started.terminal.stderr()).toBe('')
+    started.catalogue.release()
+  })
+
+  it.each(streamEndings)(
+    '$stream: its line alone, exit 1, nothing drawn',
+    async ({ act, expected }) => {
+      const started = await heldAtOpening()
+      act(started.terminal)
+      expect(await ended(started)).toEqual({ exitCode: 1, interrupted: false })
+      expect(started.screen.screens).toEqual([])
+      expect(started.terminal.stderr()).toBe(expected)
+      started.catalogue.release()
+    },
+  )
+})
 
 describe('the run: a stream that ends or fails', () => {
   it.each(streamEndings)(
