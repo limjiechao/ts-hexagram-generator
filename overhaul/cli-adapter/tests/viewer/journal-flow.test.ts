@@ -340,6 +340,60 @@ describe('the filter', () => {
   })
 })
 
+describe('the focus while the filter narrows the rows', () => {
+  // "ford" keeps the GRANARY ford and the ferry at Brackenford.
+  const opened = (state: JournalState): JournalState =>
+    dispatch(state, { event: 'filter opened' })
+
+  it('an edit that hides the focused row moves the focus to the first row listed', () => {
+    const state = dispatch(opened(openingJournal(listing)), typed('ford'))
+    expect(focusOf(state)).toStrictEqual(onConsultation(ford))
+  })
+
+  it('an edit that keeps the focused row listed leaves the focus on it', () => {
+    const state = dispatch(opened(focusAfterDown(3)), typed('ford'))
+    expect(focusOf(state)).toStrictEqual(onConsultation(ferry))
+  })
+
+  it('an edit that matches no Consultation moves the focus to the first Unreadable row, still listed', () => {
+    const state = dispatch(opened(focusAfterDown(1)), typed('Thornbury'))
+    expect(focusOf(state)).toStrictEqual(onUnreadable(noFrontmatter))
+  })
+
+  it('Escape, clearing the filter, keeps the focused row', () => {
+    const filtered = dispatch(
+      opened(focusAfterDown(3)),
+      typed('ford'),
+      moved(-1),
+    )
+    expect(focusOf(filtered)).toStrictEqual(onConsultation(ford))
+    const cleared = dispatch(filtered, { event: 'back' })
+    expect(placeOf(cleared).filter).toBeUndefined()
+    expect(focusOf(cleared)).toStrictEqual(onConsultation(ford))
+  })
+})
+
+describe('PgUp and PgDn while the filter is open', () => {
+  it('move a page through the rows it keeps, stopping at the ends', () => {
+    // "granary" keeps the granary and the GRANARY ford; both Unreadable
+    // rows stay listed: four rows, a page of three.
+    const filtered = dispatch(
+      openingJournal(listing),
+      { event: 'filter opened' },
+      typed('granary'),
+    )
+    const down = dispatch(filtered, moved('page down'))
+    expect(focusOf(down)).toStrictEqual(onUnreadable(doesNotReplay))
+    expect(placeOf(down).filter).toBe('granary')
+    expect(focusOf(dispatch(down, moved('page up')))).toStrictEqual(
+      onConsultation(granary),
+    )
+    expect(focusOf(dispatch(down, moved('page down')))).toStrictEqual(
+      onUnreadable(doesNotReplay),
+    )
+  })
+})
+
 describe('an Unreadable row opens and deletes nothing', () => {
   const onNoFrontmatter = (): JournalState => focusAfterDown(5)
   const onDoesNotReplay = (): JournalState => focusAfterDown(6)

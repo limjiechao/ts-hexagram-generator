@@ -77,6 +77,7 @@ import { waitFor, waitForReady, yieldMacrotask } from '../support/ink-waits.js'
 import {
   ARROW_DOWN,
   ARROW_UP,
+  BACKSPACE,
   CTRL_C,
   ENTER,
   ESCAPE,
@@ -730,6 +731,41 @@ describe('the list: the filter', () => {
   )
 })
 
+describe('the list: the filter, further', () => {
+  it('shows "0 matches" beside the no-match text', async () => {
+    const browser = await browse(listing)
+    await openFilter(browser)
+    browser.stdin.write('Ostmere')
+    await waitFor(() => {
+      expect(browser.plain()).toContain(noMatchLine)
+      expect(browser.plain()).toContain('0 matches')
+    })
+  })
+
+  it('PgDn and PgUp move the focus while it is open, stopping at the ends', async () => {
+    const browser = await browse(unreadableOnly)
+    await openFilter(browser)
+    await browser.press(PAGE_DOWN, PAGE_DOWN, PAGE_DOWN)
+    expect(await focusedName(browser)).toBe(lastName)
+    await browser.press(PAGE_UP, PAGE_UP, PAGE_UP)
+    expect(await focusedName(browser)).toBe(firstName)
+    expect(browser.plain()).toContain('Filter:')
+  })
+
+  it('Backspace on it empty leaves it open and changes nothing', async () => {
+    const browser = await browse(listing)
+    await openFilter(browser)
+    await waitFor(() => expect(browser.plain()).toContain('3 matches'))
+    const before = browser.frame()
+    browser.stdin.write(BACKSPACE)
+    await yieldMacrotask()
+    expect(browser.frame()).toBe(before)
+    expect(browser.plain()).toContain('Filter:')
+    expect(browser.plain()).toContain(journalKeyHints.filtering)
+    expectNothingRun(browser)
+  })
+})
+
 describe('the list: an Unreadable row opens and deletes nothing', () => {
   it('Enter on it shows "Cannot open — <reason>" in the footer, and opens nothing', async () => {
     const browser = await browse(listing)
@@ -773,6 +809,31 @@ describe('the list: an Unreadable row opens and deletes nothing', () => {
       ),
     )
     expect(browser.frame()).not.toContain('\u001B[2J')
+  })
+
+  it('Enter on a duplicate shows a control character in the first file’s name as U+FFFD in the note', async () => {
+    const browser = await browse({
+      rows: [],
+      unreadable: [
+        {
+          location: '2026-10-02--01M6E6AHA84T7V2M5N6P0R1S2M.md',
+          reason: {
+            kind: 'duplicate-id',
+            firstLocation: '2026-10-01--\u001B[2Jfirst.md',
+          },
+        },
+      ],
+    })
+    browser.stdin.write(ENTER)
+    await waitFor(() =>
+      expect(browser.plain()).toContain(
+        cannotOpen(
+          `its Consultation Id is already held by 2026-10-01--${replacement}[2Jfirst.md`,
+        ),
+      ),
+    )
+    expect(browser.frame()).not.toContain('\u001B[2J')
+    expectNothingRun(browser)
   })
 
   it('the note goes at the next key', async () => {
