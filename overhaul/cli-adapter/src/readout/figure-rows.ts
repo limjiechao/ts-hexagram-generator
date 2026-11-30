@@ -20,6 +20,9 @@ const lineGlyphs: Readonly<Record<LineValue, string>> = {
   9: `━━━━${movingLineMarks[9]}━━━━`,
 }
 
+/** A Line's glyph, a Moving Line's carrying its mark: Home's banner draws them too. */
+export const lineGlyph = (value: LineValue): string => lineGlyphs[value]
+
 const positionLabels: Readonly<Record<LinePosition, string>> = {
   1: '（初, 1st）',
   2: '（二, 2nd）',

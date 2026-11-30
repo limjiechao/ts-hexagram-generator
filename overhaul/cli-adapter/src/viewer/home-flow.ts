@@ -1,3 +1,5 @@
+import { transcriptionMinimumRows } from '#src/viewer/transcription-rows.js'
+
 /*
  * `hexagram`'s Home as a pure state machine (ADR-0009): a banner over a
  * menu leading to the other commands (CLI manual, section 6.2). It calls
@@ -70,7 +72,7 @@ export type HomeEnding =
 
 /** The menu as it opens: `focus` focused, the first item when not given, no note. */
 export function openingHome(focus?: HomeItem): HomeState {
-  throw new Error('not built', { cause: focus })
+  return { focus: focus ?? 'virtual', note: undefined }
 }
 
 /**
@@ -81,5 +83,16 @@ export function nextHomeState(
   state: HomeState,
   event: HomeEvent,
 ): HomeState | Extract<HomeEnding, { readonly ending: 'chosen' }> {
-  throw new Error('not built', { cause: { state, event } })
+  if (event.event === 'moved') {
+    const at = homeItems.indexOf(state.focus) + event.by + homeItems.length
+    return {
+      focus: homeItems[at % homeItems.length] ?? state.focus,
+      note: undefined,
+    }
+  }
+  // `hexagram-manual` refuses to start under `transcriptionMinimumRows`
+  // (CLI manual, section 6.5), so Home stays and says why.
+  if (state.focus === 'physical' && event.rows < transcriptionMinimumRows)
+    return { focus: state.focus, note: { note: 'too short', rows: event.rows } }
+  return { ending: 'chosen', item: state.focus }
 }
