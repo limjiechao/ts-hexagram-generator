@@ -301,7 +301,9 @@ export function recordLine(
   line: LinePosition,
   value: LineValue | undefined,
 ): string {
-  throw new Error('not built', { cause: { line, value } })
+  return value === undefined
+    ? `Line ${String(line)}  ·`
+    : `Line ${String(line)}  ${String(value)} ${lineValueNames[value]}`
 }
 
 /** The Line Values' names, as `recordLine` shows them. */
