@@ -19,11 +19,10 @@ export async function browseConsultations(
   readonly unreadable: readonly UnreadableFile[]
 }> {
   const { consultations, unreadable } = await ports.consultationStore.list()
-  const wanted = filter.toLowerCase()
-  const matching = consultations.filter((consultation) =>
-    consultation.query.toLowerCase().includes(wanted),
-  )
-  return { consultations: newestFirst(matching), unreadable }
+  return {
+    consultations: newestFirst(narrowedBy(consultations, filter)),
+    unreadable,
+  }
 }
 
 /**
@@ -32,14 +31,17 @@ export async function browseConsultations(
  * filter, exported so a channel that narrows a list it already holds, as
  * the CLI's browse list does on each key typed into its filter (CLI
  * manual, section 6.7), applies the same rule without reading the Store
- * again. Drafted: `browseConsultations` is to filter through it, so the
- * rule is written once.
+ * again. `browseConsultations` filters through it, so the rule is written
+ * once.
  */
 export function narrowedBy(
   consultations: readonly Consultation[],
   filter: string,
 ): readonly Consultation[] {
-  throw new Error('not built', { cause: { consultations, filter } })
+  const wanted = filter.toLowerCase()
+  return consultations.filter((consultation) =>
+    consultation.query.toLowerCase().includes(wanted),
+  )
 }
 
 /**
