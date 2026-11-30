@@ -1,5 +1,25 @@
 import type { CommandIo, ExitCode } from '#src/commands/entry-point.js'
 
+/** The six commands of the CLI. */
+export type CommandName =
+  | 'hexagram'
+  | 'hexagram-random'
+  | 'hexagram-interactive'
+  | 'hexagram-manual'
+  | 'hexagram-playground'
+  | 'hexagram-history'
+
+/**
+ * A mode the CLI manual's terminal table (section 2) can choose for a command
+ * that runs, named as the table's cell names it. A refusal chooses no mode, so
+ * it has no phrase here.
+ */
+export type Mode =
+  | 'full-screen'
+  | 'full-screen, typed input'
+  | 'full-screen, no colour, typed input'
+  | 'plain mode'
+
 /**
  * What an option takes: nothing, a positive whole number, any non-empty text,
  * one of a fixed list, or, for `--import-legacy` only, the paths given directly

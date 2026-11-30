@@ -2,7 +2,7 @@ import { render } from 'ink'
 import type { ReactElement } from 'react'
 
 import type { ExitCode } from '#src/commands/entry-point.js'
-import type { Mode } from '#src/commands/not-built.js'
+import type { Mode } from '#src/commands/frame.js'
 
 /*
  * How a full-screen command draws its Viewer on the terminal. `CommandIo`'s

@@ -17,7 +17,6 @@ import {
   exportJournalRun,
   mergeJournalRun,
 } from '#src/commands/journal-bundle-runs.js'
-import { notBuiltLine } from '#src/commands/not-built.js'
 import { checkedReadingPreference } from '#src/commands/reading-preference-options.js'
 import { rerenderBodiesRun } from '#src/commands/rerender-bodies-run.js'
 
@@ -122,9 +121,9 @@ export const run: Command = async (argv, io, ports) => {
   if (importPaths !== undefined && isDivisionMethod(divisionMethod)) {
     return importLegacyRun(importPaths, divisionMethod, io, ports)
   }
-  if (maintenance !== undefined) {
-    return endWith(io, notBuiltLine('hexagram-history', maintenance))
-  }
+  // Every maintenance option has its run above: `--import-legacy` always
+  // comes with a Division Method, or `refusesWith` refused it.
+  if (maintenance !== undefined) return endWith(io, usage)
   // The options, the Reading Preference among them, are checked before the
   // terminal table chooses a mode, so a bad one is the usage line anywhere.
   const preference = await checkedReadingPreference(

@@ -29,9 +29,9 @@ import { VirtualViewer } from '#src/viewer/virtual-viewer.js'
  * check against the Catalogue aside; no port is touched while the user
  * divides either, until the eighteenth Pick builds the Cast Consultation.
  *
- * `hexagram-interactive`'s `run` calls it, in place of the not-built
- * line, when the terminal table chooses `full-screen` or `full-screen,
- * typed input`, with `--wrap-width` (120 when not given) and
+ * `hexagram-interactive`'s `run` calls it when the terminal table
+ * chooses `full-screen` or `full-screen, typed input`, with
+ * `--wrap-width` (120 when not given) and
  * `--slider-sweep-ms` (1800).
  *
  * Its endings are `hexagram-random`'s full-screen endings, each once the

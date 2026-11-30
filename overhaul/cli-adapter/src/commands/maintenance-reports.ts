@@ -3,7 +3,7 @@ import type { BundleUnreadableReason } from '@hexagram/consultation-journal/jour
 import type { UnreadableReason } from '@hexagram/consultation-journal/unreadable-file'
 import type { LegacyUnreadableReason } from '@hexagram/legacy-import/parse-legacy'
 
-import type { CommandName } from '#src/commands/not-built.js'
+import type { CommandName } from '#src/commands/frame.js'
 
 /*
  * The words `hexagram-history`'s maintenance runs print. A report's lines go
