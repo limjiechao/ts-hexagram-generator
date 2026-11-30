@@ -888,3 +888,7 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Owner touches: 0 this slice (M-020: 1, R-590); delegate rulings: 3 (R-596 to R-598) plus test approvals
 - Landed: 20 commits ending b6742ca
 - Notes: the implementer's runs were twice flagged "code from external"; on inspection, local search-and-replace scripts and the project's own test tooling, no download or install. A load flake in M-019's `manual-run.test.tsx` (a fixed 50 ms wait) was traced and joins R-588's test-reliability Matter. For the owner's digest: the Record form has no height minimum.
+
+### Landing — PR #74 — 2026-11-30
+
+- The owner said "land"; `main` fast-forwarded e31906b..9369503 (M-020: hexagram-history browsing and Record a Consultation; manual §5; R-589 to R-598).
