@@ -26,11 +26,17 @@ import type { ScriptureCatalogue } from '#src/scripture-catalogue.js'
  * and `presentation` builds the Readout. It takes the Catalogue port alone,
  * not the composed use cases, so the Store's body renderer can be built
  * from it before the Store exists. A Catalogue failure rejects the Promise
- * unchanged.
+ * unchanged. It reads no Consultation Id, so it takes a Consultation with
+ * or without one: a Recorded Consultation's Readout is built before use
+ * case 2 gives it its Id.
  */
 export async function consultationReadoutFor(
   ports: { readonly scriptureCatalogue: ScriptureCatalogue },
-  consultation: Consultation,
+  consultation: Consultation extends infer Each
+    ? Each extends Consultation
+      ? Omit<Each, 'id'>
+      : never
+    : never,
   preference: ReadingPreference,
 ): Promise<ConsultationReadout> {
   const resolved = await resolveTransformation(

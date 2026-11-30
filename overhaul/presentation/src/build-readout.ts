@@ -165,10 +165,17 @@ export function transformationReadout(
  * The Readout of a Consultation: its Query, Divined At and Casting tab,
  * then its Transformation's Readout as `transformationReadout` builds it.
  * A Recorded Consultation's Casting tab shows that it has none; no Casting
- * is ever invented for it (ADR-0026).
+ * is ever invented for it (ADR-0026). It reads no Consultation Id, which
+ * no Readout shows, so it takes a Consultation with or without one: a
+ * Recorded Consultation's Readout is built before use case 2 gives it its
+ * Id.
  */
 export function consultationReadout(
-  consultation: Consultation,
+  consultation: Consultation extends infer Each
+    ? Each extends Consultation
+      ? Omit<Each, 'id'>
+      : never
+    : never,
   resolved: ResolvedTransformation,
   names: ReadoutNames,
 ): ConsultationReadout {
