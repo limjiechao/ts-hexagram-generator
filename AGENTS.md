@@ -131,8 +131,8 @@ decide; the written library is the team's memory.**
   - organization: ADR-0042 (roles and tiers).
 - **Other places to read.**
   - `docs/design/`: the models.
-  - `docs/legacy-architecture.md`: the pre-overhaul code that the bug loop
-    still maintains.
+  - `docs/legacy-architecture.md`: the pre-overhaul code, retired at the
+    cutover (R-355) and kept until the legacy packages are deleted.
 - **Do not read `docs/archive/`** unless a Matter names a file in it. It holds
   superseded plans and handoffs.
 
@@ -167,39 +167,43 @@ pnpm lint:fix           # same with auto-fix
 pnpm format:check       # oxfmt --check at root
 pnpm format:fix         # oxfmt --write at root
 
-# Run the CLIs from source via tsx with `--conditions=source`, so the workspace
+# Run the CLI from source via tsx with `--conditions=source`, so the workspace
 # packages resolve to their `src/` through the `source` exports condition. No build needed.
-pnpm hexagram-random        # tsx --conditions=source apps/cli/src/random.ts
-pnpm hexagram-interactive   # tsx --conditions=source apps/cli/src/interactive.ts
-pnpm hexagram-manual        # tsx --conditions=source apps/cli/src/manual.ts (Ink-only 4-field piles + remainder prompt with conservation + suspended validation)
-pnpm hexagram-playground    # tsx --conditions=source apps/cli/src/playground.ts (Ink-only 4-state line explorer)
-pnpm hexagram-history                   # tsx --conditions=source apps/cli/src/history.ts (Ink-only browser for past consultations)
-pnpm hexagram-history --convert-legacy  # one-shot migration of legacy .txt → .md
+# Each runs `overhaul/cli-adapter/src/bin/<name>.ts`. Agents never run them: they
+# read and write the real Journal, `consultations/` at the checkout's root
+# (ADR-0020). Verify through the tests, which spawn safely (cutover.test.ts).
+pnpm hexagram               # Home: a menu over the five below
+pnpm hexagram-random        # cast with Automatic Division
+pnpm hexagram-interactive   # cast with Virtual Division
+pnpm hexagram-manual        # cast with Physical Division
+pnpm hexagram-playground    # explore a Transformation; keeps nothing
+pnpm hexagram-history       # browse, open, delete and record Consultations
+pnpm hexagram-history -- --import-legacy [<path>...] --division-method physical|virtual|automatic
 
-# hexagram-random and hexagram-interactive default to a full-screen tabbed viewer;
-# append `-- --plain` (or `-- --no-ui`) for the classic scrolling console output.
-# `-- --wrap-width <n>` caps the viewer's content wrap width (default 120).
-# `-- --numeric-input` switches the interactive casting prompt from the
-# default bouncing slider back to the legacy typed-number input.
-# `-- --slider-sweep-ms <n>` sets the constant end-to-end sweep duration
-# (in ms) for the bouncing slider; per-cast tickMs is derived as
-# `sweepMs / max(1, max - min)` and clamped to [30, 250] ms (default 1800).
-# The slider is also force-overridden to typed input when `NO_COLOR=1` or
-# `CI=true` is set, so screen-reader and automation environments don't get
-# stuck watching a moving cursor (non-TTY stdout already routes to plain).
-# hexagram-history does NOT have a --plain mode — it is Ink-only and exits
-# with an error message and code 1 in non-TTY contexts. hexagram-manual is
-# also Ink-only and shares the same non-TTY guard; it honours
-# `--wrap-width <n>` and `--manual-reveal-ms <n>` — the latter sets the
-# post-Enter "Round resolved" green-row dwell (in ms, default 2500; tests
-# can opt out via `manualRevealMs={0}` on the viewer). No `--plain`, no
-# `--numeric-input`, no slider knobs — the manual prompt is its own input
-# branch.
+# Options follow the command, after `--` (docs/manual/cli.md, section 7). An
+# unknown option or a bad value prints the command's usage line, exit 1.
+# - hexagram-random and hexagram-interactive open full-screen; `--plain` (or
+#   `--no-ui`) gives the plain scrolling output, implied when stdout is not a TTY.
+#   The other four are full-screen only: under `CI`, or with stdout not a TTY,
+#   they print `<command> requires an interactive terminal`, exit 1.
+# - `--wrap-width <n>` (120): the casting commands and hexagram.
+# - `--numeric-input`: typed input instead of the slider, for hexagram-random,
+#   hexagram-interactive and hexagram; forced on by `NO_COLOR`, and by `CI` on
+#   the two commands with a plain mode.
+# - `--slider-sweep-ms <n>` (1800), `--cast-bounce-ms <n>` (1500),
+#   `--cast-reveal-ms <n>` (700), `--manual-reveal-ms <n>` (2500) and
+#   `--banner-interval-ms <n>` (2160), each on the commands manual section 7 names.
+# - The Reading Preference, on every command that shows a Readout or exports:
+#   `--script traditional|simplified`, `--translation <edition>`...,
+#   `--commentary <work>`..., `--yilin`.
+# - hexagram-history's maintenance: `--import-legacy`, `--rerender-bodies`,
+#   `--export <path> [--filter <text>]`, `--export-journal <file>`,
+#   `--merge-journal <file>`.
 
 # Per-package operations (use --filter for a single package)
-pnpm --filter @hexagram/core test
-pnpm --filter @hexagram/casting-ui build
-pnpm --filter @hexagram/core type:check
+pnpm --filter @hexagram/oracle test
+pnpm --filter @hexagram/oracle build
+pnpm --filter @hexagram/cli-adapter type:check
 
 # Regenerate JSON data files after changing hexagram/trigram TypeScript sources
 pnpm generate-json-files    # turbo run generate-json-files --filter=@hexagram/core
