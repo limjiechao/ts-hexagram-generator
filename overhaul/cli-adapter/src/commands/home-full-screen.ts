@@ -133,6 +133,8 @@ export async function homeFullScreenRun(
       const home = ending.ending
       if (home.ending === 'quit') return 0
       if (home.ending === 'threw') throw home.error
+      // A SIGINT heard as the menu was taken down: the item is not opened.
+      if (interrupted) return 0
       const outcome = await opened(home.item, io, ports, preference, options)
       if (outcome.exitCode === 1) return 1
       if (outcome.interrupted || interrupted) return 0
