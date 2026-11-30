@@ -196,6 +196,9 @@ Merging Journals never brings it back.
 4. **Emerging Hexagram**: the same structure, then its Hexagram Statement
    (absent for X之X).
 
+A Transformation explored in the Playground (6.6) has no Casting, so its
+Readout has the last three tabs only (R-600).
+
 Read across the two Hexagram tabs, the passages are in R-283's order
 (R-342). The Query is shown above the tabs, with its Divined At on the line
 below it, such as `2026-11-02 21:14`, or `2026-10-28` alone when only the date
