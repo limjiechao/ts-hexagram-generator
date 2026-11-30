@@ -7951,3 +7951,25 @@ four counts, then press Enter.` §6.5's "a failing check in the strip"
 - Reason: manual §6.7; R-561 (2), R-562, R-568, R-574, R-589 Q-2, Q-24, R-594
   Q-53, Q-57.
 - Folded into: not yet
+
+### R-596: M-020 slice 3's tests; Q-M-020-62 to -74
+
+- Date: 2026-11-30
+- Raised in: M-020 slice 3 (tester's 812ef9b5, efc5a008, 3c731e05, ae33c5d2)
+- Ruled by: delegate (R-423)
+- Ruling: approved, with rows added red for approval before the build:
+  Backspace in the date and time removes the last character, and a key
+  beyond a field's room or not taken by it types nothing (Q-66); ↑ on Line 6
+  and ↓ on Line 1 change nothing, and on a set Line → on 9 steps to 6, ← on
+  6 to 9 (Q-67); Y on `discardRecorded` after Escape returns to the list
+  without listing again (Q-68); a stream ending on a Readout whose keep
+  failed gives the Journal line, then the stream line, exit 1, for stdin and
+  stdout (Q-69); no Readout tabs while the keep runs after a Catalogue
+  failure (Q-70); a failed re-list after Escape from a kept Readout gives the
+  kept line, then the Journal-read line, exit 1 (Q-71); `r` on an empty
+  Journal opens the form (Q-72). Q-62 A (the Transformation field opens on
+  Line 1). Q-63 A (setting a value does not move on). Q-64 A. Q-65 A. Q-73
+  A. Q-74 A. For the owner's digest: Q-63, Q-66, Q-67, Q-68.
+- Reason: ADR-0046; manual §3, §6.6, §6.8; R-521, R-564, R-566 (3), R-580
+  Q-12, R-583 Q-36, Q-37, R-589, R-590, R-591, R-592 Q-49.
+- Folded into: not yet
