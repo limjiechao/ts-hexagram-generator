@@ -38,19 +38,30 @@ import type {
  *    case 6, `deleting`, then the Journal is listed again and the row now
  *    at the deleted one's place is focused, or the last row. `Ctrl+D` on
  *    an Unreadable row deletes nothing: the `cannotDelete` note.
- * 4. `r` on the list opens `recording`, the form; `Enter` checks it and,
- *    when every field passes, runs use case 2, `keeping`; once kept the
- *    Readout opens as in 2, with the kept line in its footer, and `Escape`
- *    returns to the list listed again, the new Consultation focused. A
- *    failed keep returns to the form, filled, with `recordFailedLine`.
- *    `Escape` or `Ctrl+C` on a form with anything in it asks
- *    `discardRecord` first.
+ * 4. `r` on the list opens `recording`, the form; `Escape` or `Ctrl+C`
+ *    on a form with anything in it asks `discardRecord` first. `Enter`
+ *    checks it and, when every field passes, builds the Readout first,
+ *    `building`, through use case 3 and the Catalogue, from the form's
+ *    fields; then, the Readout shown on its unlocked tabs, `keeping` keeps
+ *    it through use case 2, which gives it its Consultation Id. As in the
+ *    casting Viewers, the Readout comes first and the keep after it
+ *    (CLI manual, section 6.1):
+ *    - kept: `recorded`, the footer naming its file with
+ *      `consultationKeptLine`; `Escape` returns to the list listed again,
+ *      the filter cleared and the new Consultation focused;
+ *    - not kept: `recorded` with the keep failed, the Readout still shown
+ *      with `recordFailedLine`; `r` keeps it again through use case 2, so
+ *      each try gives it a new Consultation Id; `Escape` or `Ctrl+C` asks
+ *      `discardRecorded` first;
+ *    - the Catalogue fails while the Readout is built: it is kept all the
+ *      same, then the screens end with the Catalogue's failure.
  * 5. `Ctrl+C` quits, asking first only where quitting would lose
- *    something: a form with anything in it. It does nothing while a
- *    confirmation is open, which holds every key, and is held, ignored,
- *    while opening, deleting or keeping runs, so a write is never cut
- *    short and a Readout being built never lost; a `SIGINT` from outside
- *    is treated alike. `Escape` on the list quits.
+ *    something: a form with anything in it, or a Readout whose keep
+ *    failed. It does nothing while a confirmation is open, which holds
+ *    every key, and is held, ignored, while opening, building, deleting or
+ *    keeping runs, so a write is never cut short and a Readout being built
+ *    never lost; a `SIGINT` from outside is treated alike. `Escape` on the
+ *    list quits.
  *
  * Every step that only reads, and every Clock or Random Source read, ends
  * the screens on its failure; a failed write stays on screen to be tried
@@ -104,8 +115,6 @@ export type JournalStage =
       readonly stage: 'opening'
       readonly place: ListPlace
       readonly id: ConsultationId
-      /** Set when it was just recorded, so its footer says it was kept. */
-      readonly kept: boolean
     }
   | {
       readonly stage: 'readout'
@@ -113,7 +122,6 @@ export type JournalStage =
       readonly consultation: Consultation
       readonly sections: InkSections
       readonly file: string
-      readonly kept: boolean
     }
   | {
       readonly stage: 'deleting'
@@ -132,19 +140,41 @@ export type JournalStage =
       readonly place: ListPlace
       readonly draft: RecordDraft
       readonly refusal: RecordRefusal | undefined
-      readonly keepFailed: boolean
+    }
+  | {
+      readonly stage: 'building'
+      readonly place: ListPlace
+      readonly entry: RecordEntry
     }
   | {
       readonly stage: 'keeping'
       readonly place: ListPlace
-      readonly draft: RecordDraft
       readonly entry: RecordEntry
+      /**
+       * The Readout shown while the keep runs; absent when the Catalogue
+       * failed, the keep then running before the screens end.
+       */
+      readonly sections: InkSections | undefined
+    }
+  | {
+      readonly stage: 'recorded'
+      readonly place: ListPlace
+      readonly entry: RecordEntry
+      readonly sections: InkSections
+      readonly keep:
+        | {
+            readonly outcome: 'kept'
+            readonly consultation: Consultation
+            readonly file: string
+          }
+        | { readonly outcome: 'failed' }
     }
 
 /**
- * Which confirmation is open over the stage, if any: `deleteConsultation`,
- * or `discardRecord` asked by `Escape`, which confirmed returns to the
- * list, or by `Ctrl+C`, which confirmed quits.
+ * Which confirmation is open over the stage, if any: `deleteConsultation`;
+ * or, on the form, `discardRecord`, and on a Readout whose keep failed,
+ * `discardRecorded`, each asked by `Escape`, which confirmed returns to
+ * the list, or by `Ctrl+C`, which confirmed quits.
  */
 export type JournalConfirming =
   | 'none'
@@ -183,8 +213,16 @@ export type JournalEvent =
       readonly edit: (draft: RecordDraft) => RecordDraft
     }
   | { readonly event: 'record entered' }
-  | { readonly event: 'recorded'; readonly consultation: Consultation }
-  | { readonly event: 'record failed' }
+  | { readonly event: 'record built'; readonly sections: InkSections }
+  | { readonly event: 'record catalogue failed' }
+  | {
+      readonly event: 'record kept'
+      readonly consultation: Consultation
+      readonly file: string
+    }
+  | { readonly event: 'record not kept' }
+  /** `r` on a Readout whose keep failed. */
+  | { readonly event: 'retry asked' }
   /** `Escape`: back from a Readout or the form, clear the filter, or quit. */
   | { readonly event: 'back' }
   /** `Ctrl+C`, or a `SIGINT` from outside. */
@@ -246,11 +284,28 @@ export interface JournalSteps {
   readonly currentOffset: () =>
     | { readonly outcome: 'read'; readonly offset: UtcOffset }
     | ({ readonly outcome: 'failed' } & JournalFailure)
-  /** Use case 2: `not kept` when the Store cannot be written. */
-  readonly record: (
+  /**
+   * The Readout of the Recorded Consultation the form's fields make,
+   * through use case 3 and the Catalogue, before it is kept: the Readout
+   * shows no Consultation Id, so it needs none yet.
+   */
+  readonly recordReadout: (
     entry: RecordEntry,
   ) => Promise<
-    | { readonly outcome: 'kept'; readonly consultation: Consultation }
+    | { readonly outcome: 'built'; readonly sections: InkSections }
+    | ({ readonly outcome: 'failed' } & JournalFailure)
+  >
+  /**
+   * Use case 2 as built: one Clock read and the Random Source give a new
+   * Consultation Id at each call, then the Store keeps it; with the file
+   * it is kept in. `not kept` when the Store cannot be written.
+   */
+  readonly record: (entry: RecordEntry) => Promise<
+    | {
+        readonly outcome: 'kept'
+        readonly consultation: Consultation
+        readonly file: string
+      }
     | { readonly outcome: 'not kept' }
     | ({ readonly outcome: 'failed' } & JournalFailure)
   >

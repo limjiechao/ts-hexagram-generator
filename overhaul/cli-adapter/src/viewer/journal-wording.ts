@@ -298,12 +298,16 @@ export const recordRefusals = {
 } as const
 
 /**
- * The form's footer bottom line while the Recorded Consultation is kept
- * is `keepingLine`; once the keep has failed, until `Enter` tries again:
- * `The Journal cannot be written. Press Enter to try again.` New.
+ * The Readout's footer bottom line once the Recorded Consultation's keep
+ * has failed, until `r` keeps it again: `The Journal cannot be written.
+ * Press r to try again.` While the Readout is built and kept it is
+ * `keepingLine`, and once kept `consultationKeptLine`, as in the casting
+ * Viewers. Its key hints are the casting Viewers' `keyHints.keepFailed`
+ * once the keep failed, none while it runs, and `journalKeyHints.readout`
+ * once kept. New.
  */
 export const recordFailedLine =
-  'The Journal cannot be written. Press Enter to try again.'
+  'The Journal cannot be written. Press r to try again.'
 
 /** The form's key hints, in the casting Viewers' layout. New. */
 export const recordKeyHints =
@@ -320,4 +324,19 @@ export const discardRecord: ConfirmationWording = {
     'Confirming leaves the form and keeps nothing.',
   ],
   prompt: 'Press Y to discard · N to go on',
+}
+
+/**
+ * Asked before leaving a Recorded Consultation's Readout whose keep has
+ * failed, by `Escape` or `Ctrl+C`, so it is never lost by a stray key. As
+ * the casting Viewers' `discardConsultation`, but `Escape` here returns to
+ * the list rather than quitting, so the body says neither. New.
+ */
+export const discardRecorded: ConfirmationWording = {
+  title: 'Discard this Consultation?',
+  body: [
+    'It could not be kept in the Journal.',
+    'Confirming leaves it without keeping it.',
+  ],
+  prompt: 'Press Y to discard · N to go back',
 }

@@ -6,15 +6,11 @@ export interface RecordFormProps {
   readonly draft: RecordDraft
   /** The refusal shown under the form after `Enter`, until the next edit. */
   readonly refusal: RecordRefusal | undefined
-  /**
-   * What the footer's bottom line says: nothing, `keepingLine` while the
-   * Recorded Consultation is kept, or `recordFailedLine` once that failed.
-   */
-  readonly keep: 'none' | 'keeping' | 'failed'
   readonly colour: boolean
   /**
-   * False while a confirmation is open or the keep runs: the form then
-   * hears no key.
+   * False while a confirmation is open: the form then hears no key. Once
+   * `Enter` is taken the form gives way to the Readout, which shows the
+   * keep and its outcome.
    */
   readonly active: boolean
   /**
