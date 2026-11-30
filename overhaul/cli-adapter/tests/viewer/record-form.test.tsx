@@ -267,9 +267,12 @@ function interruptSource() {
   }
 }
 
+const fullSize = { columns: 120, rows: 50 } as const
+
 async function mountBrowser(
   overrides: Partial<Steps> = {},
   shown: JournalListing = listing,
+  size: { readonly columns: number; readonly rows: number } = fullSize,
 ) {
   const steps = { ...scriptedSteps(), ...overrides }
   const interrupts = interruptSource()
@@ -288,7 +291,11 @@ async function mountBrowser(
     onScreenReady,
     onConfirmationReady,
   }
-  const screen = await renderAt(<JournalBrowser {...props} />, 120, 50)
+  const screen = await renderAt(
+    <JournalBrowser {...props} />,
+    size.columns,
+    size.rows,
+  )
   await waitForReady(onReady)
   const plain = (): string => plainFrame(screen.lastFrame() ?? '')
   return {
@@ -313,8 +320,9 @@ afterEach(() => {
 async function browse(
   overrides?: Partial<Steps>,
   shown?: JournalListing,
+  size?: { readonly columns: number; readonly rows: number },
 ): Promise<Browser> {
-  const browser = await mountBrowser(overrides, shown)
+  const browser = await mountBrowser(overrides, shown, size)
   mounted.push(browser)
   return browser
 }
@@ -1732,5 +1740,170 @@ describe('the run: a failed keep, and a failed re-list', () => {
     expect(run.terminal.stderr()).toBe(
       keptLine(journalFolder, consultation) + journalReadFailed,
     )
+  })
+})
+
+// --- Rows for the review of the Record form ------------------------------------
+
+describe('a key that types or sets nothing leaves the check shown', () => {
+  it.each([
+    {
+      shown: 'a letter in the date',
+      // From the Transformation, back to the date.
+      toField: [SHIFT_TAB, SHIFT_TAB, SHIFT_TAB],
+      key: 'a',
+    },
+    {
+      shown: '↑ on Line 6',
+      toField: [ARROW_UP, ARROW_UP, ARROW_UP, ARROW_UP, ARROW_UP],
+      key: ARROW_UP,
+    },
+    { shown: '← in the Query', toField: [TAB], key: ARROW_LEFT },
+  ])(
+    '$shown: the refusal stays; a Tab then clears it',
+    async ({ toField, key }) => {
+      const browser = await browse()
+      await openForm(browser, browser.onScreenReady)
+      await fill(browser, { query: weirQuery, date: '2026-11-02' })
+      await press(browser, ...toField)
+      browser.stdin.write(ENTER)
+      await waitFor(() => expect(browser.plain()).toContain(refused.lines))
+      await yieldMacrotask()
+      browser.stdin.write(key)
+      await yieldMacrotask()
+      expect(browser.plain()).toContain(refused.lines)
+      browser.stdin.write(TAB)
+      await waitFor(() => expect(browser.plain()).not.toContain(refused.lines))
+    },
+  )
+})
+
+describe('a pasted chunk in the date', () => {
+  it.each([
+    { shown: 'holding a letter', chunk: '2026-1x-02' },
+    { shown: 'longer than the field’s room', chunk: '2026-11-023' },
+  ])('$shown types nothing', async ({ chunk }) => {
+    const browser = await browse()
+    await openForm(browser, browser.onScreenReady)
+    await press(browser, TAB)
+    const before = browser.lastFrame()
+    browser.stdin.write(chunk)
+    await yieldMacrotask()
+    expect(browser.lastFrame()).toBe(before)
+    expect(browser.plain()).toContain(divinedAtPlaceholders.date)
+  })
+})
+
+describe('the Record form’s confirmations at 60×8', () => {
+  const short = { columns: 60, rows: 8 }
+
+  /** `r`, then the form's keys bound: its title may not fit 8 rows. */
+  async function openShortForm(browser: Browser): Promise<void> {
+    browser.stdin.write('r')
+    await waitFor(() =>
+      expect(browser.steps.currentOffset).toHaveBeenCalledTimes(1),
+    )
+    await waitFor(() => expect(browser.onScreenReady).toHaveBeenCalled())
+    await yieldMacrotask()
+  }
+
+  it('discardRecord from the form shows its prompt, and Y returns to the list', async () => {
+    const browser = await browse({}, listing, short)
+    await openShortForm(browser)
+    await press(browser, 'W')
+    browser.stdin.write(ESCAPE)
+    await waitFor(() => {
+      expect(browser.plain()).toContain(discardRecord.prompt)
+      expect(browser.onConfirmationReady).toHaveBeenCalled()
+    })
+    browser.stdin.write('y')
+    await waitFor(() => {
+      expect(browser.plain()).not.toContain(discardRecord.prompt)
+      expect(browser.plain()).not.toContain(recordTitle)
+    })
+    expect(browser.onEnd).not.toHaveBeenCalled()
+  })
+
+  it('discardRecorded from a failed keep shows its prompt, and Y returns to the list', async () => {
+    const browser = await browse(
+      {
+        record: vi.fn<JournalSteps['record']>(() =>
+          Promise.resolve({ outcome: 'not kept' as const }),
+        ),
+      },
+      listing,
+      short,
+    )
+    await openShortForm(browser)
+    await fill(browser, { query: weirQuery, date: '2026-11-02', lines: allSet })
+    browser.stdin.write(ENTER)
+    await waitFor(() => expect(browser.steps.record).toHaveBeenCalledTimes(1))
+    await waitFor(() =>
+      expect(browser.onScreenReady.mock.calls.length).toBeGreaterThan(1),
+    )
+    await yieldMacrotask()
+    browser.stdin.write(ESCAPE)
+    await waitFor(() => {
+      expect(browser.plain()).toContain(discardRecorded.prompt)
+      expect(browser.onConfirmationReady).toHaveBeenCalled()
+    })
+    browser.stdin.write('y')
+    await waitFor(() => {
+      expect(browser.plain()).not.toContain(discardRecorded.prompt)
+      expect(browser.plain()).not.toContain(recordedTitle)
+    })
+    expect(browser.steps.record).toHaveBeenCalledTimes(1)
+    expect(browser.onEnd).not.toHaveBeenCalled()
+  })
+})
+
+describe('the run: a Consultation whose keep failed, discarded', () => {
+  /** A keep that always fails, recorded, Escape, then Y on discardRecorded. */
+  async function discarded(): Promise<{ run: Run; journalFolder: string }> {
+    const journalFolder = await temporaryJournal()
+    const base = portsOver(journalFolder, [])
+    const run = await start({
+      ports: {
+        ...base,
+        consultationStore: {
+          ...base.consultationStore,
+          keep: () => Promise.reject(new Error('an invented write failure')),
+        },
+      },
+    })
+    await recordInRun(run, weirTyped)
+    await waitFor(() => expect(run.browser.plain()).toContain(keepFailedLine))
+    await yieldMacrotask()
+    run.browser.stdin.write(ESCAPE)
+    await confirmationOn(
+      run.browser,
+      run.browser.onConfirmationReady,
+      discardRecorded,
+    )
+    run.browser.stdin.write('y')
+    await waitFor(() =>
+      expect(run.browser.plain()).toContain(journalKeyHints.empty),
+    )
+    await yieldMacrotask()
+    return { run, journalFolder }
+  }
+
+  it.each(streamEndings)(
+    '$stream later, on the list: only its line, exit 1, no Journal line for the discarded one',
+    async ({ act, expected }) => {
+      const { run, journalFolder } = await discarded()
+      act(run.terminal)
+      expect(await run.exitCode()).toBe(1)
+      expect(run.terminal.stderr()).toBe(expected)
+      expect(await filesIn(journalFolder)).toEqual([])
+    },
+  )
+
+  it('Escape then quits the list: nothing written, exit 0', async () => {
+    const { run, journalFolder } = await discarded()
+    run.browser.stdin.write(ESCAPE)
+    expect(await run.exitCode()).toBe(0)
+    expect(run.terminal.stderr()).toBe('')
+    expect(await filesIn(journalFolder)).toEqual([])
   })
 })
