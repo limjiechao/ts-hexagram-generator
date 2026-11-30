@@ -27,6 +27,22 @@ export async function browseConsultations(
 }
 
 /**
+ * The Consultations whose Query contains the filter, ignoring case, in the
+ * order given; an empty filter keeps every one. It is use case 4's own
+ * filter, exported so a channel that narrows a list it already holds, as
+ * the CLI's browse list does on each key typed into its filter (CLI
+ * manual, section 6.7), applies the same rule without reading the Store
+ * again. Drafted: `browseConsultations` is to filter through it, so the
+ * rule is written once.
+ */
+export function narrowedBy(
+  consultations: readonly Consultation[],
+  filter: string,
+): readonly Consultation[] {
+  throw new Error('not built', { cause: { consultations, filter } })
+}
+
+/**
  * Sorts ascending on (date in the row's own offset, a Day after that date's
  * Moments, instant, Consultation Id) and reverses, so the newest is first
  * and ties go to the larger Id. The date leads because across offsets
