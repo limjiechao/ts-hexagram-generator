@@ -1,3 +1,4 @@
+import { consultationReadoutFor } from '@hexagram/application/consultation-readout'
 import type { Consultation } from '@hexagram/consultation-journal/consultation'
 import type { Hexagram } from '@hexagram/oracle/hexagram'
 import { resolve } from '@hexagram/oracle/resolution'
@@ -21,6 +22,7 @@ import {
 import { portFailureLine } from '#src/commands/plain-casting-wording.js'
 import { keptFile } from '#src/commands/plain-casting.js'
 import { watchingStreams } from '#src/commands/watching-streams.js'
+import { inkSections } from '#src/readout/ink-sections.js'
 import { JournalBrowser } from '#src/viewer/journal-browser.js'
 import type {
   ConsultationRow,
@@ -97,7 +99,8 @@ export async function historyFullScreenRun(
   mode: 'full-screen' | 'full-screen, no colour, typed input',
 ): Promise<ExitCode> {
   const colour = mode === 'full-screen'
-  const steps = journalSteps(ports, preference, colour)
+  const watched = watchingDeletion(journalSteps(ports, preference, colour))
+  const { steps } = watched
   const listed = await steps.list()
   if (listed.outcome === 'failed') {
     io.stderr.write(`${failureLine(listed)}\n`)
@@ -126,8 +129,11 @@ export async function historyFullScreenRun(
       }),
     })
     const ending = await ended
+    // A deletion already running is never cut short by a stream's ending;
+    // opening only reads, so nothing else is waited for.
+    const deletion = ending.by === 'stream' ? await watched.settled() : 'none'
     await mounted.unmount()
-    return endingWith(io, ending)
+    return endingWith(io, ending, deletion)
   } finally {
     streams.release()
   }
@@ -147,9 +153,17 @@ type RunEnding =
  * Writes the ending's line, if any, to stderr, below the restored screen,
  * and gives its exit code; an error that is no port's failure is thrown.
  */
-function endingWith(io: CommandIo, ending: RunEnding): ExitCode {
+function endingWith(
+  io: CommandIo,
+  ending: RunEnding,
+  deletion: DeletionSettled,
+): ExitCode {
   if (ending.by === 'stream') {
+    // The deletion's line, should it have failed, came first.
+    if (deletion !== 'none' && 'failure' in deletion)
+      io.stderr.write(`${failureLine(deletion)}\n`)
     io.stderr.write(`${ending.line}\n`)
+    if (deletion !== 'none' && 'error' in deletion) throw deletion.error
     return 1
   }
   const { ending: screens } = ending
@@ -161,6 +175,38 @@ function endingWith(io: CommandIo, ending: RunEnding): ExitCode {
       return 1
     case 'threw':
       throw screens.error
+  }
+}
+
+/** How a deletion that ran settled: a port's failure, an error, or neither. */
+type DeletionSettled =
+  | 'none'
+  | JournalFailure
+  | { readonly error: unknown }
+  | { readonly outcome: 'deleted' | 'not deleted' }
+
+/**
+ * The steps with the deletion watched, so a stream's ending can wait for
+ * one already running and learn how it settled.
+ */
+function watchingDeletion(steps: JournalSteps): {
+  readonly steps: JournalSteps
+  readonly settled: () => Promise<DeletionSettled>
+} {
+  let running: Promise<DeletionSettled> = Promise.resolve('none')
+  return {
+    steps: {
+      ...steps,
+      remove: (id) => {
+        const removing = steps.remove(id)
+        running = removing.then(
+          (removed): DeletionSettled => removed,
+          (error: unknown): DeletionSettled => ({ error }),
+        )
+        return removing
+      },
+    },
+    settled: () => running,
   }
 }
 
@@ -196,10 +242,8 @@ export function journalSteps(
   preference: ReadingPreference,
   colour: boolean,
 ): JournalSteps {
-  const cli = useCases({
-    ...ports,
-    scriptureCatalogue: namingCatalogueFailure(ports.scriptureCatalogue),
-  })
+  const scriptureCatalogue = namingCatalogueFailure(ports.scriptureCatalogue)
+  const cli = useCases({ ...ports, scriptureCatalogue })
   const named = async (hexagram: Hexagram): Promise<RowHexagram> => {
     const receivedSequenceNumber =
       await cli.lookUpReceivedSequenceNumber(hexagram)
@@ -221,10 +265,16 @@ export function journalSteps(
       file: keptFile(ports, consultation),
     }
   }
-  // Opening, deleting and the Record form are not built yet; the list never
-  // asks for them.
+  // The Record form is not built yet; the screens never ask for its steps.
   const unbuilt = (step: string) => (): never => {
-    throw new Error('not built', { cause: { step, colour } })
+    throw new Error('not built', { cause: { step } })
+  }
+  const readFailure = (error: unknown) => {
+    if (error instanceof JournalFailureError)
+      return { outcome: 'failed', failure: 'journal read' } as const
+    if (error instanceof CatalogueFailureError)
+      return { outcome: 'failed', failure: 'catalogue' } as const
+    throw error
   }
   return {
     list: async () => {
@@ -237,15 +287,40 @@ export function journalSteps(
           rows.push(await rowOf(consultation))
         return { outcome: 'listed', listing: { rows, unreadable } }
       } catch (error) {
-        if (error instanceof JournalFailureError)
-          return { outcome: 'failed', failure: 'journal read' }
-        if (error instanceof CatalogueFailureError)
-          return { outcome: 'failed', failure: 'catalogue' }
-        throw error
+        return readFailure(error)
       }
     },
-    open: unbuilt('open'),
-    remove: unbuilt('delete'),
+    open: async (id) => {
+      try {
+        const consultation = await cli.openConsultation(id)
+        if (consultation === undefined) return { outcome: 'gone' }
+        const readout = await consultationReadoutFor(
+          { scriptureCatalogue },
+          consultation,
+          preference,
+        )
+        return {
+          outcome: 'opened',
+          consultation,
+          sections: inkSections(readout, { colour }),
+          file: keptFile(ports, consultation),
+        }
+      } catch (error) {
+        return readFailure(error)
+      }
+    },
+    remove: async (id) => {
+      try {
+        await cli.deleteConsultation(id)
+      } catch (error) {
+        // Use case 6 reads only the Clock besides the Store, whose own
+        // failures are named, so any other failure is the Clock's.
+        return error instanceof JournalFailureError
+          ? { outcome: 'not deleted' }
+          : { outcome: 'failed', failure: 'clock' }
+      }
+      return { outcome: 'deleted' }
+    },
     currentOffset: unbuilt('offset'),
     recordReadout: unbuilt('Readout'),
     record: unbuilt('record'),
