@@ -90,8 +90,7 @@ export function isDay(value: {
  * time in an offset becomes an instant: the record codec reads a stored
  * Moment through it, and the CLI's Record a Consultation form builds the
  * Divined At the user enters with it, seconds and milliseconds 0
- * (ADR-0046). A year 0 to 99 is that year, never 1900 more. Drafted: the
- * codec's own arithmetic is to move here, its bytes unchanged.
+ * (ADR-0046). A year 0 to 99 is that year, never 1900 more.
  */
 export function momentAt(
   date: Day,
@@ -103,8 +102,30 @@ export function momentAt(
   },
   offset: UtcOffset,
 ): Moment | undefined {
-  throw new Error('not built', { cause: { date, time, offset } })
+  const { hours, minutes, seconds, milliseconds } = time
+  if (
+    !inRange(hours, 23) ||
+    !inRange(minutes, 59) ||
+    !inRange(seconds, 59) ||
+    !inRange(milliseconds, 999)
+  )
+    return undefined
+  // Date.UTC reads the years 0 to 99 as 1900 to 1999, so the date is set on
+  // its own.
+  const wallClock = new Date(0)
+  wallClock.setUTCFullYear(date.year, date.month - 1, date.day)
+  wallClock.setUTCHours(hours, minutes, seconds, milliseconds)
+  return {
+    precision: 'moment',
+    epochMilliseconds:
+      wallClock.getTime() - (offsetMinutes(offset) ?? 0) * 60_000,
+    offset,
+  }
 }
+
+/** A whole number from 0 to `most`. */
+const inRange = (value: number, most: number): boolean =>
+  Number.isInteger(value) && value >= 0 && value <= most
 
 function daysInMonth(year: number, month: number): number {
   if (month === 2) return isLeapYear(year) ? 29 : 28
