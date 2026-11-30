@@ -8075,3 +8075,22 @@ overhaul/cli-adapter/src/bin/<name>.ts`; `apps/cli` stays untouched and is
 - Reason: ADR-0010, ADR-0014, ADR-0020, ADR-0026; manual §2, §3, §5, §6.1;
   R-351, R-355, R-521, R-599.
 - Folded into: manual §5 (Q-2)
+
+### R-601: M-021's amendments; Q-M-021-40
+
+- Date: 2026-11-30
+- Raised in: M-021 draft amendments (9824091b, 71ae808f, e863a7ba, 95034b9a)
+- Ruled by: delegate (R-423)
+- Ruling: the amendments match R-599 and R-600; `homeIdentity` matches
+  ADR-0014 exactly. The internal `FullScreenOutcome { exitCode;
+interrupted }`, returned by the runs Home opens, is accepted (Tier B);
+  each command's own run still gives back its exit code alone. Q-40 A:
+  `by: 'escape' | 'interrupt'` is required on every quitting ending
+  (`AutomaticEnding`'s quit, abandoned, discarded and quit once kept;
+  `JournalEnding`'s quit), in a refactor-only commit at the start of slice
+  2, after a tester adds `by` to the existing builders and assertions,
+  assertions otherwise unchanged; for abandoned and discarded, `by` names the
+  key that opened the confirmation the user accepted. For the owner's
+  digest: `FullScreenOutcome` and the widened ending types.
+- Reason: ADR-0014; R-306, R-593 (3), R-598 (1), R-599, R-600.
+- Folded into: not yet
