@@ -7862,3 +7862,29 @@ four counts, then press Enter.` §6.5's "a failing check in the strip"
   signatures, `discardRecorded`, Q-33's rule, kept lines on every ending.
 - Reason: R-556 Q-7, R-557, R-558, R-566, R-589, R-590; AGENTS.md §5.
 - Folded into: not yet
+
+### R-592: M-020 slice 1's tests; Q-M-020-36 to -50
+
+- Date: 2026-11-30
+- Raised in: M-020 slice 1 (tester's ba44fabe, 220df7e9, 75850c90,
+  4ec853a3, 1c9fb875, 17a313b9)
+- Ruled by: delegate (R-423)
+- Ruling: approved, with five rows added red for approval before the build:
+  (1) a filter edit that hides the focused row moves focus to the first
+  listed row, one that keeps it leaves focus on it, and Escape keeps it;
+  (2) no match shows `0 matches` beside the no-match line; (3) PgUp and PgDn
+  move while the filter is open; (4) Backspace on an empty filter changes
+  nothing; (5) a `duplicate-id` reason whose location holds a control
+  character shows it as U+FFFD in the Cannot open note. Q-36 A (the list
+  opens on the first row). Q-37 A. Q-38 A (Unreadable rows stay focusable
+  under a filter). Q-39 A (`ConsultationRow` gains `file`, from the widened
+  `keptFile`; an Unreadable row's footer shows its location through
+  `shownOnTerminal`). Q-40 A. Q-41 A. Q-42 A. Q-43 A. Q-44 A. Q-45 A. Q-46 A
+  (no trim; LF then CR is two breaks; NEL, VT, FF as U+FFFD; U+2028 and
+  U+2029 kept). Q-47 A. Q-48 A (the focus marker is the implementer's, not
+  colour alone; a reviewer checks it). Q-49 A. Q-50 A. The reviewer confirms
+  `pnpm format:check` before the build. For the owner's digest: Q-39, Q-44,
+  Q-46, Q-48.
+- Reason: ADR-0010; manual §6.1, §6.7; CONTEXT.md (Query); R-306, R-521,
+  R-557, R-574, R-589, R-590; AGENTS.md §6.
+- Folded into: not yet
