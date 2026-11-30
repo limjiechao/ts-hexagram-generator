@@ -294,18 +294,30 @@ export type KeepOutcome =
   | { readonly outcome: 'failed' }
 
 /**
+ * The key that quit: `Escape`, or `Ctrl+C` or a `SIGINT`, `interrupt`.
+ * Where a confirmation was asked first, the key that opened it. From
+ * Home, `Escape` returns to its menu and `interrupt` quits Home too (CLI
+ * manual, section 6.2).
+ */
+export type QuitBy = 'escape' | 'interrupt'
+
+/**
  * How the Viewer ended, for the run to close it and choose the exit code
  * and the lines it writes to stderr once the screen is restored.
  */
 export type AutomaticEnding =
   /** Quit at the Query box, confirmed when a Query was typed; nothing kept. */
-  | { readonly ending: 'quit' }
+  | { readonly ending: 'quit'; readonly by: QuitBy }
   /** Quit once kept: the run writes the kept line, naming the file. */
-  | { readonly ending: 'quit once kept'; readonly file: string }
+  | {
+      readonly ending: 'quit once kept'
+      readonly file: string
+      readonly by: QuitBy
+    }
   /** Quit while the Casting played back, confirmed; nothing kept. */
-  | { readonly ending: 'abandoned' }
+  | { readonly ending: 'abandoned'; readonly by: QuitBy }
   /** Quit once the keep failed, confirmed; nothing kept. */
-  | { readonly ending: 'discarded' }
+  | { readonly ending: 'discarded'; readonly by: QuitBy }
   /** The Random Source or the Clock failed while casting; nothing kept. */
   | {
       readonly ending: 'cast failed'

@@ -20,6 +20,7 @@ import type {
   AutomaticStage,
   Confirming,
   KeepOutcome,
+  QuitBy,
 } from '#src/viewer/automatic-flow.js'
 import { Confirmation, confirmationRows } from '#src/viewer/confirmation.js'
 import { QueryBox, queryBoxRows } from '#src/viewer/playback-boxes.js'
@@ -379,22 +380,32 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
     division.begin(query, controls)
   }
 
-  const quit = useCallback((): void => {
-    const { stage, confirming } = stateRef.current
-    if (confirming !== 'none' || ended.current) return
-    const asked = latestDivision.current.confirmationFor(stage)
-    if (asked === 'held') return
-    if (asked !== 'nothing') {
-      send({ event: 'quit asked' })
-      return
-    }
-    const quitting = latestDivision.current.split(stage)
-    end(
-      'shell' in quitting && quitting.shell.stage === 'kept'
-        ? { ending: 'quit once kept', file: quitting.shell.file }
-        : { ending: 'quit' },
-    )
-  }, [end, send, latestDivision])
+  // The key that opened the confirmation now asked, which a confirmed quit
+  // names.
+  const askedBy = useRef<QuitBy>('escape')
+  const quit = useCallback(
+    (by: QuitBy): void => {
+      const { stage, confirming } = stateRef.current
+      if (confirming !== 'none' || ended.current) return
+      const asked = latestDivision.current.confirmationFor(stage)
+      if (asked === 'held') return
+      if (asked !== 'nothing') {
+        askedBy.current = by
+        send({ event: 'quit asked' })
+        return
+      }
+      const quitting = latestDivision.current.split(stage)
+      end(
+        'shell' in quitting && quitting.shell.stage === 'kept'
+          ? { ending: 'quit once kept', file: quitting.shell.file, by }
+          : { ending: 'quit', by },
+      )
+    },
+    [end, send, latestDivision],
+  )
+  const interrupt = useCallback((): void => {
+    quit('interrupt')
+  }, [quit])
 
   // `Escape` is the Division's first, should it claim it in its own stage;
   // otherwise it asks to quit.
@@ -411,24 +422,24 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
         return
       }
     }
-    quit()
+    quit('escape')
   }
 
   const confirm = (): void => {
     const { confirming } = stateRef.current
     if (confirming === 'none') return
     send({ event: 'confirmed' })
-    end(endingConfirmed[confirming])
+    end({ ending: endingConfirmed[confirming], by: askedBy.current })
   }
 
   // A SIGINT from outside the terminal's keys asks to quit as Ctrl+C does.
   const { signals } = props
   useEffect(() => {
-    signals.on('SIGINT', quit)
+    signals.on('SIGINT', interrupt)
     return () => {
-      signals.off('SIGINT', quit)
+      signals.off('SIGINT', interrupt)
     }
-  }, [signals, quit])
+  }, [signals, interrupt])
 
   // The steps each stage asks for, run once as the stage is entered.
   const { stage, confirming } = state
@@ -500,7 +511,7 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
       if (key.escape) {
         if (heldKeys) escape()
       } else if (key.ctrl && input === 'c') {
-        if (heldKeys) quit()
+        if (heldKeys) interrupt()
       } else if (retryKey && input === 'r' && !key.ctrl && !key.meta)
         send({ event: 'retried' })
     },
@@ -601,7 +612,7 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
       }
       keysHeld={confirming !== 'none' || boxHoldsKeys}
       onQuit={escape}
-      onInterrupt={quit}
+      onInterrupt={interrupt}
       onReady={props.onReady}
     />
   )
@@ -609,11 +620,11 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
 
 /** How the Viewer ends once a confirmation is answered yes. */
 const endingConfirmed: Readonly<
-  Record<Exclude<Confirming, 'none'>, AutomaticEnding>
+  Record<Exclude<Confirming, 'none'>, 'quit' | 'abandoned' | 'discarded'>
 > = {
-  'leave query': { ending: 'quit' },
-  'abandon casting': { ending: 'abandoned' },
-  'discard consultation': { ending: 'discarded' },
+  'leave query': 'quit',
+  'abandon casting': 'abandoned',
+  'discard consultation': 'discarded',
 }
 
 const confirmationWording: Readonly<

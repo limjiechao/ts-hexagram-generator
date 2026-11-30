@@ -5,6 +5,7 @@ import type { UtcOffset } from '@hexagram/consultation-journal/divined-at'
 import type { UnreadableFile } from '@hexagram/consultation-journal/unreadable-file'
 
 import type { InkSections } from '#src/readout/ink-sections.js'
+import type { QuitBy } from '#src/viewer/automatic-flow.js'
 import type { RowHexagram } from '#src/viewer/journal-wording.js'
 import {
   checkedRecord,
@@ -325,7 +326,7 @@ export interface JournalSteps {
 /** How the screens end; the run then restores the terminal. */
 export type JournalEnding =
   /** Quit, by `Escape` on the list or `Ctrl+C`, confirmed where asked. */
-  | { readonly ending: 'quit' }
+  | { readonly ending: 'quit'; readonly by: QuitBy }
   /** A port failed where nothing can go on; its line, exit 1. */
   | ({ readonly ending: 'failed' } & JournalFailure)
   /**

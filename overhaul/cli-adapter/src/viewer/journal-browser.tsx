@@ -15,6 +15,7 @@ import { consultationKeptLine } from '#src/commands/plain-casting-wording.js'
 import type { InkSections } from '#src/readout/ink-sections.js'
 import { paletteFor } from '#src/readout/palette.js'
 import { shownOnTerminal } from '#src/readout/terminal-safe.js'
+import type { QuitBy } from '#src/viewer/automatic-flow.js'
 import { DrawingBoundary } from '#src/viewer/casting-viewer-shell.js'
 import {
   Confirmation,
@@ -235,21 +236,38 @@ function BrowserBody(props: JournalBrowserProps): ReactElement {
   // edit or a Readout whose keep failed, and quits at once elsewhere; it
   // does nothing under a confirmation, and is held while opening,
   // deleting, building or keeping runs, so a write is never cut short.
-  const quit = useCallback((): void => {
-    const latest = stateRef.current
-    if (latest.confirming !== 'none') return
-    if (heldStages.has(latest.stage.stage)) return
-    const asked = nextJournalState(latest, { event: 'quit asked' }, { page: 1 })
-    if (asked.confirming === 'none') end({ ending: 'quit' })
-    else send({ event: 'quit asked' })
-  }, [end, send])
+  // The key that opened the confirmation now asked, which a confirmed quit
+  // names.
+  const askedBy = useRef<QuitBy>('interrupt')
+  const quit = useCallback(
+    (by: QuitBy): void => {
+      const latest = stateRef.current
+      if (latest.confirming !== 'none') return
+      if (heldStages.has(latest.stage.stage)) return
+      const asked = nextJournalState(
+        latest,
+        { event: 'quit asked' },
+        { page: 1 },
+      )
+      if (asked.confirming === 'none') end({ ending: 'quit', by })
+      else {
+        askedBy.current = by
+        send({ event: 'quit asked' })
+      }
+    },
+    [end, send],
+  )
+  const interrupt = useCallback((): void => {
+    quit('interrupt')
+  }, [quit])
   // `Y` on a confirmation; asked by `Ctrl+C`, it quits.
   const { onRecordDiscarded } = props
   const confirm = useCallback((): void => {
     const { stage: before, confirming: asked } = stateRef.current
     send({ event: 'confirmed' })
     if (before.stage === 'recorded' && asked !== 'delete') onRecordDiscarded()
-    if (asked === 'discard and quit') end({ ending: 'quit' })
+    if (asked === 'discard and quit')
+      end({ ending: 'quit', by: askedBy.current })
   }, [end, send, onRecordDiscarded])
   const cancel = useCallback((): void => {
     send({ event: 'cancelled' })
@@ -266,11 +284,11 @@ function BrowserBody(props: JournalBrowserProps): ReactElement {
   // listener goes as the screens end.
   useEffect(() => {
     if (ended) return
-    signals.on('SIGINT', quit)
+    signals.on('SIGINT', interrupt)
     return () => {
-      signals.off('SIGINT', quit)
+      signals.off('SIGINT', interrupt)
     }
-  }, [signals, quit, ended])
+  }, [signals, interrupt, ended])
 
   // The step each stage asks for, run once as the stage is entered.
   const { stage, confirming } = state
@@ -372,7 +390,7 @@ function BrowserBody(props: JournalBrowserProps): ReactElement {
         onBack={() => {
           send({ event: 'back' })
         }}
-        onQuit={quit}
+        onQuit={interrupt}
         onConfirm={confirm}
         onCancel={cancel}
         onReady={onScreenReady}
@@ -398,7 +416,7 @@ function BrowserBody(props: JournalBrowserProps): ReactElement {
         onRetry={() => {
           send({ event: 'retry asked' })
         }}
-        onQuit={quit}
+        onQuit={interrupt}
         onConfirm={confirm}
         onCancel={cancel}
         onReady={onScreenReady}
@@ -415,7 +433,7 @@ function BrowserBody(props: JournalBrowserProps): ReactElement {
         onBack={() => {
           send({ event: 'back' })
         }}
-        onQuit={quit}
+        onQuit={interrupt}
         onReady={onScreenReady}
       />
     )
@@ -428,14 +446,14 @@ function BrowserBody(props: JournalBrowserProps): ReactElement {
       active={!ended}
       onKey={(input, key, page) => {
         if (key.ctrl && input === 'c') {
-          quit()
+          interrupt()
           return
         }
         const latest = stateRef.current.stage
         if (latest.stage !== 'list') return
         const filtering = latest.place.filter !== undefined
         if (key.escape && !filtering) {
-          quit()
+          quit('escape')
           return
         }
         if (!filtering && input === 'r' && !key.ctrl && !key.meta) {
