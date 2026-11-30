@@ -7841,3 +7841,24 @@ four counts, then press Enter.` §6.5's "a failing check in the strip"
 - Reason: manual §3, §5, §6.1, §6.8; R-346, R-556 Q-6, Q-7, R-558, R-574,
   R-589.
 - Folded into: manual §5 (Q-7)
+
+### R-591: M-020's amendments; Q-M-020-32 to -35
+
+- Date: 2026-11-30
+- Raised in: M-020 draft amendments (cc158d93, 5c738e4f, 5f630d7f, 8191b4ad,
+  877929d6)
+- Ruled by: delegate (R-423)
+- Ruling: the amendments match R-589 and R-590; kept lines on every ending,
+  not only on quitting, stand. The `discardRecorded` confirmation is
+  ratified as drafted. Q-32 A: `consultationReadoutFor` (application) and
+  `consultationReadout` (presentation) take a Consultation without its Id,
+  written as a distributive "without `id`"; no new named type; use case 2
+  unchanged. Q-33: on every ending the lines go out in the order their
+  events happened; for a Catalogue failure while a Record's Readout is
+  built: earlier kept lines, the Catalogue line, this Consultation's kept or
+  Journal line, any stream line, exit 1. Q-34 A: a bare Tab or choosing a
+  Line is no edit. Q-35 A: `recordFailedLine` goes; casting's
+  `keepFailedLine` is reused. For the owner's digest: Q-32's widened
+  signatures, `discardRecorded`, Q-33's rule, kept lines on every ending.
+- Reason: R-556 Q-7, R-557, R-558, R-566, R-589, R-590; AGENTS.md §5.
+- Folded into: not yet
