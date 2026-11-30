@@ -15,7 +15,8 @@ import type { ConfirmationWording } from '#src/viewer/viewer-wording.js'
  * has no Record form, so all of the form's wording is new.
  *
  * Reused, not repeated: the Query box's placeholder and `blankQueryLine`,
- * the keep's `keepingLine` and `consultationKeptLine`, the Readout's
+ * the keep's `keepingLine`, `consultationKeptLine` and `keepFailedLine`,
+ * the Readout's
  * `keyHints.readout` layout, the scroll status, and the reasons an
  * Unreadable file failed to load, `unreadableReasonText`, which the
  * maintenance reports already share with the footer below. What the run
@@ -297,17 +298,15 @@ export const recordRefusals = {
   lines: '✗ Set all six Line Values.',
 } as const
 
-/**
- * The Readout's footer bottom line once the Recorded Consultation's keep
- * has failed, until `r` keeps it again: `The Journal cannot be written.
- * Press r to try again.` While the Readout is built and kept it is
- * `keepingLine`, and once kept `consultationKeptLine`, as in the casting
- * Viewers. Its key hints are the casting Viewers' `keyHints.keepFailed`
- * once the keep failed, none while it runs, and `journalKeyHints.readout`
- * once kept. New.
+/*
+ * A Recorded Consultation's Readout shows its keep as the casting Viewers
+ * show theirs, in their words, reused: the footer's bottom line is
+ * `keepingLine` while the Readout is built and kept, `consultationKeptLine`
+ * once kept, and `keepFailedLine`, `The Journal cannot be written. Press r
+ * to retry.`, once the keep failed, until `r` keeps it again. Its key
+ * hints are none while the keep runs, `keyHints.keepFailed` once it
+ * failed, and `journalKeyHints.readout` once kept.
  */
-export const recordFailedLine =
-  'The Journal cannot be written. Press r to try again.'
 
 /** The form's key hints, in the casting Viewers' layout. New. */
 export const recordKeyHints =

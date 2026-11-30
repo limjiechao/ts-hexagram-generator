@@ -50,7 +50,7 @@ import type {
  *      `consultationKeptLine`; `Escape` returns to the list listed again,
  *      the filter cleared and the new Consultation focused;
  *    - not kept: `recorded` with the keep failed, the Readout still shown
- *      with `recordFailedLine`; `r` keeps it again through use case 2, so
+ *      with `keepFailedLine`; `r` keeps it again through use case 2, so
  *      each try gives it a new Consultation Id; `Escape` or `Ctrl+C` asks
  *      `discardRecorded` first;
  *    - the Catalogue fails while the Readout is built: it is kept all the
