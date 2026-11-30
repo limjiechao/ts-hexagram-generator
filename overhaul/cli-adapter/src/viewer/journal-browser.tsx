@@ -206,13 +206,18 @@ function BrowserBody(props: JournalBrowserProps): ReactElement {
     stateRef.current = after
     setState(after)
   }, [])
-  // Nothing on the list or an opened Readout is lost by quitting, so it
-  // quits at once; it does nothing under the confirmation, and is held
-  // while opening, deleting or listing runs.
+  // Nothing on the list or an opened Readout, or while the Journal is
+  // listed again, is lost by quitting, so it quits at once; it does
+  // nothing under the confirmation, and is held while opening or deleting
+  // runs.
   const quit = useCallback((): void => {
     const { stage, confirming } = stateRef.current
     if (confirming !== 'none') return
-    if (stage.stage === 'list' || stage.stage === 'readout')
+    if (
+      stage.stage === 'list' ||
+      stage.stage === 'readout' ||
+      stage.stage === 'listing'
+    )
       end({ ending: 'quit' })
   }, [end])
 
@@ -294,10 +299,14 @@ function BrowserBody(props: JournalBrowserProps): ReactElement {
       colour={colour}
       active={!ended}
       onKey={(input, key, page) => {
+        if (key.ctrl && input === 'c') {
+          quit()
+          return
+        }
         const latest = stateRef.current.stage
         if (latest.stage !== 'list') return
         const filtering = latest.place.filter !== undefined
-        if ((key.ctrl && input === 'c') || (key.escape && !filtering)) {
+        if (key.escape && !filtering) {
           quit()
           return
         }
