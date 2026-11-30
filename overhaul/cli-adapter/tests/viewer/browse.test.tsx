@@ -889,17 +889,32 @@ describe('the list: any key clears a footer note', () => {
     },
   )
 
-  // The Record form is not yet drawn, so r only clears the note for now;
-  // the Record form's slice replaces this row.
-  it('r clears the cannotOpen note', async () => {
-    const browser = await browse(listing)
+  it('r opens the Record form, and returning from it shows no note', async () => {
+    const browser = await browse(listing, {
+      steps: {
+        currentOffset: vi.fn<JournalSteps['currentOffset']>(() => ({
+          outcome: 'read',
+          offset: clockMoment.offset,
+        })),
+      },
+    })
     await browser.press('G')
     await yieldMacrotask()
     browser.stdin.write(ENTER)
     await waitFor(() => expect(browser.plain()).toContain('Cannot open'))
     await yieldMacrotask()
     browser.stdin.write('r')
-    await waitFor(() => expect(browser.plain()).not.toContain('Cannot open'))
+    await waitFor(() => {
+      expect(browser.plain()).toContain(recordTitle)
+      expect(browser.plain()).not.toContain('Cannot open')
+    })
+    await yieldMacrotask()
+    browser.stdin.write(ESCAPE)
+    await waitFor(() => {
+      expect(browser.plain()).not.toContain(recordTitle)
+      expect(browser.plain()).toContain(journalKeyHints.list)
+    })
+    expect(browser.plain()).not.toContain('Cannot open')
   })
 })
 
