@@ -1,4 +1,7 @@
-import type { ConsultationReadout } from '@hexagram/presentation/readout'
+import type {
+  ConsultationReadout,
+  TransformationReadout,
+} from '@hexagram/presentation/readout'
 
 import { paletteFor } from '#src/readout/palette.js'
 import { readoutSections } from '#src/readout/readout-sections.js'
@@ -29,4 +32,26 @@ export function inkSections(
   options: { readonly colour: boolean },
 ): InkSections {
   return readoutSections(readout, paletteFor(options.colour))
+}
+
+/**
+ * The strings the Playground's Readout shows: a Transformation explored,
+ * so no Query above the tabs and no Casting tab, only the Transformation
+ * tab and the two Hexagram tabs, each the same bytes a Consultation's
+ * Readout of that Transformation shows in the same tab (ADR-0013), the
+ * Emerging Hexagram tab ending as `InkSections`' does.
+ */
+export type ExploredSections = Omit<InkSections, 'query' | 'casting'>
+
+/**
+ * The Ink section strings of a Transformation's Readout, as `inkSections`
+ * builds a Consultation's, from the same section builders, so the two never
+ * drift apart. With `colour` false they hold no escape codes, and every
+ * Moving Line is still marked by text (ADR-0010).
+ */
+export function exploredInkSections(
+  readout: TransformationReadout,
+  options: { readonly colour: boolean },
+): ExploredSections {
+  throw new Error('not built', { cause: { readout, options } })
 }
