@@ -2346,3 +2346,139 @@ describe('the run: deleting a Consultation', () => {
     expect(await run.exitCode()).toBe(0)
   })
 })
+
+// --- Opening and deleting: further rows -----------------------------------
+
+describe('opening and deleting: further rows', () => {
+  it('a Consultation gone while the filter is open: the filter text kept, the gone note, the Journal listed again', async () => {
+    const list = listedAs({
+      rows: [granaryRow, festivalRow],
+      unreadable: listing.unreadable,
+    })
+    const browser = await browse(listing, {
+      steps: {
+        open: vi.fn<JournalSteps['open']>(() =>
+          Promise.resolve({ outcome: 'gone' as const }),
+        ),
+        list,
+      },
+    })
+    await openFilter(browser)
+    browser.stdin.write('will')
+    await waitFor(() => expect(browser.plain()).toContain('2 matches'))
+    await yieldMacrotask()
+    browser.stdin.write(ENTER)
+    await waitFor(() => {
+      expect(browser.plain()).toContain(journalNotes.gone)
+      expect(browser.plain()).toContain('Filter: will')
+      expect(browser.plain()).toContain('1 match')
+    })
+    expect(list).toHaveBeenCalledTimes(1)
+    expect(browser.plain()).not.toContain(embassyHeadline)
+  })
+
+  it('Ctrl+D on an opened Readout opens no confirmation and deletes nothing', async () => {
+    const browser = await browse(listing, {
+      steps: { open: openedAs(granaryRow) },
+    })
+    browser.stdin.write(ENTER)
+    await readoutOn(browser, recordedTitle)
+    browser.stdin.write(CTRL_D)
+    await yieldMacrotask()
+    expect(browser.plain()).not.toContain(deleteConsultationWording.title)
+    expect(browser.plain()).toContain(recordedTitle)
+    expect(browser.props.onConfirmationReady).not.toHaveBeenCalled()
+    expect(browser.steps.remove).not.toHaveBeenCalled()
+    expect(browser.props.onEnd).not.toHaveBeenCalled()
+  })
+})
+
+describe('the run: opening and deleting, further rows', () => {
+  it.each(
+    streamEndings.filter((each) => each.stream !== 'stdin cannot be read'),
+  )(
+    '$stream while opening runs: its line at once, exit 1, nothing written, the Clock unread',
+    async ({ act, expected }) => {
+      const journalFolder = await temporaryJournal()
+      await keepAll(journalFolder, [granary])
+      const file = keptPath(journalFolder, granary)
+      const bytes = await readFile(file, 'utf8')
+      const before = await filesIn(journalFolder)
+      const touched: string[] = []
+      const ports = portsOver(journalFolder, touched)
+      let getting = false
+      const released = deferred()
+      const store = ports.consultationStore
+      const run = await start({
+        ports: {
+          ...ports,
+          consultationStore: {
+            ...store,
+            get: async (id) => {
+              getting = true
+              await released.promise
+              return store.get(id)
+            },
+          },
+        },
+      })
+      run.browser.stdin.write(ENTER)
+      try {
+        await waitFor(() => expect(getting).toBe(true))
+        act(run.terminal)
+        expect(await run.exitCode()).toBe(1)
+        expect(run.terminal.stderr()).toBe(expected)
+        expect(await filesIn(journalFolder)).toEqual(before)
+        expect(await readFile(file, 'utf8')).toBe(bytes)
+        expect(touched).not.toContain('Clock')
+      } finally {
+        released.settle()
+      }
+    },
+  )
+
+  it('the Catalogue fails naming the rows listed again after a deletion: the deletion done, then its one line, exit 1', async () => {
+    const journalFolder = await temporaryJournal()
+    await keepAll(journalFolder, [granary, embassy])
+    const ports = portsOver(journalFolder, [])
+    let removed = false
+    const store = ports.consultationStore
+    const namingFails =
+      <Args extends unknown[], Result>(
+        name: (...args: Args) => Promise<Result>,
+      ) =>
+      (...args: Args): Promise<Result> =>
+        removed ? failing() : name(...args)
+    const run = await start({
+      ports: {
+        ...ports,
+        consultationStore: {
+          ...store,
+          remove: async (record) => {
+            await store.remove(record)
+            removed = true
+          },
+        },
+        scriptureCatalogue: {
+          ...bundledScriptureCatalogue,
+          hexagramNames: namingFails(bundledScriptureCatalogue.hexagramNames),
+          receivedSequenceNumber: namingFails(
+            bundledScriptureCatalogue.receivedSequenceNumber,
+          ),
+        },
+      },
+    })
+    run.browser.stdin.write(CTRL_D)
+    await deleteAskedInRun(run, granaryHeadline)
+    run.browser.stdin.write('y')
+    expect(await run.exitCode()).toBe(1)
+    expect(run.terminal.stderr()).toBe(catalogueFailed)
+    expect(await filesIn(journalFolder)).not.toContain(
+      consultationFileName(granary),
+    )
+    expect(await keptConsultations(journalFolder)).toStrictEqual([embassy])
+    expect(await freshStore(journalFolder).deletionRecords()).toStrictEqual([
+      { consultationId: granary.id, deletedAt: clockMoment },
+    ])
+  })
+})
