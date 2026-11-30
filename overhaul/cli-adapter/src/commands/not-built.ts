@@ -16,7 +16,7 @@ export type Mode =
  * named by their option.
  */
 export const reachable = {
-  hexagram: ['full-screen', 'full-screen, no colour, typed input'],
+  hexagram: [],
   'hexagram-random': [],
   'hexagram-interactive': [],
   'hexagram-manual': [],
