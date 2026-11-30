@@ -7973,3 +7973,30 @@ four counts, then press Enter.` §6.5's "a failing check in the strip"
 - Reason: ADR-0046; manual §3, §6.6, §6.8; R-521, R-564, R-566 (3), R-580
   Q-12, R-583 Q-36, Q-37, R-589, R-590, R-591, R-592 Q-49.
 - Folded into: not yet
+
+### R-597: M-020 slice 3's review items
+
+- Date: 2026-11-30
+- Raised in: M-020 slice 3 review (73dd67a3 to c8601856; APPROVE)
+- Ruled by: delegate (R-423)
+- Ruling: fixed now, a tester pinning first where marked: (3a, pinned) once
+  the user discards a Consultation whose keep failed, a later ending writes
+  no Journal line for it: `JournalBrowserProps` gains a required
+  `onRecordDiscarded`, called when Y confirms `discardRecorded`, and the run
+  clears its failed keep; (3b) `endingWith`'s comment then reads true; (4,
+  pinned) a key that types or sets nothing leaves the refusal shown, while
+  Tab and Shift+Tab clear it; (10) `refused` hoisted, and the two locals
+  shadowing `resolve` renamed; (digest, pinned) a pasted chunk in the date,
+  time or offset holding a refused character, or longer than the field's
+  room, types nothing; (digest, pinned) R-595 (1)'s rule covers every
+  confirmation on these screens: at 60×8 `discardRecord` and
+  `discardRecorded` show their prompts and Y acts, fixed if red. Accepted,
+  optional: (8) a `recordedConsultationTitle` constant in place of the lint
+  suppression. Later: (9) the `manual-run.test.tsx` fixed wait joins R-588's
+  test-reliability Matter, unless it fails this PR's CI, when a test-only
+  fix lands. Noted: the `opening` field. For the owner's digest:
+  `onRecordDiscarded`, the pasted-chunk rule, R-595 (1) for every
+  confirmation, item 9 deferred.
+- Reason: ADR-0012; R-145, R-565 Q-57, R-566 (3), R-570 Q-23, R-580 Q-12,
+  R-583 Q-36, R-588, R-589 Q-12, R-591 Q-33, R-595 (1), R-596 Q-66.
+- Folded into: not yet
