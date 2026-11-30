@@ -42,8 +42,9 @@ export interface PlaygroundProps {
  * the six Lines, Line 6 at the top, each `recordLine`'s row, the chosen
  * one marked by text, then `linesHint`; then the full-screen Readout of
  * the Transformation set, `ReadoutScreen`, with three tabs,
- * Transformation, Standing Hexagram and Emerging Hexagram, unlocked from
- * the start, `1` to `3` jumping to them; and the footer, the casting
+ * Transformation, Standing Hexagram and Emerging Hexagram, and no Casting
+ * tab, since nothing is cast (CLI manual, section 5), unlocked from the
+ * start, `1` to `3` jumping to them; and the footer, the casting
  * Viewers' `keyHints.readout` over `playgroundNote`. `playground-flow.ts`
  * runs the Lines.
  *
