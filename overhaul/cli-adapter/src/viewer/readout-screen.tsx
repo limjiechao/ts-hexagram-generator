@@ -376,7 +376,7 @@ function TabBar(props: {
  * view, over a track, when the text is taller than the viewport; blank
  * otherwise, so nothing beside it moves. As today.
  */
-function Scrollbar(props: {
+export function Scrollbar(props: {
   readonly row: number
   readonly rows: number
   readonly viewportRows: number
@@ -405,7 +405,7 @@ function Scrollbar(props: {
  * without colour), cut at its start. A blank row sets it off from the
  * tabs' text unless a box stands between them.
  */
-function Footer(props: {
+export function Footer(props: {
   readonly content: FooterContent
   readonly innerColumns: number
   readonly colour: boolean

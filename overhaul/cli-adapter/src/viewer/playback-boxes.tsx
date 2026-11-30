@@ -104,7 +104,7 @@ export function QueryBox(props: QueryBoxProps): ReactElement {
  * Query's one line: each run of line breaks and each tab becomes one space,
  * and every other control character is dropped.
  */
-function pasted(chunk: string): string {
+export function pasted(chunk: string): string {
   return chunk
     .replaceAll(/[\r\n]+/gu, ' ')
     .replaceAll('\t', ' ')
@@ -112,7 +112,7 @@ function pasted(chunk: string): string {
 }
 
 /** A draft less its last character; an empty draft stays empty. */
-const withoutLastCharacter = (draft: string): string =>
+export const withoutLastCharacter = (draft: string): string =>
   [...draft].slice(0, -1).join('')
 
 /** The bar before each of the Query box's rows. */

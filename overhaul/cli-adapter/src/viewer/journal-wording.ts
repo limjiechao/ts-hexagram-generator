@@ -2,7 +2,10 @@ import type { DivinedAt } from '@hexagram/consultation-journal/divined-at'
 import type { DivisionMethod } from '@hexagram/consultation-journal/division-method'
 import type { LinePosition } from '@hexagram/oracle/line-position'
 import type { LineValue } from '@hexagram/oracle/line-value'
+import { divinedAtText } from '@hexagram/presentation/build-readout'
 
+import { counted } from '#src/commands/maintenance-reports.js'
+import { padToColumn } from '#src/readout/text-width.js'
 import type { ConfirmationWording } from '#src/viewer/viewer-wording.js'
 
 /*
@@ -43,7 +46,7 @@ export function journalTitle(counts: {
   readonly consultations: number
   readonly unreadable: number
 }): string {
-  throw new Error('not built', { cause: counts })
+  return `Journal · ${counted(counts.consultations, 'consultation')} · ${String(counts.unreadable)} unreadable`
 }
 
 /**
@@ -60,8 +63,14 @@ export function journalTitle(counts: {
  * As today, but today's first line has no date-only form.
  */
 export function rowHeadline(divinedAt: DivinedAt, query: string): string {
-  throw new Error('not built', { cause: { divinedAt, query } })
+  return `${padToColumn(`[${divinedAtText(divinedAt)}]`, queryColumn)}${query}`
 }
+
+/**
+ * The column every row's Query starts in: one past a Moment's bracketed
+ * date and time.
+ */
+const queryColumn = '[YYYY-MM-DD HH:MM] '.length
 
 /**
  * A Hexagram as a row names it, once (CLI manual, section 5): its Received
@@ -88,7 +97,11 @@ export function rowHexagrams(
   standing: RowHexagram,
   emerging: RowHexagram | undefined,
 ): string {
-  throw new Error('not built', { cause: { standing, emerging } })
+  const named = (hexagram: RowHexagram): string =>
+    `#${String(hexagram.receivedSequenceNumber)} ${hexagram.name}`
+  return emerging === undefined
+    ? `    ${named(standing)}`
+    : `    ${named(standing)}  ──▶ ${named(emerging)}`
 }
 
 /**
@@ -103,7 +116,7 @@ export function unreadableRow(
   location: string,
   reason: string,
 ): readonly [string, string] {
-  throw new Error('not built', { cause: { location, reason } })
+  return [`[unreadable] ${location}`, `    ${reason}`]
 }
 
 /**
@@ -130,8 +143,11 @@ export const noMatchLine = 'No Consultation has a Query containing the filter.'
  * (CONTEXT.md, Query).
  */
 export function filterRow(filter: string, matches: number): string {
-  throw new Error('not built', { cause: { filter, matches } })
+  return `Filter: ${filter}${filterCursor}   ${counted(matches, 'match', 'matches')}`
 }
+
+/** The filter's cursor after its text, drawn as text so it needs no colour. */
+const filterCursor = '█'
 
 // --- The footer -----------------------------------------------------------
 
@@ -181,12 +197,9 @@ export const journalKeyHints = {
  *   Journal.` New.
  */
 export const journalNotes = {
-  cannotOpen: (reason: string): string => {
-    throw new Error('not built', { cause: reason })
-  },
-  cannotDelete: (location: string): string => {
-    throw new Error('not built', { cause: location })
-  },
+  cannotOpen: (reason: string): string => `Cannot open — ${reason}`,
+  cannotDelete: (location: string): string =>
+    `Cannot delete — ${location} is an Unreadable file; deal with it by hand.`,
   deleted: 'Consultation deleted; its Deletion Record is kept.',
   deleteFailed: 'The Journal cannot be written. Press Ctrl+D to try again.',
   gone: 'That Consultation is no longer in the Journal.',

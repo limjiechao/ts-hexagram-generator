@@ -296,10 +296,11 @@ export function CastingViewerShell<
 }
 
 /**
- * Catches an error thrown while the Viewer is drawn, or by its effects,
- * draws nothing after it, and hands the error on.
+ * Catches an error thrown while a screen is drawn, a Viewer or
+ * `hexagram-history`'s, or by its effects, draws nothing after it, and
+ * hands the error on.
  */
-class DrawingBoundary extends Component<
+export class DrawingBoundary extends Component<
   { readonly onError: (error: unknown) => void; readonly children: ReactNode },
   { readonly failed: boolean }
 > {

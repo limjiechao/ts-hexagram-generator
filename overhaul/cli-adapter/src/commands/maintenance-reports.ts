@@ -74,7 +74,11 @@ export function exportedLine(
 }
 
 /** A count and its noun, singular for a count of one. */
-function counted(count: number, noun: string, plural = `${noun}s`): string {
+export function counted(
+  count: number,
+  noun: string,
+  plural = `${noun}s`,
+): string {
   return `${String(count)} ${count === 1 ? noun : plural}`
 }
 
