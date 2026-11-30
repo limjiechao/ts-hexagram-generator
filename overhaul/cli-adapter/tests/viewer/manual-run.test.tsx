@@ -178,19 +178,20 @@ async function start(options: {
       ? 'full-screen'
       : 'full-screen, no colour, typed input'
   const settled = Promise.allSettled([
-    Promise.resolve().then(() =>
-      options.argv === undefined
-        ? manualFullScreenRun(
-            terminal.io,
-            options.ports,
-            defaultReadingPreference,
-            {
-              mode,
-              wrapWidth: 120,
-              pace: { revealMs: options.revealMs ?? 0 },
-            },
-          )
-        : manualCommand.run(options.argv, terminal.io, options.ports),
+    Promise.resolve().then(
+      (): Promise<FullScreenOutcome | ExitCode> =>
+        options.argv === undefined
+          ? manualFullScreenRun(
+              terminal.io,
+              options.ports,
+              defaultReadingPreference,
+              {
+                mode,
+                wrapWidth: 120,
+                pace: { revealMs: options.revealMs ?? 0 },
+              },
+            )
+          : manualCommand.run(options.argv, terminal.io, options.ports),
     ),
   ]).then(([outcome]) => {
     if (outcome === undefined) throw new Error('no outcome')

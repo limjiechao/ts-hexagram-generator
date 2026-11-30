@@ -1642,15 +1642,16 @@ function startRun(options: {
       ? ('full-screen' as const)
       : ('full-screen, no colour, typed input' as const)
   const running = Promise.allSettled([
-    Promise.resolve().then(() =>
-      options.argv === undefined
-        ? historyFullScreenRun(
-            terminal.io,
-            options.ports,
-            defaultReadingPreference,
-            mode,
-          )
-        : historyCommand.run(options.argv, terminal.io, options.ports),
+    Promise.resolve().then(
+      (): Promise<FullScreenOutcome | ExitCode> =>
+        options.argv === undefined
+          ? historyFullScreenRun(
+              terminal.io,
+              options.ports,
+              defaultReadingPreference,
+              mode,
+            )
+          : historyCommand.run(options.argv, terminal.io, options.ports),
     ),
   ]).then(([outcome]) => {
     if (outcome === undefined) throw new Error('no outcome')

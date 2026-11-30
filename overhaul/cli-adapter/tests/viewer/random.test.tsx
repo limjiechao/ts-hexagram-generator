@@ -180,19 +180,20 @@ async function start(options: {
   const settled = Promise.allSettled([
     // Called on a later microtask, so a run that throws as it is called
     // settles as a rejection too.
-    Promise.resolve().then(() =>
-      options.argv === undefined
-        ? randomFullScreenRun(
-            terminal.io,
-            options.ports,
-            defaultReadingPreference,
-            {
-              mode: options.mode ?? 'full-screen, typed input',
-              wrapWidth: 120,
-              pace: options.pace ?? typedPace(100_000),
-            },
-          )
-        : randomCommand.run(options.argv, terminal.io, options.ports),
+    Promise.resolve().then(
+      (): Promise<FullScreenOutcome | ExitCode> =>
+        options.argv === undefined
+          ? randomFullScreenRun(
+              terminal.io,
+              options.ports,
+              defaultReadingPreference,
+              {
+                mode: options.mode ?? 'full-screen, typed input',
+                wrapWidth: 120,
+                pace: options.pace ?? typedPace(100_000),
+              },
+            )
+          : randomCommand.run(options.argv, terminal.io, options.ports),
     ),
   ]).then(([outcome]) => {
     if (outcome === undefined) throw new Error('no outcome')
