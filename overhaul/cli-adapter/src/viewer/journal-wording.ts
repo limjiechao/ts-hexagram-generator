@@ -62,7 +62,10 @@ export function rowHeadline(divinedAt: DivinedAt, query: string): string {
   throw new Error('not built', { cause: { divinedAt, query } })
 }
 
-/** A Hexagram as a row names it: its Received Sequence Number and one name. */
+/**
+ * A Hexagram as a row names it, once (CLI manual, section 5): its Received
+ * Sequence Number and its first name, never a Translation's.
+ */
 export interface RowHexagram {
   readonly receivedSequenceNumber: number
   /**
@@ -77,8 +80,8 @@ export interface RowHexagram {
  * A Consultation's row's second line, under the Query: four spaces, the
  * Standing Hexagram, then two spaces, `──▶` and the Emerging Hexagram when
  * a Line moves: `    #1 乾  ──▶ #44 姤`, or `    #2 坤`. Today's names each
- * Hexagram by its Wilhelm–Baynes English name too; the names now follow
- * the Reading Preference.
+ * Hexagram by its Wilhelm–Baynes English name too; the one name now
+ * follows the Reading Preference's script.
  */
 export function rowHexagrams(
   standing: RowHexagram,
@@ -259,7 +262,8 @@ export const divinedAtHint =
 /**
  * A Line of the Transformation field, Line 6 at the top to Line 1 at the
  * bottom, as the Readout draws a Figure: `Line 6  8 Young Yin`, or `Line 6
- * ·` while unset. The Line Values' names are the glossary's.
+ * ·` while unset. Every Line opens unset, so no Line Value is ever kept
+ * that the user did not set. The Line Values' names are the glossary's.
  */
 export function recordLine(
   line: LinePosition,
@@ -289,6 +293,7 @@ export const recordRefusals = {
   date: '✗ Divined At needs a date that exists, written YYYY-MM-DD.',
   time: '✗ The time must be HH:MM, from 00:00 to 23:59, or empty.',
   offset: '✗ The UTC offset must be ±HH:MM, from -12:00 to +14:00.',
+  /** While any Line is unset; the form opens with all six unset. */
   lines: '✗ Set all six Line Values.',
 } as const
 
