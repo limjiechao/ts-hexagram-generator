@@ -44,28 +44,12 @@ export async function consultationReadoutFor(
     : never,
   preference: ReadingPreference,
 ): Promise<ConsultationReadout> {
-  const resolved = await resolveTransformation(
+  const { resolved, names } = await resolvedAndNamed(
     ports,
     consultation.transformation,
     preference,
   )
-  // One lookup at a time, as use case 3 does, so the first rejection stops
-  // every later lookup.
-  const hexagrams: NamedHexagram[] = []
-  for (const hexagram of hexagramsNamed(resolved.resolution)) {
-    hexagrams.push({
-      hexagram,
-      receivedSequenceNumber: await lookUpReceivedSequenceNumber(
-        ports,
-        hexagram,
-      ),
-      names: await lookUpHexagramNames(ports, hexagram, preference),
-    })
-  }
-  const trigrams: TrigramName[] = []
-  for (const trigram of trigramsNamed(resolved.resolution))
-    trigrams.push(...(await lookUpTrigramNames(ports, trigram, preference)))
-  return consultationReadout(consultation, resolved, { hexagrams, trigrams })
+  return consultationReadout(consultation, resolved, names)
 }
 
 /**
@@ -79,9 +63,9 @@ export async function consultationReadoutFor(
  * lookups run one at a time, as `consultationReadoutFor`'s do, so the
  * first rejection stops every later one.
  *
- * Its lookups, `resolvedAndNamed`, are the ones `consultationReadoutFor`
- * makes, which adds only the Consultation's Query, Divined At and Casting
- * tab, so they are written once.
+ * Its lookups, `resolvedAndNamed`, are `consultationReadoutFor`'s too,
+ * which adds only the Consultation's Query, Divined At and Casting tab, so
+ * they are written once.
  */
 export async function transformationReadoutFor(
   ports: { readonly scriptureCatalogue: ScriptureCatalogue },
