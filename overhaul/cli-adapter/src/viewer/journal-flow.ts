@@ -8,13 +8,14 @@ import type { InkSections } from '#src/readout/ink-sections.js'
 import type { QuitBy } from '#src/viewer/automatic-flow.js'
 import type { RowHexagram } from '#src/viewer/journal-wording.js'
 import {
-  checkedRecord,
-  hasEdits,
-  openingDraft,
-  type RecordDraft,
-  type RecordEntry,
-  type RecordRefusal,
-} from '#src/viewer/record-flow.js'
+  nextRecordStage,
+  openingRecord,
+  type RecordConfirming,
+  type RecordEvent,
+  type RecordFailure,
+  type RecordStage,
+  type RecordSteps,
+} from '#src/viewer/record-stages.js'
 
 /*
  * `hexagram-history`'s screens as a pure state machine (ADR-0009): the
@@ -145,54 +146,15 @@ export type JournalStage =
       readonly focusing: ConsultationId | undefined
       readonly note: ListNote | undefined
     }
-  | {
-      readonly stage: 'recording'
-      readonly place: ListPlace
-      readonly draft: RecordDraft
-      /** The draft as the form opened, which `hasEdits` measures from. */
-      readonly opening: RecordDraft
-      readonly refusal: RecordRefusal | undefined
-    }
-  | {
-      readonly stage: 'building'
-      readonly place: ListPlace
-      readonly entry: RecordEntry
-    }
-  | {
-      readonly stage: 'keeping'
-      readonly place: ListPlace
-      readonly entry: RecordEntry
-      /**
-       * The Readout shown while the keep runs; absent when the Catalogue
-       * failed, the keep then running before the screens end.
-       */
-      readonly sections: InkSections | undefined
-    }
-  | {
-      readonly stage: 'recorded'
-      readonly place: ListPlace
-      readonly entry: RecordEntry
-      readonly sections: InkSections
-      readonly keep:
-        | {
-            readonly outcome: 'kept'
-            readonly consultation: Consultation
-            readonly file: string
-          }
-        | { readonly outcome: 'failed' }
-    }
+  /** Recording, `record-stages.ts`'s, the list kept behind it. */
+  | (RecordStage & { readonly place: ListPlace })
 
 /**
  * Which confirmation is open over the stage, if any: `deleteConsultation`;
- * or, on the form, `discardRecord`, and on a Readout whose keep failed,
- * `discardRecorded`, each asked by `Escape`, which confirmed returns to
- * the list, or by `Ctrl+C`, which confirmed quits.
+ * or, while recording, `RecordConfirming`'s discards, which confirmed by
+ * `Escape` return to the list, or by `Ctrl+C` quit.
  */
-export type JournalConfirming =
-  | 'none'
-  | 'delete'
-  | 'discard and go back'
-  | 'discard and quit'
+export type JournalConfirming = RecordConfirming | 'delete'
 
 export interface JournalState {
   readonly stage: JournalStage
@@ -220,27 +182,11 @@ export type JournalEvent =
   | { readonly event: 'delete failed' }
   | { readonly event: 'listed'; readonly listing: JournalListing }
   | { readonly event: 'record asked'; readonly offset: UtcOffset }
-  | {
-      readonly event: 'form edited'
-      readonly edit: (draft: RecordDraft) => RecordDraft
-    }
-  | { readonly event: 'record entered' }
-  | { readonly event: 'record built'; readonly sections: InkSections }
-  | { readonly event: 'record catalogue failed' }
-  | {
-      readonly event: 'record kept'
-      readonly consultation: Consultation
-      readonly file: string
-    }
-  | { readonly event: 'record not kept' }
-  /** `r` on a Readout whose keep failed. */
-  | { readonly event: 'retry asked' }
-  /** `Escape`: back from a Readout or the form, clear the filter, or quit. */
-  | { readonly event: 'back' }
-  /** `Ctrl+C`, or a `SIGINT` from outside. */
-  | { readonly event: 'quit asked' }
-  | { readonly event: 'confirmed' }
-  | { readonly event: 'cancelled' }
+  /**
+   * Recording's events, `Escape` (`back`: back from a Readout or the form,
+   * clear the filter, or quit) and `Ctrl+C` (`quit asked`) among them.
+   */
+  | RecordEvent
 
 /**
  * A port's failure that ends the screens, as the run's line names it after
@@ -251,16 +197,14 @@ export type JournalEvent =
  */
 export type JournalFailure =
   | { readonly failure: 'journal read' }
-  | { readonly failure: 'catalogue' }
-  | { readonly failure: 'clock' }
-  | { readonly failure: 'random source' }
+  | RecordFailure
 
 /**
  * The steps the screens run over the ports, each settling with its
  * outcome; a port's failure that ends the screens is `failed` with what
  * failed, and an error that is no port's failure rejects.
  */
-export interface JournalSteps {
+export interface JournalSteps extends RecordSteps {
   /** Use case 4 with an empty filter, each row's Hexagrams named. */
   readonly list: () => Promise<
     | { readonly outcome: 'listed'; readonly listing: JournalListing }
@@ -296,31 +240,6 @@ export interface JournalSteps {
   readonly currentOffset: () =>
     | { readonly outcome: 'read'; readonly offset: UtcOffset }
     | ({ readonly outcome: 'failed' } & JournalFailure)
-  /**
-   * The Readout of the Recorded Consultation the form's fields make,
-   * through use case 3 and the Catalogue, before it is kept: the Readout
-   * shows no Consultation Id, so it needs none yet.
-   */
-  readonly recordReadout: (
-    entry: RecordEntry,
-  ) => Promise<
-    | { readonly outcome: 'built'; readonly sections: InkSections }
-    | ({ readonly outcome: 'failed' } & JournalFailure)
-  >
-  /**
-   * Use case 2 as built: one Clock read and the Random Source give a new
-   * Consultation Id at each call, then the Store keeps it; with the file
-   * it is kept in. `not kept` when the Store cannot be written.
-   */
-  readonly record: (entry: RecordEntry) => Promise<
-    | {
-        readonly outcome: 'kept'
-        readonly consultation: Consultation
-        readonly file: string
-      }
-    | { readonly outcome: 'not kept' }
-    | ({ readonly outcome: 'failed' } & JournalFailure)
-  >
 }
 
 /** How the screens end; the run then restores the terminal. */
@@ -356,7 +275,6 @@ export function nextJournalState(
 ): JournalState {
   const { stage, confirming } = state
   if (confirming === 'delete') return onDeleteAsked(state, event)
-  if (confirming !== 'none') return onDiscardAsked(state, event)
   switch (stage.stage) {
     case 'list':
       return onListStage(stage, event, rows.page) ?? state
@@ -395,28 +313,60 @@ export function nextJournalState(
           })
         : state
     case 'recording':
-      return onForm(state, stage, event)
     case 'building':
-      if (event.event === 'record built')
-        return shown({
-          stage: 'keeping',
-          place: stage.place,
-          entry: stage.entry,
-          sections: event.sections,
-        })
-      if (event.event === 'record catalogue failed')
-        return shown({
-          stage: 'keeping',
-          place: stage.place,
-          entry: stage.entry,
-          sections: undefined,
-        })
-      return state
     case 'keeping':
-      return onKeeping(state, stage, event)
     case 'recorded':
-      return onRecorded(state, stage, event)
+      return whileRecording(state, stage, event)
   }
+}
+
+/**
+ * Recording, run by `record-stages.ts` with the list kept behind it.
+ * Leaving untouched, or a discard confirmed by `Escape`, returns to the
+ * list as it was, not listed again; leaving once kept lists the Journal
+ * again, the filter cleared and the new Consultation focused.
+ */
+function whileRecording(
+  state: JournalState,
+  stage: Extract<JournalStage, { readonly stage: RecordStage['stage'] }>,
+  event: JournalEvent,
+): JournalState {
+  const { confirming } = state
+  if (confirming === 'delete' || !isRecordEvent(event)) return state
+  const { place } = stage
+  const move = nextRecordStage(stage, confirming, event)
+  if ('stage' in move)
+    return move.stage === stage && move.confirming === confirming
+      ? state
+      : { stage: { ...move.stage, place }, confirming: move.confirming }
+  if (move.left === 'as it was')
+    return shown({ stage: 'list', place, note: undefined })
+  return shown({
+    stage: 'listing',
+    place: { ...place, filter: undefined },
+    focusing: move.id,
+    note: undefined,
+  })
+}
+
+const recordEvents: ReadonlySet<JournalEvent['event']> = new Set<
+  RecordEvent['event']
+>([
+  'form edited',
+  'record entered',
+  'record built',
+  'record catalogue failed',
+  'record kept',
+  'record not kept',
+  'retry asked',
+  'back',
+  'quit asked',
+  'confirmed',
+  'cancelled',
+])
+
+function isRecordEvent(event: JournalEvent): event is RecordEvent {
+  return recordEvents.has(event.event)
 }
 
 /** A stage with no confirmation open. */
@@ -439,16 +389,8 @@ function onListStage(
   page: number,
 ): JournalState | undefined {
   const { place } = stage
-  if (event.event === 'record asked') {
-    const opening = openingDraft(event.offset)
-    return shown({
-      stage: 'recording',
-      place,
-      draft: opening,
-      opening,
-      refusal: undefined,
-    })
-  }
+  if (event.event === 'record asked')
+    return shown({ ...openingRecord(event.offset), place })
   const { focus } = place
   if (focus?.row === 'consultation') {
     if (event.event === 'open asked')
@@ -472,132 +414,6 @@ function onDeleteAsked(state: JournalState, event: JournalEvent): JournalState {
   return focus?.row === 'consultation'
     ? shown({ stage: 'deleting', place: stage.place, id: focus.id })
     : state
-}
-
-/**
- * `discardRecord` or `discardRecorded`, asked by `Escape` or `Ctrl+C`:
- * `N` or `Escape` goes on as before; `Y` asked by `Escape` returns to the
- * list as it was, not listed again, and asked by `Ctrl+C` quits, which
- * the screens do.
- */
-function onDiscardAsked(
-  state: JournalState,
-  event: JournalEvent,
-): JournalState {
-  const { stage, confirming } = state
-  if (event.event === 'cancelled') return { stage, confirming: 'none' }
-  if (event.event === 'confirmed' && confirming === 'discard and go back')
-    return shown({ stage: 'list', place: stage.place, note: undefined })
-  return state
-}
-
-/**
- * The form: an edit clears the refusal; `Enter` checks it and, when every
- * field passes, builds the Readout first; `Escape` or `Ctrl+C` on a form
- * with anything in it asks first. `Ctrl+C` on an untouched form quits,
- * which the screens do.
- */
-function onForm(
-  state: JournalState,
-  stage: Extract<JournalStage, { readonly stage: 'recording' }>,
-  event: JournalEvent,
-): JournalState {
-  const edited = hasEdits(stage.draft, stage.opening)
-  switch (event.event) {
-    case 'form edited': {
-      // A key that types or sets nothing leaves the refusal shown.
-      const draft = event.edit(stage.draft)
-      if (draft === stage.draft) return state
-      return shown({ ...stage, draft, refusal: undefined })
-    }
-    case 'record entered': {
-      const checked = checkedRecord(stage.draft)
-      return checked.outcome === 'refused'
-        ? shown({ ...stage, refusal: checked.refusal })
-        : shown({ stage: 'building', place: stage.place, entry: checked.entry })
-    }
-    case 'back':
-      return edited
-        ? { stage, confirming: 'discard and go back' }
-        : shown({ stage: 'list', place: stage.place, note: undefined })
-    case 'quit asked':
-      return edited ? { stage, confirming: 'discard and quit' } : state
-    default:
-      return state
-  }
-}
-
-/**
- * The keep through use case 2: kept or not, the Readout stays shown with
- * its outcome. After a Catalogue failure there is no Readout, and the
- * screens end once the keep settles.
- */
-function onKeeping(
-  state: JournalState,
-  stage: Extract<JournalStage, { readonly stage: 'keeping' }>,
-  event: JournalEvent,
-): JournalState {
-  const { place, entry, sections } = stage
-  if (sections === undefined) return state
-  if (event.event === 'record kept')
-    return shown({
-      stage: 'recorded',
-      place,
-      entry,
-      sections,
-      keep: {
-        outcome: 'kept',
-        consultation: event.consultation,
-        file: event.file,
-      },
-    })
-  if (event.event === 'record not kept')
-    return shown({
-      stage: 'recorded',
-      place,
-      entry,
-      sections,
-      keep: { outcome: 'failed' },
-    })
-  return state
-}
-
-/**
- * A Recorded Consultation's Readout once its keep settled. Kept, `Escape`
- * lists the Journal again, the filter cleared and the new Consultation
- * focused. Not kept, `r` keeps it again, and `Escape` or `Ctrl+C` asks
- * `discardRecorded` first.
- */
-function onRecorded(
-  state: JournalState,
-  stage: Extract<JournalStage, { readonly stage: 'recorded' }>,
-  event: JournalEvent,
-): JournalState {
-  const { keep, place } = stage
-  if (keep.outcome === 'kept')
-    return event.event === 'back'
-      ? shown({
-          stage: 'listing',
-          place: { ...place, filter: undefined },
-          focusing: keep.consultation.id,
-          note: undefined,
-        })
-      : state
-  switch (event.event) {
-    case 'retry asked':
-      return shown({
-        stage: 'keeping',
-        place,
-        entry: stage.entry,
-        sections: stage.sections,
-      })
-    case 'back':
-      return { stage, confirming: 'discard and go back' }
-    case 'quit asked':
-      return { stage, confirming: 'discard and quit' }
-    default:
-      return state
-  }
 }
 
 /**

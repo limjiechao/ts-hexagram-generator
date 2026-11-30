@@ -12,7 +12,6 @@ import {
 import type { CommandSignals } from '#src/commands/entry-point.js'
 import { unreadableReasonText } from '#src/commands/maintenance-reports.js'
 import { consultationKeptLine } from '#src/commands/plain-casting-wording.js'
-import type { InkSections } from '#src/readout/ink-sections.js'
 import { paletteFor } from '#src/readout/palette.js'
 import { shownOnTerminal } from '#src/readout/terminal-safe.js'
 import type { QuitBy } from '#src/viewer/automatic-flow.js'
@@ -38,8 +37,6 @@ import {
 } from '#src/viewer/journal-flow.js'
 import {
   deleteConsultation,
-  discardRecord,
-  discardRecorded,
   emptyJournalLines,
   filterRow,
   focusMarker,
@@ -48,29 +45,22 @@ import {
   journalTitle,
   noMatchLine,
   openedTitle,
-  recordedConsultationTitle,
   rowHeadline,
   rowHexagrams,
   unfocusedMarker,
   unreadableRow,
 } from '#src/viewer/journal-wording.js'
 import { pasted, withoutLastCharacter } from '#src/viewer/playback-boxes.js'
+import { Footer, ReadoutScreen, Scrollbar } from '#src/viewer/readout-screen.js'
 import {
-  Footer,
-  chromeRows as readoutChromeRows,
-  ReadoutScreen,
-  Scrollbar,
-} from '#src/viewer/readout-screen.js'
-import type { RecordDraft } from '#src/viewer/record-flow.js'
-import { RecordForm } from '#src/viewer/record-form.js'
+  KeepingScreen,
+  RecordedReadout,
+  RecordScreen,
+  runRecordStep,
+} from '#src/viewer/record-screens.js'
 import { cutAtEnd, rowsOf } from '#src/viewer/terminal-text.js'
 import { useLatest } from '#src/viewer/use-latest.js'
-import {
-  keepFailedLine,
-  keepingLine,
-  keyHints,
-  type ConfirmationWording,
-} from '#src/viewer/viewer-wording.js'
+import type { ConfirmationWording } from '#src/viewer/viewer-wording.js'
 
 export interface JournalBrowserProps {
   /** The Journal as the run listed it before mounting. */
@@ -318,44 +308,10 @@ function BrowserBody(props: JournalBrowserProps): ReactElement {
           else end(failedWith(listed))
           return
         }
-        case 'building': {
-          let built: Awaited<ReturnType<JournalSteps['recordReadout']>>
-          try {
-            built = await steps.recordReadout(stage.entry)
-          } catch (error) {
-            // An error that is no port's failure never costs the Recorded
-            // Consultation: it is kept first, then the screens end with it.
-            try {
-              await steps.record(stage.entry)
-            } catch {
-              // The keep threw too: the first error is the one to end with.
-            }
-            end({ ending: 'threw', error })
-            return
-          }
-          if (built.outcome === 'built')
-            send({ event: 'record built', sections: built.sections })
-          else if (built.failure === 'catalogue')
-            send({ event: 'record catalogue failed' })
-          else end(failedWith(built))
+        case 'building':
+        case 'keeping':
+          await runRecordStep(stage, steps, { send, end })
           return
-        }
-        case 'keeping': {
-          const kept = await steps.record(stage.entry)
-          if (kept.outcome === 'failed') end(failedWith(kept))
-          // Without the Catalogue there is no Readout to show: kept or
-          // not, the screens end with the Catalogue's failure.
-          else if (stage.sections === undefined)
-            end({ ending: 'failed', failure: 'catalogue' })
-          else if (kept.outcome === 'kept')
-            send({
-              event: 'record kept',
-              consultation: kept.consultation,
-              file: kept.file,
-            })
-          else send({ event: 'record not kept' })
-          return
-        }
         default:
       }
     }
@@ -378,7 +334,7 @@ function BrowserBody(props: JournalBrowserProps): ReactElement {
     return (
       <RecordScreen
         stage={stage}
-        confirming={confirming}
+        asking={confirming !== 'none'}
         colour={colour}
         active={!ended}
         onEdit={(edit) => {
@@ -406,7 +362,7 @@ function BrowserBody(props: JournalBrowserProps): ReactElement {
     return (
       <RecordedReadout
         stage={stage}
-        confirming={confirming}
+        asking={confirming !== 'none'}
         colour={colour}
         wrapWidth={props.wrapWidth}
         active={!ended}
@@ -479,211 +435,6 @@ const heldStages: ReadonlySet<JournalStage['stage']> = new Set([
   'building',
   'keeping',
 ])
-
-/**
- * The Record a Consultation form, its confirmation below it when leaving
- * would lose an edit. `Escape` and `Ctrl+C` are heard here, the form's
- * own keys by the form; under the confirmation the form hears none.
- */
-function RecordScreen(props: {
-  readonly stage: Extract<JournalStage, { readonly stage: 'recording' }>
-  readonly confirming: JournalConfirming
-  readonly colour: boolean
-  readonly active: boolean
-  readonly onEdit: (edit: (draft: RecordDraft) => RecordDraft) => void
-  readonly onEnter: () => void
-  readonly onBack: () => void
-  readonly onQuit: () => void
-  readonly onConfirm: () => void
-  readonly onCancel: () => void
-  readonly onReady: (() => void) | undefined
-  readonly onConfirmationReady: (() => void) | undefined
-}): ReactElement {
-  const { stage, colour } = props
-  const { columns, rows } = useWindowSize()
-  const asking = props.confirming !== 'none'
-  const keys = props.active && !asking
-  useInput(
-    (input, key) => {
-      if (key.escape) props.onBack()
-      else if (key.ctrl && input === 'c') props.onQuit()
-    },
-    { isActive: keys },
-  )
-  return (
-    <Box flexDirection="column" width={columns} height={rows} overflow="hidden">
-      <RecordForm
-        draft={stage.draft}
-        refusal={stage.refusal}
-        colour={colour}
-        active={keys}
-        onEdit={props.onEdit}
-        onEnter={props.onEnter}
-        onReady={props.onReady}
-      />
-      {asking ? (
-        <Box paddingX={1} flexShrink={0}>
-          <Confirmation
-            wording={discardRecord}
-            innerColumns={Math.max(1, columns - 3)}
-            colour={colour}
-            onConfirm={props.onConfirm}
-            onCancel={props.onCancel}
-            onReady={props.onConfirmationReady}
-          />
-        </Box>
-      ) : null}
-    </Box>
-  )
-}
-
-/**
- * While a Recorded Consultation's Readout is built, or kept after the
- * Catalogue failed to build it: its title and the keeping line, no tabs.
- * No key is offered, quitting being held.
- */
-function KeepingScreen(props: { readonly colour: boolean }): ReactElement {
-  const { columns, rows } = useWindowSize()
-  return (
-    <Box
-      flexDirection="column"
-      paddingX={1}
-      width={columns}
-      height={rows}
-      overflow="hidden"
-    >
-      <Text bold color={props.colour ? 'gray' : undefined} wrap="truncate-end">
-        {recordedConsultationTitle}
-      </Text>
-      <Box flexGrow={1} />
-      <Text> </Text>
-      <Text bold color={props.colour ? 'gray' : undefined} wrap="truncate-end">
-        {keepingLine}
-      </Text>
-    </Box>
-  )
-}
-
-/**
- * A Recorded Consultation's Readout, its tabs unlocked, while it is kept
- * and once the keep settled, the footer showing the keep as the casting
- * Viewers show theirs: `keepingLine`, the kept line, or `keepFailedLine`,
- * `r` then keeping it again and leaving asking `discardRecorded` first.
- */
-function RecordedReadout(props: {
-  readonly stage: Extract<
-    JournalStage,
-    { readonly stage: 'keeping' | 'recorded' }
-  >
-  readonly confirming: JournalConfirming
-  readonly colour: boolean
-  readonly wrapWidth: number
-  readonly active: boolean
-  readonly onBack: () => void
-  readonly onRetry: () => void
-  readonly onQuit: () => void
-  readonly onConfirm: () => void
-  readonly onCancel: () => void
-  readonly onReady: (() => void) | undefined
-  readonly onConfirmationReady: (() => void) | undefined
-}): ReactElement {
-  const { stage, colour } = props
-  const { columns, rows } = useWindowSize()
-  const innerColumns = Math.max(1, columns - 3)
-  const asking = props.confirming !== 'none'
-  const failed = stage.stage === 'recorded' && stage.keep.outcome === 'failed'
-  useInput(
-    (input, key) => {
-      if (input === 'r' && !key.ctrl && !key.meta) props.onRetry()
-    },
-    { isActive: props.active && !asking && failed },
-  )
-  const sections = stage.sections ?? emptySections
-  const queryText = rowsOf(sections.query, innerColumns)
-  let footer: { readonly keyHints: string; readonly bottomLine: string }
-  if (stage.stage === 'keeping')
-    footer = { keyHints: '', bottomLine: keepingLine }
-  else if (stage.keep.outcome === 'kept')
-    footer = {
-      keyHints: journalKeyHints.readout,
-      bottomLine: consultationKeptLine(stage.keep.file, paletteFor(false)),
-    }
-  else footer = { keyHints: keyHints.keepFailed, bottomLine: keepFailedLine }
-  const whole = confirmationRows(discardRecorded, innerColumns)
-  const confirmation = (maxRows?: number): ReactElement => (
-    <Confirmation
-      wording={discardRecorded}
-      innerColumns={innerColumns}
-      maxRows={maxRows}
-      colour={colour}
-      onConfirm={props.onConfirm}
-      onCancel={props.onCancel}
-      onReady={props.onConfirmationReady}
-    />
-  )
-  // The confirmation's prompt is always on screen: where the Readout,
-  // keeping a row of its tabs, and the whole confirmation do not both fit,
-  // the Readout gives way, then the confirmation's own title and body, cut
-  // from their end.
-  if (asking && rows < readoutChromeRows + queryText.length + 1 + whole)
-    return (
-      <Box
-        flexDirection="column"
-        paddingX={1}
-        width={columns}
-        height={rows}
-        overflow="hidden"
-      >
-        {confirmation(
-          Math.max(
-            Math.min(whole, rows),
-            promptRows(discardRecorded, innerColumns),
-          ),
-        )}
-      </Box>
-    )
-  return (
-    <ReadoutScreen
-      title={recordedConsultationTitle}
-      query={() =>
-        queryText.map((row, index) => (
-          <Text key={index} wrap="truncate-end">
-            {row}
-          </Text>
-        ))
-      }
-      queryRows={queryText.length}
-      sections={{ locked: false, sections }}
-      dimmed={false}
-      wrapWidth={props.wrapWidth}
-      colour={colour}
-      box={
-        asking
-          ? {
-              rows: whole,
-              columns: innerColumns,
-              panResetKey: 'confirmation',
-              render: () => confirmation(),
-            }
-          : undefined
-      }
-      footer={footer}
-      keysHeld={!props.active || asking}
-      onQuit={props.onBack}
-      onInterrupt={props.onQuit}
-      onReady={props.onReady}
-    />
-  )
-}
-
-/** No Readout: only while a keep runs after the Catalogue failed. */
-const emptySections: InkSections = {
-  query: '',
-  casting: '',
-  transformation: '',
-  standing: '',
-  emerging: '',
-}
 
 /** A step's failure as the screens end with it. */
 const failedWith = (failed: JournalFailure): JournalEnding => ({
