@@ -8199,3 +8199,25 @@ interrupted }`, mechanically under R-306; `interrupted` is true only for a
   Matter.
 - Reason: R-589 Q-24, R-602 Q-48, R-604.
 - Folded into: not yet
+
+### R-607: The cutover's test and work list; Q-M-021-58 to -60
+
+- Date: 2026-12-01
+- Raised in: M-021 slice 3 (tester's b1633976)
+- Ruled by: delegate (R-423)
+- Ruling: `cutover.test.ts` approved as written: six rows pin the root
+  scripts; twelve spawn rows run each script's file from the repo root under
+  `CI` with stdin ended at once (the four Ink-only commands refuse; random
+  and interactive reach the no-Query line; `--bogus` gives each usage line);
+  twelve in-process guard rows prove no spawned row reaches a keep or the
+  Journal folder. Q-58 A (a spawn row checks its script before spawning, so
+  a legacy file is never run). Q-59 A (no row for turbo's inputs). Q-60 A
+  (the guard kept). The implementer's work list is confirmed: the six root
+  scripts; the root `package.json` in `cli-adapter`'s test inputs only; the
+  `AGENTS.md` Commands rewrite with "agents never run them"; the
+  `docs/legacy-architecture.md` banner; the README note on global installs;
+  a stop line atop `BUGS-ORCHESTRATOR.md` with open legacy `BUGS.md` entries
+  marked withdrawn. Nothing lands or is pushed until the owner says so; the
+  owner runs `--import-legacy` after; no agent opens `consultations/`.
+- Reason: R-355, R-377, R-521, R-599 Q-26 to Q-37, R-600.
+- Folded into: not yet
