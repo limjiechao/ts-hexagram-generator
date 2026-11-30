@@ -8181,3 +8181,21 @@ interrupted }`, mechanically under R-306; `interrupted` is true only for a
   item 1's change to five approved test files.
 - Reason: R-306, R-593 (3), R-598, R-601, R-602; AGENTS.md §5, §6.
 - Folded into: not yet
+
+### R-606: M-021 slice 2's review items
+
+- Date: 2026-12-01
+- Raised in: M-021 slice 2 review (843c25a3 to ff4abc65; CHANGES)
+- Ruled by: delegate (R-423)
+- Ruling: fixed now, a tester pinning each first: (C1) a SIGINT between the
+  menu's ending and the chosen item opening quits Home, exit 0, without
+  opening the item (`if (interrupted) return 0` before `opened`); (N1)
+  Home's footer note is cut at its end, paths keeping `cutAtStart`. (N2) a
+  tester drops "not-built line" from `frame.test.ts`'s header and describe
+  title, assertions unchanged. Noted only, for the owner's digest: a SIGINT
+  an item ignores while it holds stays latched until the user leaves the
+  item, then Home quits (R-604 applied); history awaits `list()` before
+  watching its streams, standalone and from Home, a gap left for a later
+  Matter.
+- Reason: R-589 Q-24, R-602 Q-48, R-604.
+- Folded into: not yet
