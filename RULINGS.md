@@ -7783,3 +7783,40 @@ four counts, then press Enter.` §6.5's "a failing check in the strip"
   later test-reliability Matter, not done in M-019.
 - Reason: ADR-0012; R-574, R-580; AGENTS.md §2.
 - Folded into: not yet
+
+### R-589: M-020's drafted surface; Q-M-020-1 to -31
+
+- Date: 2026-11-30
+- Raised in: M-020 draft (d01a9be5, 0678b502, 808899af, 73ae4241, 1852cede,
+  60e45721)
+- Ruled by: delegate (R-423); Q-1, Q-7, Q-17, Q-21 and Q-22 referred to the
+  owner
+- Ruling: the surface is ratified except where held or changed here. Q-2 A
+  (one helper, `shownOnTerminal`, applies R-574 to the plain and Ink
+  Readouts' Query section, the browse rows, the delete confirmation and the
+  Unreadable rows; Unicode Cc only; the maintenance reports' file names
+  follow in a later Matter). Q-3 A (`JournalBrowser`, `RecordForm`; not
+  Viewers). Q-4 A (`narrowedBy`, a new application export). Q-5 A
+  (`momentAt`, a new consultation-journal export; the codec moves onto it,
+  bytes unchanged, years 0 to 99 kept). Q-6 A. Q-8 A. Q-9 A (one Escape
+  clears and closes; the filter shares the paste rule, not the Query box).
+  Q-10 A (↑↓ wrap; PgUp, PgDn, g, G clamp; page keys move at least one
+  row). Q-11 A. Q-12 A. Q-13 A. Q-14 A (a failed read, Clock or Random Source
+  ends the run, one line, exit 1; a failed write stays to be tried again).
+  Q-15 A. Q-16 A (`r` opens the Record form; §6.7's fold proposed). Q-18 A.
+  Q-19 A. Q-20 A. Q-23 A. Q-24 A (and Ctrl+C is held while opening, deleting
+  or keeping runs). Q-25 A. Q-26 A. Q-27 A. Q-28 A (three refactor-only
+  commits first). Q-29 A. Q-30 A. Q-31 A (three slices; the five R-306
+  frame rows by a tester for approval; an empty-Journal Store helper; R-521
+  holds). Surface changes: `cannotDelete` names the whole file name;
+  `hasEdits`' doc counts the offset; `journal-flow.ts`' header states the
+  Ctrl+C holds; the filter row never says "query". Held for the owner:
+  `LineBreaks` and the helper's body (Q-1), `RowHexagram.name` (Q-7), the
+  unset Line and its refusal (Q-17), the keep and retry stages (Q-21), the
+  kept line on quitting (Q-22). The drafter's read-only `git stash list` is
+  recorded. For the owner's digest: Q-2, Q-4, Q-5, Q-14, Q-16, Q-18, Q-19,
+  and the R-574 follow-up for the maintenance reports.
+- Reason: ADR-0010, ADR-0012, ADR-0015, ADR-0026, ADR-0037, ADR-0046; manual
+  §2, §3, §5, §6.1, §6.7, §6.8; CONTEXT.md; R-346, R-379, R-556, R-557,
+  R-558, R-564, R-569, R-570, R-574, R-575; AGENTS.md §5.
+- Folded into: not yet
