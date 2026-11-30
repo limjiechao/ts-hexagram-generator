@@ -1,7 +1,19 @@
+import type { UtcOffset } from '@hexagram/consultation-journal/divined-at'
 import type { ReadingPreference } from '@hexagram/scripture-catalogue/reading-preference'
+import { createElement } from 'react'
 
 import type { CommandIo, CommandPorts } from '#src/commands/entry-point.js'
 import type { FullScreenOutcome } from '#src/commands/full-screen.js'
+import {
+  endingWith,
+  stepsWatcher,
+  type RunEnding,
+} from '#src/commands/journal-run-endings.js'
+import { portFailureLine } from '#src/commands/plain-casting-wording.js'
+import { recordSteps } from '#src/commands/record-steps.js'
+import { watchingStreams } from '#src/commands/watching-streams.js'
+import { paletteFor } from '#src/readout/palette.js'
+import { Recording } from '#src/viewer/recording.js'
 
 /*
  * Record a Consultation from Home (CLI manual, sections 6.2 and 6.8): the
@@ -41,11 +53,66 @@ import type { FullScreenOutcome } from '#src/commands/full-screen.js'
  */
 
 /** Record a Consultation, full-screen, from Home: the form, its Readout and keep, then the ending. */
-export function recordFullScreenRun(
+export async function recordFullScreenRun(
   io: CommandIo,
   ports: CommandPorts,
   preference: ReadingPreference,
   mode: 'full-screen' | 'full-screen, no colour, typed input',
 ): Promise<FullScreenOutcome> {
-  throw new Error('not built', { cause: { io, ports, preference, mode } })
+  let offset: UtcOffset
+  try {
+    offset = ports.clock.now().offset
+  } catch {
+    io.stderr.write(`${portFailureLine(command, 'the Clock cannot be read')}\n`)
+    return { exitCode: 1, interrupted: false }
+  }
+  const colour = mode === 'full-screen'
+  const watched = stepsWatcher(command, paletteFor(colour))
+  const steps = watched.recording(recordSteps(ports, preference, colour))
+  // The first ending wins: the screens' own, or a stream's.
+  let settle: ((ending: RunEnding) => void) | undefined
+  const ended = new Promise<RunEnding>((settled) => {
+    settle = settled
+  })
+  const streams = watchingStreams(io, command, (line) => {
+    settle?.({ by: 'stream', line })
+  })
+  try {
+    const mounted = io.mountFullScreen({
+      mode,
+      viewer: createElement(Recording, {
+        offset,
+        steps,
+        colour,
+        wrapWidth: readoutWrapWidth,
+        signals: io.signals,
+        onRecordDiscarded: () => {
+          watched.discarded()
+        },
+        onEnd: (ending) => {
+          watched.stop()
+          settle?.({ by: 'screens', ending })
+        },
+      }),
+    })
+    const ending = await ended
+    // A Readout being built or a keep already running is never cut short
+    // by a stream's ending.
+    if (ending.by === 'stream') await watched.idle()
+    await mounted.unmount()
+    return {
+      exitCode: endingWith(io, command, ending, watched.record()),
+      interrupted:
+        ending.by === 'screens' &&
+        ending.ending.ending === 'quit' &&
+        ending.ending.by === 'interrupt',
+    }
+  } finally {
+    streams.release()
+  }
 }
+
+const command = 'hexagram'
+
+/** The Readout's wrap width; the Readout screen caps it to the terminal's. */
+const readoutWrapWidth = 120
