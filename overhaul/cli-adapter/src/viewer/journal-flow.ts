@@ -78,11 +78,8 @@ export interface ConsultationRow {
   readonly standing: RowHexagram
   /** Absent for X之X, which has no Moving Line. */
   readonly emerging: RowHexagram | undefined
-  /**
-   * The absolute path of the file the Store keeps it in, `keptFile`'s; the
-   * footer names none while it is absent.
-   */
-  readonly file?: string
+  /** The absolute path of the file the Store keeps it in, `keptFile`'s. */
+  readonly file: string
 }
 
 /**
