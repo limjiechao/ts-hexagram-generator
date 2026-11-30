@@ -92,6 +92,12 @@ export interface JournalBrowserProps {
    * confirmation opened (ADR-0012).
    */
   readonly onConfirmationReady?: () => void
+  /**
+   * Called when `Y` confirms `discardRecorded`: the Recorded Consultation
+   * whose keep failed is thrown away, so the run owes no Journal line for
+   * it. Optional only so a screen drawn alone may leave it out.
+   */
+  readonly onRecordDiscarded?: () => void
 }
 
 /**
@@ -234,11 +240,13 @@ function BrowserBody(props: JournalBrowserProps): ReactElement {
     else send({ event: 'quit asked' })
   }, [end, send])
   // `Y` on a confirmation; asked by `Ctrl+C`, it quits.
+  const { onRecordDiscarded } = props
   const confirm = useCallback((): void => {
-    const { confirming: asked } = stateRef.current
+    const { stage: before, confirming: asked } = stateRef.current
     send({ event: 'confirmed' })
+    if (before.stage === 'recorded' && asked !== 'delete') onRecordDiscarded?.()
     if (asked === 'discard and quit') end({ ending: 'quit' })
-  }, [end, send])
+  }, [end, send, onRecordDiscarded])
   const cancel = useCallback((): void => {
     send({ event: 'cancelled' })
   }, [send])

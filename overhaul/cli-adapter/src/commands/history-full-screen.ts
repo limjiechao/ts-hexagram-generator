@@ -135,6 +135,9 @@ export async function historyFullScreenRun(
         colour,
         wrapWidth: readoutWrapWidth,
         signals: io.signals,
+        onRecordDiscarded: () => {
+          watched.discarded()
+        },
         onEnd: (ending) => {
           watched.stop()
           settle?.({ by: 'screens', ending })
@@ -204,7 +207,10 @@ interface StepsRecord {
   readonly lines: readonly string[]
   /** The port's failure the lines last named, if any. */
   readonly failed: JournalFailure['failure'] | undefined
-  /** Whether the last keep of a Recorded Consultation shown failed. */
+  /**
+   * Whether the last keep of a Recorded Consultation failed, and it is
+   * still shown, not discarded.
+   */
   readonly keepFailed: boolean
   /** The first error a step threw that is no port's failure. */
   readonly threw: { readonly error: unknown } | undefined
@@ -223,6 +229,8 @@ function watchingSteps(
   readonly steps: JournalSteps
   readonly idle: () => Promise<void>
   readonly stop: () => void
+  /** The Recorded Consultation whose keep failed is discarded. */
+  readonly discarded: () => void
   readonly record: () => StepsRecord
 } {
   const lines: string[] = []
@@ -314,6 +322,9 @@ function watchingSteps(
     stop: () => {
       stopped = true
       wake()
+    },
+    discarded: () => {
+      keepFailed = false
     },
     record: () => ({ lines: [...lines], failed, keepFailed, threw }),
   }
