@@ -160,6 +160,16 @@ function BrowserBody(props: JournalBrowserProps): ReactElement {
     },
     [pageRef],
   )
+  // A footer note lasts until the next key, whether or not the list acts
+  // on it; a key the list takes clears it through the flow, any other here.
+  const clearNote = useCallback((): void => {
+    if (endedRef.current) return
+    const { stage } = stateRef.current
+    if (stage.stage !== 'list' || stage.note === undefined) return
+    const after = { ...stateRef.current, stage: { ...stage, note: undefined } }
+    stateRef.current = after
+    setState(after)
+  }, [])
   // Only the list is built: there, nothing is lost by quitting, so it
   // quits at once.
   const quit = useCallback((): void => {
@@ -187,7 +197,8 @@ function BrowserBody(props: JournalBrowserProps): ReactElement {
         return
       }
       const event = keyEvent(input, key, filtering)
-      if (event !== undefined) send(event)
+      if (event === undefined) clearNote()
+      else send(event)
     },
     { isActive: !ended && state.confirming === 'none' },
   )
