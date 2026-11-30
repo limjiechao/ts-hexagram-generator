@@ -1,5 +1,9 @@
 # BUGS — verified defect list
 
+> **Closed at the cutover (R-355).** This list tracked the legacy code, now
+> retired. No entry was still open, so none is withdrawn; any still-real
+> defect is re-filed against the overhaul. The entries are kept as they were.
+
 **Date:** 2026-11-04, at HEAD `ab492eb` (main).
 
 **How this list was produced.**

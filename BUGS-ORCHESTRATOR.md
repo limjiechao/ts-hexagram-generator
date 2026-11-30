@@ -1,5 +1,10 @@
 # BUGS-ORCHESTRATOR — ready-to-paste prompt
 
+> **Stopped at the cutover (R-355).** Do not run this loop. The root scripts now
+> run the overhaul's CLI, and the legacy code this loop fixed is retired, to be
+> deleted with the legacy packages. A defect found in the overhaul is filed
+> against the overhaul, not in `BUGS.md`.
+
 Paste everything below the line into a fresh Claude Code session started at the repo root (`/Users/jiechao/Documents/ts-hexagram-generator`).
 
 ---
