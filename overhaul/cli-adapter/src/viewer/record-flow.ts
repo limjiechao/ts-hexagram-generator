@@ -1,8 +1,12 @@
-import type {
-  DivinedAt,
-  UtcOffset,
+import {
+  isDay,
+  isUtcOffset,
+  momentAt,
+  type Day,
+  type DivinedAt,
+  type UtcOffset,
 } from '@hexagram/consultation-journal/divined-at'
-import type { Query } from '@hexagram/consultation-journal/query'
+import { isQuery, type Query } from '@hexagram/consultation-journal/query'
 import type { LinePosition } from '@hexagram/oracle/line-position'
 import type { LineValue } from '@hexagram/oracle/line-value'
 import type { Transformation } from '@hexagram/oracle/transformation'
@@ -61,7 +65,15 @@ export type RecordRefusal = 'query' | 'date' | 'time' | 'offset' | 'lines'
  * the Query focused.
  */
 export function openingDraft(offset: UtcOffset): RecordDraft {
-  throw new Error('not built', { cause: offset })
+  return {
+    query: '',
+    date: '',
+    time: '',
+    offset,
+    lines: [undefined, undefined, undefined, undefined, undefined, undefined],
+    focus: 'query',
+    line: 1,
+  }
 }
 
 /**
@@ -70,7 +82,13 @@ export function openingDraft(offset: UtcOffset): RecordDraft {
  * focus, and which Line, are no edit.
  */
 export function hasEdits(draft: RecordDraft, opening: RecordDraft): boolean {
-  throw new Error('not built', { cause: { draft, opening } })
+  return (
+    draft.query !== opening.query ||
+    draft.date !== opening.date ||
+    draft.time !== opening.time ||
+    draft.offset !== opening.offset ||
+    draft.lines.some((value, at) => value !== opening.lines[at])
+  )
 }
 
 /**
@@ -85,5 +103,75 @@ export function checkedRecord(
 ):
   | { readonly outcome: 'entered'; readonly entry: RecordEntry }
   | { readonly outcome: 'refused'; readonly refusal: RecordRefusal } {
-  throw new Error('not built', { cause: draft })
+  const refused = (refusal: RecordRefusal) =>
+    ({ outcome: 'refused', refusal }) as const
+  const { query } = draft
+  if (!isQuery(query)) return refused('query')
+  const date = dayOf(draft.date)
+  if (date === undefined) return refused('date')
+  const time = timeOf(draft.time)
+  if (time === 'malformed') return refused('time')
+  let divinedAt: DivinedAt = date
+  if (time !== undefined) {
+    const { offset } = draft
+    if (!isUtcOffset(offset)) return refused('offset')
+    const moment = momentAt(
+      date,
+      { ...time, seconds: 0, milliseconds: 0 },
+      offset,
+    )
+    if (moment === undefined) return refused('time')
+    divinedAt = moment
+  }
+  const [first, second, third, fourth, fifth, sixth] = draft.lines
+  if (
+    first === undefined ||
+    second === undefined ||
+    third === undefined ||
+    fourth === undefined ||
+    fifth === undefined ||
+    sixth === undefined
+  )
+    return refused('lines')
+  return {
+    outcome: 'entered',
+    entry: {
+      query,
+      divinedAt,
+      transformation: [first, second, third, fourth, fifth, sixth],
+    },
+  }
+}
+
+/** A date written `YYYY-MM-DD` that exists, as a Day. */
+function dayOf(text: string): Day | undefined {
+  const groups = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/u.exec(
+    text,
+  )?.groups
+  if (groups === undefined) return undefined
+  const day = {
+    precision: 'day',
+    year: Number(groups.year),
+    month: Number(groups.month),
+    day: Number(groups.day),
+  } as const
+  return isDay(day) ? day : undefined
+}
+
+/**
+ * A time written `HH:MM`, from 00:00 to 23:59; undefined when left empty,
+ * the date then recorded alone.
+ */
+function timeOf(
+  text: string,
+):
+  | { readonly hours: number; readonly minutes: number }
+  | undefined
+  | 'malformed' {
+  if (text === '') return undefined
+  const groups = /^(?<hours>\d{2}):(?<minutes>\d{2})$/u.exec(text)?.groups
+  if (groups === undefined) return 'malformed'
+  const hours = Number(groups.hours)
+  const minutes = Number(groups.minutes)
+  return hours > 23 || minutes > 59 ? 'malformed' : { hours, minutes }
 }
