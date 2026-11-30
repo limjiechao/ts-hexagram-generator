@@ -1,5 +1,6 @@
 import { consultationReadoutFor } from '@hexagram/application/consultation-readout'
 import type { Consultation } from '@hexagram/consultation-journal/consultation'
+import type { RecordedConsultation } from '@hexagram/consultation-journal/recorded-consultation'
 import type { Hexagram } from '@hexagram/oracle/hexagram'
 import { resolve } from '@hexagram/oracle/resolution'
 import type { ReadingPreference } from '@hexagram/scripture-catalogue/reading-preference'
@@ -19,10 +20,18 @@ import {
   JournalFailureError,
   useCases,
 } from '#src/commands/maintenance-runs.js'
-import { portFailureLine } from '#src/commands/plain-casting-wording.js'
+import {
+  consultationKeptLine,
+  portFailureLine,
+} from '#src/commands/plain-casting-wording.js'
 import { keptFile } from '#src/commands/plain-casting.js'
+import {
+  namingRandomSourceFailure,
+  RandomSourceFailureError,
+} from '#src/commands/random-source-failure.js'
 import { watchingStreams } from '#src/commands/watching-streams.js'
 import { inkSections } from '#src/readout/ink-sections.js'
+import { paletteFor, type Palette } from '#src/readout/palette.js'
 import { JournalBrowser } from '#src/viewer/journal-browser.js'
 import type {
   ConsultationRow,
@@ -99,7 +108,10 @@ export async function historyFullScreenRun(
   mode: 'full-screen' | 'full-screen, no colour, typed input',
 ): Promise<ExitCode> {
   const colour = mode === 'full-screen'
-  const watched = watchingDeletion(journalSteps(ports, preference, colour))
+  const watched = watchingSteps(
+    journalSteps(ports, preference, colour),
+    paletteFor(colour),
+  )
   const { steps } = watched
   const listed = await steps.list()
   if (listed.outcome === 'failed') {
@@ -124,16 +136,18 @@ export async function historyFullScreenRun(
         wrapWidth: readoutWrapWidth,
         signals: io.signals,
         onEnd: (ending) => {
+          watched.stop()
           settle?.({ by: 'screens', ending })
         },
       }),
     })
     const ending = await ended
-    // A deletion already running is never cut short by a stream's ending;
-    // opening only reads, so nothing else is waited for.
-    const deletion = ending.by === 'stream' ? await watched.settled() : 'none'
+    // A Readout being built for a Record, a deletion or a keep already
+    // running is never cut short by a stream's ending; opening and listing
+    // only read, so nothing else is waited for.
+    if (ending.by === 'stream') await watched.idle()
     await mounted.unmount()
-    return endingWith(io, ending, deletion)
+    return endingWith(io, ending, watched.record())
   } finally {
     streams.release()
   }
@@ -150,20 +164,25 @@ type RunEnding =
   | { readonly by: 'stream'; readonly line: string }
 
 /**
- * Writes the ending's line, if any, to stderr, below the restored screen,
- * and gives its exit code; an error that is no port's failure is thrown.
+ * Writes the ending's lines to stderr, below the restored screen, and
+ * gives its exit code: first the lines of what the steps met, in the order
+ * it happened, each Consultation kept named once; then the ending's own.
+ * An error that is no port's failure is thrown after them, the first met.
  */
 function endingWith(
   io: CommandIo,
   ending: RunEnding,
-  deletion: DeletionSettled,
+  record: StepsRecord,
 ): ExitCode {
+  const write = (text: string): void => {
+    io.stderr.write(`${text}\n`)
+  }
+  for (const each of record.lines) write(each)
   if (ending.by === 'stream') {
-    // The deletion's line, should it have failed, came first.
-    if (deletion !== 'none' && 'failure' in deletion)
-      io.stderr.write(`${failureLine(deletion)}\n`)
-    io.stderr.write(`${ending.line}\n`)
-    if (deletion !== 'none' && 'error' in deletion) throw deletion.error
+    // A Recorded Consultation whose keep failed and was not discarded.
+    if (record.keepFailed) write(journalFailureLine(command, 'written'))
+    write(ending.line)
+    if (record.threw !== undefined) throw record.threw.error
     return 1
   }
   const { ending: screens } = ending
@@ -171,42 +190,132 @@ function endingWith(
     case 'quit':
       return 0
     case 'failed':
-      io.stderr.write(`${failureLine(screens)}\n`)
+      // A step's failure the lines already name is not named twice.
+      if (screens.failure !== record.failed) write(failureLine(screens))
       return 1
     case 'threw':
-      throw screens.error
+      throw record.threw?.error ?? screens.error
   }
 }
 
-/** How a deletion that ran settled: a port's failure, an error, or neither. */
-type DeletionSettled =
-  | 'none'
-  | JournalFailure
-  | { readonly error: unknown }
-  | { readonly outcome: 'deleted' | 'not deleted' }
+/** What the steps met, for the run's lines. */
+interface StepsRecord {
+  /** Each kept line, and each failure's line, in the order they settled. */
+  readonly lines: readonly string[]
+  /** The port's failure the lines last named, if any. */
+  readonly failed: JournalFailure['failure'] | undefined
+  /** Whether the last keep of a Recorded Consultation shown failed. */
+  readonly keepFailed: boolean
+  /** The first error a step threw that is no port's failure. */
+  readonly threw: { readonly error: unknown } | undefined
+}
 
 /**
- * The steps with the deletion watched, so a stream's ending can wait for
- * one already running and learn how it settled.
+ * The steps, watched so the run can name what they met in the order it
+ * happened, and know when no write is running or owed: a Readout being
+ * built for a Record always leads to a keep, whatever its outcome. Once
+ * the screens have ended, they run no more steps, so nothing is owed.
  */
-function watchingDeletion(steps: JournalSteps): {
+function watchingSteps(
+  steps: JournalSteps,
+  palette: Palette,
+): {
   readonly steps: JournalSteps
-  readonly settled: () => Promise<DeletionSettled>
+  readonly idle: () => Promise<void>
+  readonly stop: () => void
+  readonly record: () => StepsRecord
 } {
-  let running: Promise<DeletionSettled> = Promise.resolve('none')
+  const lines: string[] = []
+  let failed: JournalFailure['failure'] | undefined
+  let keepFailed = false
+  let afterCatalogue = false
+  let threw: { readonly error: unknown } | undefined
+  let owed = false
+  let writing = 0
+  let stopped = false
+  let waiting: (() => void)[] = []
+  const isIdle = (): boolean => stopped || (!owed && writing === 0)
+  const wake = (): void => {
+    if (!isIdle()) return
+    const woken = waiting
+    waiting = []
+    for (const resolve of woken) resolve()
+  }
+  const named = (failure: JournalFailure): void => {
+    lines.push(failureLine(failure))
+    failed = failure.failure
+  }
+  const remembered = (error: unknown): unknown => {
+    threw ??= { error }
+    return error
+  }
+  const written = async <Result>(
+    write: () => Promise<Result>,
+  ): Promise<Result> => {
+    writing += 1
+    try {
+      return await write()
+    } catch (error) {
+      throw remembered(error)
+    } finally {
+      writing -= 1
+      wake()
+    }
+  }
   return {
     steps: {
       ...steps,
-      remove: (id) => {
-        const removing = steps.remove(id)
-        running = removing.then(
-          (removed): DeletionSettled => removed,
-          (error: unknown): DeletionSettled => ({ error }),
-        )
-        return removing
+      remove: (id) =>
+        written(async () => {
+          const removed = await steps.remove(id)
+          if (removed.outcome === 'failed') named(removed)
+          return removed
+        }),
+      recordReadout: async (entry) => {
+        owed = true
+        try {
+          const built = await steps.recordReadout(entry)
+          if (built.outcome === 'failed') {
+            named(built)
+            // Only a Catalogue failure keeps it all the same.
+            afterCatalogue = built.failure === 'catalogue'
+            if (!afterCatalogue) owed = false
+          }
+          return built
+        } catch (error) {
+          throw remembered(error)
+        } finally {
+          wake()
+        }
+      },
+      record: (entry) => {
+        owed = false
+        keepFailed = false
+        return written(async () => {
+          const kept = await steps.record(entry)
+          if (kept.outcome === 'kept')
+            lines.push(consultationKeptLine(kept.file, palette))
+          else if (kept.outcome === 'failed') named(kept)
+          // With no Readout left to retry on, a failed keep is named now.
+          else if (afterCatalogue)
+            lines.push(journalFailureLine(command, 'written'))
+          else keepFailed = true
+          afterCatalogue = false
+          return kept
+        })
       },
     },
-    settled: () => running,
+    idle: () =>
+      isIdle()
+        ? Promise.resolve()
+        : new Promise((resolve) => {
+            waiting.push(resolve)
+          }),
+    stop: () => {
+      stopped = true
+      wake()
+    },
+    record: () => ({ lines: [...lines], failed, keepFailed, threw }),
   }
 }
 
@@ -243,7 +352,11 @@ export function journalSteps(
   colour: boolean,
 ): JournalSteps {
   const scriptureCatalogue = namingCatalogueFailure(ports.scriptureCatalogue)
-  const cli = useCases({ ...ports, scriptureCatalogue })
+  const cli = useCases({
+    ...ports,
+    scriptureCatalogue,
+    randomSource: namingRandomSourceFailure(ports.randomSource),
+  })
   const named = async (hexagram: Hexagram): Promise<RowHexagram> => {
     const receivedSequenceNumber =
       await cli.lookUpReceivedSequenceNumber(hexagram)
@@ -264,10 +377,6 @@ export function journalSteps(
           : await named(resolution.emerging.hexagram),
       file: keptFile(ports, consultation),
     }
-  }
-  // The Record form is not built yet; the screens never ask for its steps.
-  const unbuilt = (step: string) => (): never => {
-    throw new Error('not built', { cause: { step } })
   }
   const readFailure = (error: unknown) => {
     if (error instanceof JournalFailureError)
@@ -321,8 +430,54 @@ export function journalSteps(
       }
       return { outcome: 'deleted' }
     },
-    currentOffset: unbuilt('offset'),
-    recordReadout: unbuilt('Readout'),
-    record: unbuilt('record'),
+    currentOffset: () => {
+      try {
+        return { outcome: 'read', offset: ports.clock.now().offset }
+      } catch {
+        return { outcome: 'failed', failure: 'clock' }
+      }
+    },
+    recordReadout: async (entry) => {
+      try {
+        // The Readout reads no Consultation Id, so it is built before use
+        // case 2 gives the Recorded Consultation one.
+        const readout = await consultationReadoutFor(
+          { scriptureCatalogue },
+          { origin: 'recorded', ...entry },
+          preference,
+        )
+        return { outcome: 'built', sections: inkSections(readout, { colour }) }
+      } catch (error) {
+        if (error instanceof CatalogueFailureError)
+          return { outcome: 'failed', failure: 'catalogue' }
+        throw error
+      }
+    },
+    record: async (entry) => {
+      let consultation: RecordedConsultation
+      try {
+        consultation = await cli.recordConsultation(
+          entry.query,
+          entry.divinedAt,
+          entry.transformation,
+        )
+      } catch (error) {
+        if (error instanceof JournalFailureError) return { outcome: 'not kept' }
+        // Building the Id reads only the Clock besides the Random Source,
+        // whose failures are named, so any other failure is the Clock's.
+        return {
+          outcome: 'failed',
+          failure:
+            error instanceof RandomSourceFailureError
+              ? 'random source'
+              : 'clock',
+        }
+      }
+      return {
+        outcome: 'kept',
+        consultation,
+        file: keptFile(ports, consultation),
+      }
+    },
   }
 }
