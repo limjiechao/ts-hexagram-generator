@@ -117,18 +117,22 @@ function portsOver(
   touched: string[],
   overrides: Partial<CommandPorts> = {},
 ): CommandPorts {
-  return {
-    ...recordingPorts(
-      {
-        journalFolder,
-        clock: minuteClock(),
-        draws: Array.from({ length: 3 }, () => idDraws).flat(),
-      },
-      { moment: momentOf(clockRead(0), '+08:00'), draws: idDraws },
-      touched,
-    ),
-    ...overrides,
-  }
+  const ports = recordingPorts(
+    {
+      journalFolder,
+      clock: minuteClock(),
+      draws: Array.from({ length: 3 }, () => idDraws).flat(),
+    },
+    { moment: momentOf(clockRead(0), '+08:00'), draws: idDraws },
+    touched,
+  )
+  // Laid over by descriptor, not spread, so `journalFolder` stays the
+  // recording getter: a spread would read it once here and keep a value,
+  // and a run that reads the folder would never be caught.
+  return Object.defineProperties(
+    ports,
+    Object.getOwnPropertyDescriptors(overrides),
+  )
 }
 
 const weirQuery = 'Will the invented weir at Fallowmere hold?'
