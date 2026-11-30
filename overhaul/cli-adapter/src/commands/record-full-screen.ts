@@ -1,10 +1,7 @@
 import type { ReadingPreference } from '@hexagram/scripture-catalogue/reading-preference'
 
-import type {
-  CommandIo,
-  CommandPorts,
-  ExitCode,
-} from '#src/commands/entry-point.js'
+import type { CommandIo, CommandPorts } from '#src/commands/entry-point.js'
+import type { FullScreenOutcome } from '#src/commands/full-screen.js'
 
 /*
  * Record a Consultation from Home (CLI manual, sections 6.2 and 6.8): the
@@ -19,8 +16,9 @@ import type {
  * case 2, as from `hexagram-history`; a failed keep stays on the Readout
  * and `r` tries again with a new Consultation Id.
  *
- * Where `hexagram-history` goes back to its list, this run ends instead,
- * so Home's menu comes back:
+ * Where `hexagram-history` goes back to its list, this run ends instead:
+ * by `Escape`, so Home's menu comes back, or by `Ctrl+C` or a `SIGINT`,
+ * `interrupted`, so Home quits too (CLI manual, section 6.2):
  *
  * - `Escape` on the form, confirmed by `discardRecord` when it holds
  *   anything, or `Ctrl+C` likewise: nothing kept, exit 0;
@@ -48,6 +46,6 @@ export function recordFullScreenRun(
   ports: CommandPorts,
   preference: ReadingPreference,
   mode: 'full-screen' | 'full-screen, no colour, typed input',
-): Promise<ExitCode> {
+): Promise<FullScreenOutcome> {
   throw new Error('not built', { cause: { io, ports, preference, mode } })
 }

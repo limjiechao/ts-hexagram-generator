@@ -118,8 +118,11 @@ export interface PlaygroundSteps {
 
 /** How the screen ends; the run then restores the terminal. */
 export type PlaygroundEnding =
-  /** Quit, by `Escape`, `Ctrl+C` or a `SIGINT`. */
-  | { readonly ending: 'quit' }
+  /**
+   * Quit, by `Escape`, or by `Ctrl+C` or a `SIGINT`, `interrupt`; from
+   * Home, `Escape` returns to the menu and `interrupt` quits Home too.
+   */
+  | { readonly ending: 'quit'; readonly by: 'escape' | 'interrupt' }
   /** The Catalogue cannot be read for a Readout; its line, exit 1. */
   | { readonly ending: 'failed'; readonly failure: 'catalogue' }
   /** An error that is no port's failure, thrown once the terminal is restored. */

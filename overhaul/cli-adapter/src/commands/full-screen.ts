@@ -1,6 +1,7 @@
 import { render } from 'ink'
 import type { ReactElement } from 'react'
 
+import type { ExitCode } from '#src/commands/entry-point.js'
 import type { Mode } from '#src/commands/not-built.js'
 
 /*
@@ -30,6 +31,33 @@ export interface MountedFullScreen {
 }
 
 export type MountFullScreen = (screen: FullScreen) => MountedFullScreen
+
+/**
+ * How a full-screen run ended, as Home needs to know it: its exit code,
+ * and whether the user quit by `Ctrl+C` or a `SIGINT`, which quits Home
+ * too, rather than by `Escape`, which returns to Home's menu (CLI manual,
+ * section 6.2).
+ *
+ * Drafted as the return type each run Home opens widens to:
+ * `randomFullScreenRun`, `interactiveFullScreenRun`, `manualFullScreenRun`,
+ * `historyFullScreenRun`, `playgroundFullScreenRun` and
+ * `recordFullScreenRun`. Each command's own `run` gives back
+ * `exitCode` alone, so no command's ending changes. To know the key, each
+ * quitting ending of the screens they mount, `AutomaticEnding`'s `quit`,
+ * `abandoned`, `discarded` and `quit once kept`, `JournalEnding`'s and
+ * `PlaygroundEnding`'s `quit`, gains `by: 'escape' | 'interrupt'`, a
+ * `SIGINT` counting as `interrupt`.
+ */
+export interface FullScreenOutcome {
+  readonly exitCode: ExitCode
+  /**
+   * True when the run ended because the user quit by `Ctrl+C` or a
+   * `SIGINT`, confirmed where the screen asks first; false for `Escape`
+   * and for every ending that is not the user's quit, a stream's or a
+   * port's failure among them.
+   */
+  readonly interrupted: boolean
+}
 
 /**
  * The process's terminal: Ink's `render` on the process's stdin, stdout

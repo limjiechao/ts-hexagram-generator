@@ -1,10 +1,7 @@
 import type { ReadingPreference } from '@hexagram/scripture-catalogue/reading-preference'
 
-import type {
-  CommandIo,
-  CommandPorts,
-  ExitCode,
-} from '#src/commands/entry-point.js'
+import type { CommandIo, CommandPorts } from '#src/commands/entry-point.js'
+import type { FullScreenOutcome } from '#src/commands/full-screen.js'
 import type { PlaygroundSteps } from '#src/viewer/playground-flow.js'
 
 /*
@@ -25,7 +22,8 @@ import type { PlaygroundSteps } from '#src/viewer/playground-flow.js'
  *
  * Its endings, each once the screen is restored:
  *
- * - quit, by `Escape`, `Ctrl+C` or a `SIGINT`: nothing written, exit 0;
+ * - quit, by `Escape`, `Ctrl+C` or a `SIGINT`: nothing written, exit 0,
+ *   `interrupted` when by `Ctrl+C` or a `SIGINT`;
  * - the Catalogue cannot be read for the opening Readout: before anything
  *   is drawn, `hexagram-playground: the Scripture Catalogue cannot be
  *   read`, exit 1;
@@ -38,6 +36,9 @@ import type { PlaygroundSteps } from '#src/viewer/playground-flow.js'
  *
  * A stderr error is heard and ignored. A resize redraws and ends nothing.
  * Every listener the run adds is removed before it resolves.
+ *
+ * It gives a `FullScreenOutcome`, so Home knows whether to show its menu
+ * again; `hexagram-playground`'s `run` gives back its `exitCode`.
  */
 
 /** `hexagram-playground` full-screen: the opening Readout, the screen, then its ending. */
@@ -46,7 +47,7 @@ export function playgroundFullScreenRun(
   ports: CommandPorts,
   preference: ReadingPreference,
   mode: 'full-screen' | 'full-screen, no colour, typed input',
-): Promise<ExitCode> {
+): Promise<FullScreenOutcome> {
   throw new Error('not built', { cause: { io, ports, preference, mode } })
 }
 

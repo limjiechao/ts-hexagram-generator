@@ -15,9 +15,10 @@ import type {
  * `hexagram`'s Home full-screen (CLI manual, sections 6.1 and 6.2): the
  * run mounts Home, waits for it to end, takes it down, and opens what was
  * chosen by handing the terminal to that item's own full-screen run, the
- * one its command runs; when that run ends with exit 0, Home is mounted
- * again with the item focused. Each item is its command, unchanged, with
- * its own endings and lines:
+ * one its command runs; when that run ends with exit 0 by `Escape`, Home
+ * is mounted again with the item focused. Each item is its command,
+ * unchanged, with its own endings, key hints and lines, and gives back a
+ * `FullScreenOutcome`:
  *
  * - Cast a Consultation · Virtual Division: `interactiveFullScreenRun`;
  * - Cast a Consultation · Automatic Division: `randomFullScreenRun`;
@@ -36,14 +37,27 @@ import type {
  * otherwise, as their own commands' table does; the others get Home's
  * mode. Each gets `--wrap-width` and the Reading Preference.
  *
- * Quitting an item, by whatever its own command quits by, `Escape` or
- * `Ctrl+C`, ends that run with exit 0, and so returns to Home's menu;
- * its lines, a kept line among them, are written to stderr below the
- * restored terminal as that run ends, before Home is mounted again.
+ * Quitting an item ends that run with exit 0, its lines, a kept line
+ * among them, written to stderr below the restored terminal as it ends.
+ * How it was quit decides what follows (CLI manual, section 6.2):
+ *
+ * - by `Escape`, confirmed where the item asks first: Home's menu comes
+ *   back, the item focused;
+ * - by `Ctrl+C` or a `SIGINT`, confirmed where the item asks first, the
+ *   run's outcome `interrupted`: Home quits too, exit 0, nothing more
+ *   written.
+ *
+ * The run holds one `SIGINT` listener from its start to its end. While
+ * the menu or an item is mounted, that screen's own listener hears a
+ * `SIGINT` and the run's does nothing; between the two, as one is taken
+ * down and the next mounted, the run's quits Home, exit 0, so no
+ * `SIGINT` ever falls to the process's default and ends it with 130.
  *
  * Its endings, each once the screen is restored:
  *
  * - quit from the menu, by `Escape`, `Ctrl+C` or a `SIGINT`: exit 0,
+ *   nothing more written;
+ * - an item's run `interrupted`, or a `SIGINT` between screens: exit 0,
  *   nothing more written;
  * - an item's run ends with exit 1, its line already written: Home is
  *   not mounted again, exit 1;
