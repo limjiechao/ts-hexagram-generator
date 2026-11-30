@@ -1,11 +1,15 @@
 # Legacy architecture (pre-overhaul)
 
+> **Status: retired at the cutover (R-355).** The overhaul's CLI now runs from
+> the six root scripts, `overhaul/cli-adapter/src/bin/<name>.ts`; nothing this
+> document describes is run by them. The bug loop no longer maintains this
+> code. This document is deleted with the legacy packages (Tier C).
+
 **Ephemeral.** This is the map of the code as it stood before the DDD/hexagonal
 overhaul. It was moved verbatim (only one relative link adjusted) out of `AGENTS.md` on 2026-11-16 (ADR-0036), so
-that `AGENTS.md` holds only rules and pointers. It describes the current code
-that the bug loop still maintains. It is not authoritative, and it is retired
-when the overhaul replaces that code. Where it disagrees with an ADR or with
-the code, it is wrong.
+that `AGENTS.md` holds only rules and pointers. It described the code the bug
+loop maintained until the cutover. It is not authoritative. Where it disagrees
+with an ADR or with the code, it is wrong.
 
 ## Repository layout
 
