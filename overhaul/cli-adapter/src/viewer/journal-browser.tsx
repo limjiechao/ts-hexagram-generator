@@ -51,7 +51,12 @@ import {
   unreadableRow,
 } from '#src/viewer/journal-wording.js'
 import { pasted, withoutLastCharacter } from '#src/viewer/playback-boxes.js'
-import { Footer, ReadoutScreen, Scrollbar } from '#src/viewer/readout-screen.js'
+import {
+  Footer,
+  chromeRows as readoutChromeRows,
+  ReadoutScreen,
+  Scrollbar,
+} from '#src/viewer/readout-screen.js'
 import type { RecordDraft } from '#src/viewer/record-flow.js'
 import { RecordForm } from '#src/viewer/record-form.js'
 import { cutAtEnd, rowsOf } from '#src/viewer/terminal-text.js'
@@ -566,7 +571,7 @@ function RecordedReadout(props: {
   readonly onConfirmationReady: (() => void) | undefined
 }): ReactElement {
   const { stage, colour } = props
-  const { columns } = useWindowSize()
+  const { columns, rows } = useWindowSize()
   const innerColumns = Math.max(1, columns - 3)
   const asking = props.confirming !== 'none'
   const failed = stage.stage === 'recorded' && stage.keep.outcome === 'failed'
@@ -587,6 +592,39 @@ function RecordedReadout(props: {
       bottomLine: consultationKeptLine(stage.keep.file, paletteFor(false)),
     }
   else footer = { keyHints: keyHints.keepFailed, bottomLine: keepFailedLine }
+  const whole = confirmationRows(discardRecorded, innerColumns)
+  const confirmation = (maxRows?: number): ReactElement => (
+    <Confirmation
+      wording={discardRecorded}
+      innerColumns={innerColumns}
+      maxRows={maxRows}
+      colour={colour}
+      onConfirm={props.onConfirm}
+      onCancel={props.onCancel}
+      onReady={props.onConfirmationReady}
+    />
+  )
+  // The confirmation's prompt is always on screen: where the Readout,
+  // keeping a row of its tabs, and the whole confirmation do not both fit,
+  // the Readout gives way, then the confirmation's own title and body, cut
+  // from their end.
+  if (asking && rows < readoutChromeRows + queryText.length + 1 + whole)
+    return (
+      <Box
+        flexDirection="column"
+        paddingX={1}
+        width={columns}
+        height={rows}
+        overflow="hidden"
+      >
+        {confirmation(
+          Math.max(
+            Math.min(whole, rows),
+            promptRows(discardRecorded, innerColumns),
+          ),
+        )}
+      </Box>
+    )
   return (
     <ReadoutScreen
       title={recordedTitle}
@@ -605,19 +643,10 @@ function RecordedReadout(props: {
       box={
         asking
           ? {
-              rows: confirmationRows(discardRecorded, innerColumns),
+              rows: whole,
               columns: innerColumns,
               panResetKey: 'confirmation',
-              render: () => (
-                <Confirmation
-                  wording={discardRecorded}
-                  innerColumns={innerColumns}
-                  colour={colour}
-                  onConfirm={props.onConfirm}
-                  onCancel={props.onCancel}
-                  onReady={props.onConfirmationReady}
-                />
-              ),
+              render: () => confirmation(),
             }
           : undefined
       }

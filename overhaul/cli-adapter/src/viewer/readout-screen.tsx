@@ -278,7 +278,7 @@ export function ReadoutScreen(props: ReadoutScreenProps): ReactElement {
  * box: the title, the blank row and the tab bar above the text, and the
  * blank row and the footer's two below it.
  */
-const chromeRows = 6
+export const chromeRows = 6
 
 /**
  * A tab's text as the screen scrolls through it: its rows, wrapped or not,
