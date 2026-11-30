@@ -229,7 +229,7 @@ Records (ADR-0037, R-348). The PWA reads and writes the same bundle.
 **The browse list.** The title names the Journal and counts both kinds of
 record, for example `40 consultations · 2 unreadable`. Each Consultation
 takes two lines: Divined At and the Query, then the Standing Hexagram's
-Received Sequence Number and names, with the Emerging Hexagram's after an
+Received Sequence Number and first name, with the Emerging Hexagram's after an
 arrow when lines move. A moment shows in the offset it was kept with; a
 date-only Divined At shows the date alone (R-337). Unreadable files are listed
 after the Consultations.
