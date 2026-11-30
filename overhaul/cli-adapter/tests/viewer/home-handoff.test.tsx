@@ -420,7 +420,7 @@ describe('one SIGINT listener across the loop', () => {
     expect(await ended(started)).toBe(0)
   })
 
-  it('a SIGINT between one screen and the next quits Home, exit 0, nothing written, Home not drawn again', async () => {
+  it('a SIGINT Home’s run hears while an item’s run is in hand quits Home once that run ends: exit 0, nothing written, Home not drawn again', async () => {
     const started = start()
     fakes.browse.mockImplementation(() => {
       started.terminal.interrupt()
