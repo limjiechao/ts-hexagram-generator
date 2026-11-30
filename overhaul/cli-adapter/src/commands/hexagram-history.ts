@@ -11,6 +11,7 @@ import {
   type GivenOptions,
   type OptionRules,
 } from '#src/commands/frame.js'
+import { historyFullScreenRun } from '#src/commands/history-full-screen.js'
 import { importLegacyRun } from '#src/commands/import-legacy-run.js'
 import {
   exportJournalRun,
@@ -127,5 +128,12 @@ export const run: Command = async (argv, io, ports) => {
   const mode = fullScreenOnlyMode(io)
   if (mode === undefined)
     return endWith(io, terminalRefusal('hexagram-history'))
-  return endWith(io, notBuiltLine('hexagram-history', mode))
+  const preference = await checkedReadingPreference(
+    io,
+    ports,
+    { name: 'hexagram-history', usage },
+    given,
+  )
+  if (typeof preference === 'number') return preference
+  return historyFullScreenRun(io, ports, preference, mode)
 }

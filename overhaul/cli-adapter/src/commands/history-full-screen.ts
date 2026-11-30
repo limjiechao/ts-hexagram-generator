@@ -1,11 +1,34 @@
+import type { Consultation } from '@hexagram/consultation-journal/consultation'
+import type { Hexagram } from '@hexagram/oracle/hexagram'
+import { resolve } from '@hexagram/oracle/resolution'
 import type { ReadingPreference } from '@hexagram/scripture-catalogue/reading-preference'
+import { createElement } from 'react'
 
+import {
+  CatalogueFailureError,
+  namingCatalogueFailure,
+} from '#src/commands/catalogue-failure.js'
 import type {
   CommandIo,
   CommandPorts,
   ExitCode,
 } from '#src/commands/entry-point.js'
-import type { JournalSteps } from '#src/viewer/journal-flow.js'
+import { journalFailureLine } from '#src/commands/maintenance-reports.js'
+import {
+  JournalFailureError,
+  useCases,
+} from '#src/commands/maintenance-runs.js'
+import { portFailureLine } from '#src/commands/plain-casting-wording.js'
+import { keptFile } from '#src/commands/plain-casting.js'
+import { watchingStreams } from '#src/commands/watching-streams.js'
+import { JournalBrowser } from '#src/viewer/journal-browser.js'
+import type {
+  ConsultationRow,
+  JournalEnding,
+  JournalFailure,
+  JournalSteps,
+} from '#src/viewer/journal-flow.js'
+import type { RowHexagram } from '#src/viewer/journal-wording.js'
 
 /*
  * `hexagram-history` full-screen (CLI manual, sections 6.1, 6.7 and 6.8):
@@ -67,13 +90,92 @@ import type { JournalSteps } from '#src/viewer/journal-flow.js'
  */
 
 /** `hexagram-history` full-screen: list, the screens, then their ending. */
-export function historyFullScreenRun(
+export async function historyFullScreenRun(
   io: CommandIo,
   ports: CommandPorts,
   preference: ReadingPreference,
   mode: 'full-screen' | 'full-screen, no colour, typed input',
 ): Promise<ExitCode> {
-  throw new Error('not built', { cause: { io, ports, preference, mode } })
+  const colour = mode === 'full-screen'
+  const steps = journalSteps(ports, preference, colour)
+  const listed = await steps.list()
+  if (listed.outcome === 'failed') {
+    io.stderr.write(`${failureLine(listed)}\n`)
+    return 1
+  }
+  // The first ending wins: the screens' own, or a stream's.
+  let settle: ((ending: RunEnding) => void) | undefined
+  const ended = new Promise<RunEnding>((settled) => {
+    settle = settled
+  })
+  const streams = watchingStreams(io, command, (line) => {
+    settle?.({ by: 'stream', line })
+  })
+  try {
+    const mounted = io.mountFullScreen({
+      mode,
+      viewer: createElement(JournalBrowser, {
+        listing: listed.listing,
+        steps,
+        colour,
+        wrapWidth: readoutWrapWidth,
+        signals: io.signals,
+        onEnd: (ending) => {
+          settle?.({ by: 'screens', ending })
+        },
+      }),
+    })
+    const ending = await ended
+    await mounted.unmount()
+    return endingWith(io, ending)
+  } finally {
+    streams.release()
+  }
+}
+
+const command = 'hexagram-history'
+
+/** The Readout's wrap width; the Readout screen caps it to the terminal's. */
+const readoutWrapWidth = 120
+
+/** How the run ended: as the screens ended, or by a stream's line. */
+type RunEnding =
+  | { readonly by: 'screens'; readonly ending: JournalEnding }
+  | { readonly by: 'stream'; readonly line: string }
+
+/**
+ * Writes the ending's line, if any, to stderr, below the restored screen,
+ * and gives its exit code; an error that is no port's failure is thrown.
+ */
+function endingWith(io: CommandIo, ending: RunEnding): ExitCode {
+  if (ending.by === 'stream') {
+    io.stderr.write(`${ending.line}\n`)
+    return 1
+  }
+  const { ending: screens } = ending
+  switch (screens.ending) {
+    case 'quit':
+      return 0
+    case 'failed':
+      io.stderr.write(`${failureLine(screens)}\n`)
+      return 1
+    case 'threw':
+      throw screens.error
+  }
+}
+
+/** The one line a port's failure that ends the run writes. */
+function failureLine(failed: JournalFailure): string {
+  switch (failed.failure) {
+    case 'journal read':
+      return journalFailureLine(command, 'read')
+    case 'catalogue':
+      return portFailureLine(command, 'the Scripture Catalogue cannot be read')
+    case 'clock':
+      return portFailureLine(command, 'the Clock cannot be read')
+    case 'random source':
+      return portFailureLine(command, 'the Random Source failed')
+  }
 }
 
 /**
@@ -94,5 +196,58 @@ export function journalSteps(
   preference: ReadingPreference,
   colour: boolean,
 ): JournalSteps {
-  throw new Error('not built', { cause: { ports, preference, colour } })
+  const cli = useCases({
+    ...ports,
+    scriptureCatalogue: namingCatalogueFailure(ports.scriptureCatalogue),
+  })
+  const named = async (hexagram: Hexagram): Promise<RowHexagram> => {
+    const receivedSequenceNumber =
+      await cli.lookUpReceivedSequenceNumber(hexagram)
+    const [first] = await cli.lookUpHexagramNames(hexagram, preference)
+    return { receivedSequenceNumber, name: first?.name ?? '' }
+  }
+  const rowOf = async (
+    consultation: Consultation,
+  ): Promise<ConsultationRow> => {
+    const resolution = resolve(consultation.transformation)
+    const standing = await named(resolution.standing.hexagram)
+    return {
+      consultation,
+      standing,
+      emerging:
+        resolution.movingLines.length === 0
+          ? undefined
+          : await named(resolution.emerging.hexagram),
+      file: keptFile(ports, consultation),
+    }
+  }
+  // Opening, deleting and the Record form are not built yet; the list never
+  // asks for them.
+  const unbuilt = (step: string) => (): never => {
+    throw new Error('not built', { cause: { step, colour } })
+  }
+  return {
+    list: async () => {
+      try {
+        const { consultations, unreadable } = await cli.browseConsultations('')
+        // One row at a time, so the first Catalogue failure stops every
+        // later lookup.
+        const rows: ConsultationRow[] = []
+        for (const consultation of consultations)
+          rows.push(await rowOf(consultation))
+        return { outcome: 'listed', listing: { rows, unreadable } }
+      } catch (error) {
+        if (error instanceof JournalFailureError)
+          return { outcome: 'failed', failure: 'journal read' }
+        if (error instanceof CatalogueFailureError)
+          return { outcome: 'failed', failure: 'catalogue' }
+        throw error
+      }
+    },
+    open: unbuilt('open'),
+    remove: unbuilt('delete'),
+    currentOffset: unbuilt('offset'),
+    recordReadout: unbuilt('Readout'),
+    record: unbuilt('record'),
+  }
 }

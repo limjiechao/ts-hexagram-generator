@@ -22,8 +22,6 @@ export const reachable = {
   'hexagram-manual': [],
   'hexagram-playground': ['full-screen', 'full-screen, no colour, typed input'],
   'hexagram-history': [
-    'full-screen',
-    'full-screen, no colour, typed input',
     '--import-legacy',
     '--rerender-bodies',
     '--export-journal',
