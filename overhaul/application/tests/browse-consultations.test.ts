@@ -18,7 +18,7 @@ import type { CompleteCasting } from '@hexagram/oracle/casting'
 import { describe, expect, it, vi } from 'vitest'
 
 import { beginCasting } from '#src/begin-casting.js'
-import { browseConsultations } from '#src/browse-consultations.js'
+import { browseConsultations, narrowedBy } from '#src/browse-consultations.js'
 import type { ConsultationStore } from '#src/consultation-store.js'
 import { divide } from '#src/divide.js'
 
@@ -588,5 +588,105 @@ describe('browseConsultations and the Store', () => {
     list.mockImplementation(() => Promise.reject(failure))
 
     await expect(browseConsultations(ports, '')).rejects.toBe(failure)
+  })
+})
+
+describe("narrowedBy, use case 4's own filter", () => {
+  const granary = recorded(
+    '1',
+    moment('2026-11-02T21:14:00.000+08:00'),
+    'Should the granary at Greyfen Hold be rebuilt before winter?',
+  )
+  const embassy = recorded(
+    '2',
+    day(2026, 10, 28),
+    "Will Steward Aelric's embassy to Westmill succeed?",
+  )
+  const festival = recorded(
+    '3',
+    moment('2026-10-20T10:00:00.000+08:00'),
+    'Will the Élan festival at Thornbury draw the river guilds?',
+  )
+  const road = recorded(
+    '4',
+    moment('2026-10-10T10:00:00.000+08:00'),
+    'Is the road (west) to Harrowgate open?',
+  )
+  const ledger = recorded(
+    '5',
+    moment('2026-10-01T10:00:00.000+08:00'),
+    'Should the guild keep its old ledger?\nOr start a new one at midwinter?',
+  )
+  // Deliberately not newest first: narrowedBy keeps the order it is given.
+  const given = [road, festival, granary, ledger, embassy]
+
+  const narrowedIds = (filter: string): readonly string[] =>
+    narrowedBy(given, filter).map((consultation) => consultation.id)
+
+  it('keeps every Consultation, in the order given, for an empty filter', () => {
+    expect(narrowedBy(given, '')).toStrictEqual(given)
+  })
+
+  it('keeps the Consultations whose Query contains the filter, ignoring case, in the order given', () => {
+    expect(narrowedIds('GREYFEN')).toStrictEqual([id('1')])
+    expect(narrowedIds('wILL')).toStrictEqual([id('3'), id('2')])
+    expect(narrowedIds('west')).toStrictEqual([id('4'), id('2')])
+  })
+
+  it('matches anywhere in the Query, not only whole words', () => {
+    expect(narrowedIds('ran')).toStrictEqual([id('1')])
+    expect(narrowedIds('mill succ')).toStrictEqual([id('2')])
+  })
+
+  it('ignores the case of É and é, either way round', () => {
+    expect(narrowedIds('élan')).toStrictEqual([id('3')])
+    expect(narrowedIds('ÉLAN')).toStrictEqual([id('3')])
+  })
+
+  it('reads the filter as literal text, not a pattern', () => {
+    expect(narrowedIds('(west)')).toStrictEqual([id('4')])
+    expect(narrowedIds('w.st')).toStrictEqual([])
+    expect(narrowedIds('r.*d')).toStrictEqual([])
+  })
+
+  it('matches across a line break only where the filter holds that line break', () => {
+    expect(narrowedIds('ledger?\nor')).toStrictEqual([id('5')])
+    expect(narrowedIds('ledger? or')).toStrictEqual([])
+  })
+
+  it('keeps no Consultation when none matches, and none of an empty list', () => {
+    expect(narrowedIds('Ostmere')).toStrictEqual([])
+    expect(narrowedBy([], 'granary')).toStrictEqual([])
+    expect(narrowedBy([], '')).toStrictEqual([])
+  })
+
+  it('returns the Consultations it keeps unchanged, and leaves the list given as it was', () => {
+    const before = [...given]
+    expect(narrowedBy(given, 'granary')).toStrictEqual([granary])
+    expect(given).toStrictEqual(before)
+  })
+
+  it('gives what browseConsultations gives for the same filter, so the rule is written once', async () => {
+    for (const filter of [
+      '',
+      'GREYFEN',
+      'will',
+      'élan',
+      '(west)',
+      'ledger?\nor',
+      'Ostmere',
+    ]) {
+      const everything = await browseConsultations(
+        storeListing(given).ports,
+        '',
+      )
+      const browsed = await browseConsultations(
+        storeListing(given).ports,
+        filter,
+      )
+      expect(narrowedBy(everything.consultations, filter)).toStrictEqual(
+        browsed.consultations,
+      )
+    }
   })
 })
