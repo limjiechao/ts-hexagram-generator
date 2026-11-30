@@ -41,6 +41,7 @@ import {
   discardRecorded,
   emptyJournalLines,
   filterRow,
+  focusMarker,
   journalKeyHints,
   journalNotes,
   journalTitle,
@@ -49,6 +50,7 @@ import {
   recordedConsultationTitle,
   rowHeadline,
   rowHexagrams,
+  unfocusedMarker,
   unreadableRow,
 } from '#src/viewer/journal-wording.js'
 import { pasted, withoutLastCharacter } from '#src/viewer/playback-boxes.js'
@@ -185,10 +187,6 @@ const chromeRows = 5
 
 /** Every row of the list takes two lines. */
 const linesPerRow = 2
-
-/** The marker before the focused row, text so it never relies on colour. */
-const focusMarker = '> '
-const unfocusedMarker = '  '
 
 /**
  * The screens as drawn, inside their boundary: the flow's state, the steps

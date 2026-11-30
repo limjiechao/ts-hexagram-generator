@@ -318,8 +318,9 @@ export const lineValueNames: Readonly<Record<LineValue, string>> = {
 }
 
 /**
- * The marker before the Record form's focused field and chosen Line, and
- * before the Playground's chosen Line, text so it never relies on colour
+ * The marker before the Record form's focused field and chosen Line, the
+ * browse list's focused row, and the Playground's chosen Line, text so it
+ * never relies on colour
  * (ADR-0010); every other row is indented as far.
  */
 export const focusMarker = '> '
