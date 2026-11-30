@@ -46,6 +46,7 @@ import {
   journalTitle,
   noMatchLine,
   openedTitle,
+  recordedConsultationTitle,
   rowHeadline,
   rowHexagrams,
   unreadableRow,
@@ -536,7 +537,7 @@ function KeepingScreen(props: { readonly colour: boolean }): ReactElement {
       overflow="hidden"
     >
       <Text bold color={props.colour ? 'gray' : undefined} wrap="truncate-end">
-        {recordedTitle}
+        {recordedConsultationTitle}
       </Text>
       <Box flexGrow={1} />
       <Text> </Text>
@@ -627,7 +628,7 @@ function RecordedReadout(props: {
     )
   return (
     <ReadoutScreen
-      title={recordedTitle}
+      title={recordedConsultationTitle}
       query={() =>
         queryText.map((row, index) => (
           <Text key={index} wrap="truncate-end">
@@ -658,10 +659,6 @@ function RecordedReadout(props: {
     />
   )
 }
-
-/** A Recorded Consultation's title, which names no Division Method. */
-// oxlint-disable-next-line unicorn/no-useless-undefined -- a Recorded Consultation has no Division Method to name
-const recordedTitle = openedTitle(undefined)
 
 /** No Readout: only while a keep runs after the Catalogue failed. */
 const emptySections: InkSections = {

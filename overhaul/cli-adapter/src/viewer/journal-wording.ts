@@ -255,9 +255,12 @@ export function openedTitle(
     case 'automatic':
       return automaticViewerTitle
     case undefined:
-      return 'Consultation · Recorded'
+      return recordedConsultationTitle
   }
 }
+
+/** `openedTitle`'s for a Recorded Consultation, which has no Division Method. */
+export const recordedConsultationTitle = 'Consultation · Recorded'
 
 // --- Record a Consultation ------------------------------------------------
 
