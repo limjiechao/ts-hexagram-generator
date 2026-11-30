@@ -11,8 +11,9 @@ import { waitFor } from './ink-waits.js'
 // mount is recorded with the mode the command chose and drawn by
 // ink-testing-library at the size a test names, never on the process's
 // own terminal. The Viewer is given the ADR-0012 witnesses, `onReady`,
-// `onRoundReady` and `onConfirmationReady`, so a test waits for a key
-// handler before each key it sends.
+// `onRoundReady`, `onConfirmationReady` and, for `hexagram-history`'s
+// screens, `onScreenReady`, so a test waits for a key handler before each
+// key it sends.
 
 /** One Viewer the command mounted. */
 export interface MountedScreen {
@@ -31,6 +32,11 @@ export interface MountedScreen {
   readonly onReady: ReturnType<typeof vi.fn>
   readonly onRoundReady: ReturnType<typeof vi.fn>
   readonly onConfirmationReady: ReturnType<typeof vi.fn>
+  /**
+   * `hexagram-history`'s screens: called each time an opened Readout has
+   * its keys, and each time the list has them again after it.
+   */
+  readonly onScreenReady: ReturnType<typeof vi.fn>
   /** Whether the command has taken the Viewer down. */
   readonly unmounted: () => boolean
 }
@@ -69,6 +75,7 @@ export function recordingMount(
       onReady: vi.fn(),
       onRoundReady: vi.fn(overrides.onRoundReady),
       onConfirmationReady: vi.fn(overrides.onConfirmationReady),
+      onScreenReady: vi.fn(),
     }
     const instance = render(cloneElement(viewer, witnesses))
     instances.push(instance)
