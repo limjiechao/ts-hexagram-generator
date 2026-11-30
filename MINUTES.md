@@ -892,3 +892,14 @@ ephemeral-tier material: it may be cited by people, never by source code.
 ### Landing — PR #74 — 2026-11-30
 
 - The owner said "land"; `main` fast-forwarded e31906b..9369503 (M-020: hexagram-history browsing and Record a Consultation; manual §5; R-589 to R-598).
+
+### Landing — PR #74 noted above; Iteration 60 — M-021 — 2026-12-01
+
+- Attempt: 1/2 (slice 1 of 3; R-058) · Outcome: landed on matters
+- Draft: the Playground, Home and the cutover plan; ruled R-599 (delegate) with eleven referrals answered "all recommended" (R-600, manual §5 folded: the Playground's Readout has three tabs); amendments and Q-40 in R-601.
+- Tests: `transformationReadoutFor`, the Playground's flow, `playground.test.tsx` (Acceptance) and seven frame rows; approved R-602 with rows added (Ink's parse of Shift+arrows pinned); review rows R-603.
+- Build: refactor-only lifts (Line stepping, the focus marker, a three-tab `ReadoutScreen`, the widened command unions); `transformationReadoutFor`, with `consultationReadoutFor` moved onto it, bytes unchanged; the Playground's sections, flow, screen and run; the wiring. Review APPROVE; Tier-B notes ruled in R-603.
+- Verify: slice-1 tests · type:check · lint:check · format · drift:check · drift:prove · build and test forced 23/23 and 46/46 · `TURBO_FORCE=true pnpm test:stress:once` (no FULL TURBO), on matters; no `consultations/`
+- Owner touches: 1 (R-600); delegate rulings: 4 (R-599, R-601 to R-603) plus test approvals
+- Landed: 29 commits ending 95c419c
+- Notes: the implementer ran a read-only `git stash list` once; the tester ran a formatter in write mode on one test file. For the owner's digest: Shift+↑/↓ no longer scroll in any Readout.

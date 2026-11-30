@@ -561,7 +561,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-021: The Playground, Home, and the cutover
 
-- Status: pending
+- Status: in-progress
 - Phase: 4
 - Licensed by: ADR-0014, ADR-0024, ADR-0026; manual sections 6.2, 6.6;
   R-331, R-338
@@ -574,6 +574,6 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
   the last spawning each root script under `CI` and expecting M-010's
   refusal line.
 - Open questions: none open; ruled in R-355.
-- Commits: –
+- Commits: slice 1 ending 95c419c
 - Notes: about 1,500 lines, three slices. The owner migrates the real Journal
   after it lands; no agent opens `consultations/`.
