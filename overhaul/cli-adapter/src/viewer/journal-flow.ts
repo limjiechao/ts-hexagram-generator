@@ -1,3 +1,4 @@
+import { narrowedBy } from '@hexagram/application/browse-consultations'
 import type { Consultation } from '@hexagram/consultation-journal/consultation'
 import type { ConsultationId } from '@hexagram/consultation-journal/consultation-id'
 import type { UtcOffset } from '@hexagram/consultation-journal/divined-at'
@@ -68,12 +69,20 @@ import type {
  * again (CLI manual, section 6.1).
  */
 
-/** A Consultation's row: the Consultation and what its second line names. */
+/**
+ * A Consultation's row: the Consultation, what its second line names, and
+ * the file it is kept in, which the footer names while the row is focused.
+ */
 export interface ConsultationRow {
   readonly consultation: Consultation
   readonly standing: RowHexagram
   /** Absent for X之X, which has no Moving Line. */
   readonly emerging: RowHexagram | undefined
+  /**
+   * The absolute path of the file the Store keeps it in, `keptFile`'s; the
+   * footer names none while it is absent.
+   */
+  readonly file?: string
 }
 
 /**
@@ -325,7 +334,15 @@ export type JournalEnding =
 
 /** The screens as they open, on a Journal already listed. */
 export function openingJournal(listing: JournalListing): JournalState {
-  throw new Error('not built', { cause: listing })
+  const [first] = listedRows({ listing, filter: undefined })
+  return {
+    stage: {
+      stage: 'list',
+      place: { listing, filter: undefined, focus: first },
+      note: undefined,
+    },
+    confirming: 'none',
+  }
 }
 
 /** The state after an event; an event the stage does not take changes nothing. */
@@ -334,5 +351,131 @@ export function nextJournalState(
   event: JournalEvent,
   rows: { readonly page: number },
 ): JournalState {
-  throw new Error('not built', { cause: { state, event, rows } })
+  const { stage } = state
+  // Opening, deleting and the Record form are not built yet: every stage
+  // but the list takes no event.
+  if (stage.stage !== 'list' || state.confirming !== 'none') return state
+  const after = onList(stage.place, event, rows.page)
+  if (after === undefined) return state
+  return { stage: { stage: 'list', ...after }, confirming: 'none' }
+}
+
+/** A row of the list as the focus names it. */
+type RowFocus = NonNullable<ListPlace['focus']>
+
+/**
+ * The list's rows, in order, as the place shows them: the Consultations
+ * the filter keeps, by use case 4's own rule, then every Unreadable file,
+ * which a filter never hides.
+ */
+function listedRows(
+  place: Pick<ListPlace, 'listing' | 'filter'>,
+): readonly RowFocus[] {
+  const { rows, unreadable } = place.listing
+  const kept = new Set(
+    narrowedBy(
+      rows.map((row) => row.consultation),
+      place.filter ?? '',
+    ),
+  )
+  return [
+    ...rows
+      .filter((row) => kept.has(row.consultation))
+      .map(
+        (row): RowFocus => ({ row: 'consultation', id: row.consultation.id }),
+      ),
+    ...unreadable.map(
+      (file): RowFocus => ({ row: 'unreadable', location: file.location }),
+    ),
+  ]
+}
+
+const sameRow = (left: RowFocus, right: RowFocus | undefined): boolean =>
+  left.row === 'consultation'
+    ? right?.row === 'consultation' && right.id === left.id
+    : right?.row === 'unreadable' && right.location === left.location
+
+/** The list after a key, its note gone; undefined where the key does nothing. */
+function onList(
+  place: ListPlace,
+  event: JournalEvent,
+  page: number,
+):
+  | { readonly place: ListPlace; readonly note: ListNote | undefined }
+  | undefined {
+  const listed = listedRows(place)
+  const at = listed.findIndex((each) => sameRow(each, place.focus))
+  const focusAt = (index: number) => ({
+    place: { ...place, focus: listed[index] },
+    note: undefined,
+  })
+  switch (event.event) {
+    case 'moved': {
+      if (listed.length === 0) return undefined
+      if (at === -1) return focusAt(0)
+      const last = listed.length - 1
+      if (event.by === 1 || event.by === -1)
+        return focusAt((at + event.by + listed.length) % listed.length)
+      // A page of no rows still moves one.
+      const by = Math.max(1, page)
+      return focusAt(
+        event.by === 'page down'
+          ? Math.min(last, at + by)
+          : Math.max(0, at - by),
+      )
+    }
+    case 'jumped':
+      if (listed.length === 0) return undefined
+      return focusAt(event.to === 'first' ? 0 : listed.length - 1)
+    case 'filter opened':
+      if (place.filter !== undefined || listed.length === 0) return undefined
+      return { place: { ...place, filter: '' }, note: undefined }
+    case 'filter edited': {
+      if (place.filter === undefined) return undefined
+      const filtered = { ...place, filter: event.edit(place.filter) }
+      const now = listedRows(filtered)
+      // The focused row stays focused while the filter keeps it listed;
+      // otherwise the first row listed is.
+      const focus = now.find((each) => sameRow(each, place.focus)) ?? now[0]
+      return { place: { ...filtered, focus }, note: undefined }
+    }
+    case 'back': {
+      // Escape on a closed filter quits, which the screens do.
+      if (place.filter === undefined) return undefined
+      const cleared = { ...place, filter: undefined }
+      const [first] = listedRows(cleared)
+      return {
+        place: { ...cleared, focus: place.focus ?? first },
+        note: undefined,
+      }
+    }
+    case 'open asked':
+    case 'delete asked':
+      return asked(place, event.event)
+    default:
+      return undefined
+  }
+}
+
+/**
+ * `Enter` or `Ctrl+D` on the focused row: on an Unreadable file, the note
+ * that it opens or deletes nothing. With no row focused, nothing but the
+ * note gone; on a Consultation too, opening and deleting being unbuilt.
+ */
+function asked(
+  place: ListPlace,
+  key: 'open asked' | 'delete asked',
+):
+  | { readonly place: ListPlace; readonly note: ListNote | undefined }
+  | undefined {
+  const { focus } = place
+  if (focus?.row !== 'unreadable') return { place, note: undefined }
+  if (key === 'delete asked')
+    return { place, note: { note: 'cannotDelete', location: focus.location } }
+  const file = place.listing.unreadable.find(
+    (each) => each.location === focus.location,
+  )
+  return file === undefined
+    ? undefined
+    : { place, note: { note: 'cannotOpen', file } }
 }
