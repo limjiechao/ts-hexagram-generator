@@ -121,7 +121,9 @@ export const noMatchLine = 'No Consultation has a Query containing the filter.'
 /**
  * The filter's row, above the list while the filter is open: `Filter:
  * granary` with a cursor, then on the right the number of Consultations
- * it keeps, `3 matches`, `1 match`. Today's reads `Filter <text>`.
+ * it keeps, `3 matches`, `1 match`. Today's reads `Filter <text>`. It
+ * never calls the filter a Query: the filter is transient search text
+ * (CONTEXT.md, Query).
  */
 export function filterRow(filter: string, matches: number): string {
   throw new Error('not built', { cause: { filter, matches } })
@@ -161,9 +163,11 @@ export const journalKeyHints = {
  * - `cannotOpen`: `Enter` on an Unreadable row, `Cannot open — its Casting
  *   does not replay to its Transformation`, the reason
  *   `unreadableReasonText`'s. As today.
- * - `cannotDelete`: `Ctrl+D` on an Unreadable row, naming the file: `Cannot
- *   delete — 2026-10-01--01M6….md is an Unreadable file; deal with it by
- *   hand.` Today deletes it.
+ * - `cannotDelete`: `Ctrl+D` on an Unreadable row, naming its whole file
+ *   name: `Cannot delete — 2026-10-01--01M6E6AHA84T7V2M5N6P0R1S2K.md is an
+ *   Unreadable file; deal with it by hand.` The name is never shortened
+ *   here; only a footer too narrow for the line cuts it, at its start with
+ *   `…`, as it cuts every bottom line. Today deletes it.
  * - `deleted`: after a deletion: `Consultation deleted; its Deletion Record
  *   is kept.` Today's reads `✓ Deleted <path>`.
  * - `deleteFailed`: `The Journal cannot be written. Press Ctrl+D to try

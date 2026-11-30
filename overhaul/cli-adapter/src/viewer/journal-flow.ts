@@ -23,10 +23,12 @@ import type {
  *
  * 1. `list`: the Journal's rows, the Consultations newest first, then the
  *    Unreadable files, one focused; `↑`/`↓` move, wrapping at the ends,
- *    `PgUp`/`PgDn` move a page, `g`/`G` jump to the ends. `/` opens the
- *    filter: typed keys then narrow the Consultations, by use case 4's own
- *    rule (`narrowedBy`), and `Escape` clears and closes it. A footer note
- *    stays until the next key.
+ *    `PgUp`/`PgDn` move a page, at least one row, and `g`/`G` jump to the
+ *    ends, these four stopping at the ends. `/` opens the filter: typed
+ *    keys then narrow the Consultations, by use case 4's own rule
+ *    (`narrowedBy`), a pasted chunk typed by the Query box's paste rule,
+ *    and one `Escape` clears and closes it. A footer note stays until the
+ *    next key.
  * 2. `Enter` on a Consultation: `opening`, while use case 5 loads it again
  *    by its Id and its Readout is built; then `readout`, the tabs unlocked.
  *    `Escape` there returns to `list`, the same row focused, the filter as
@@ -43,8 +45,12 @@ import type {
  *    failed keep returns to the form, filled, with `recordFailedLine`.
  *    `Escape` or `Ctrl+C` on a form with anything in it asks
  *    `discardRecord` first.
- * 5. `Ctrl+C` anywhere quits, asking first only where quitting would lose
- *    something: a form with anything in it. `Escape` on the list quits.
+ * 5. `Ctrl+C` quits, asking first only where quitting would lose
+ *    something: a form with anything in it. It does nothing while a
+ *    confirmation is open, which holds every key, and is held, ignored,
+ *    while opening, deleting or keeping runs, so a write is never cut
+ *    short and a Readout being built never lost; a `SIGINT` from outside
+ *    is treated alike. `Escape` on the list quits.
  *
  * Every step that only reads, and every Clock or Random Source read, ends
  * the screens on its failure; a failed write stays on screen to be tried

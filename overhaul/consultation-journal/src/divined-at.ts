@@ -90,8 +90,8 @@ export function isDay(value: {
  * time in an offset becomes an instant: the record codec reads a stored
  * Moment through it, and the CLI's Record a Consultation form builds the
  * Divined At the user enters with it, seconds and milliseconds 0
- * (ADR-0046). Drafted: the codec's own arithmetic is to move here,
- * unchanged.
+ * (ADR-0046). A year 0 to 99 is that year, never 1900 more. Drafted: the
+ * codec's own arithmetic is to move here, its bytes unchanged.
  */
 export function momentAt(
   date: Day,

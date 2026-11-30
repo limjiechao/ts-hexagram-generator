@@ -65,8 +65,9 @@ export function openingDraft(offset: UtcOffset): RecordDraft {
 }
 
 /**
- * Whether anything is typed or set, the opening offset aside: leaving the
- * form then asks `discardRecord` first.
+ * Whether anything differs from the opening draft, the offset included:
+ * leaving the form then asks `discardRecord` first. Which field has
+ * focus, and which Line, are no edit.
  */
 export function hasEdits(draft: RecordDraft, opening: RecordDraft): boolean {
   throw new Error('not built', { cause: { draft, opening } })
