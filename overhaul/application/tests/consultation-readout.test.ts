@@ -173,6 +173,7 @@ const transformations: readonly {
   { shown: 'one Moving Line', transformation: [7, 8, 8, 6, 8, 8] },
   { shown: 'several Moving Lines', transformation: [6, 9, 7, 8, 7, 8] },
   { shown: 'all six Lines moving', transformation: [6, 6, 6, 6, 6, 6] },
+  { shown: '乾 with all six Lines moving', transformation: [9, 9, 9, 9, 9, 9] },
 ]
 
 describe('transformationReadoutFor: the Readout of a Transformation alone', () => {

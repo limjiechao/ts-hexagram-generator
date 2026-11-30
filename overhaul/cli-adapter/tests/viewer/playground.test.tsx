@@ -562,6 +562,18 @@ describe('the screen: choosing and setting a Line', () => {
     )
   })
 
+  it('9, Shift+↑ and 8 in one chunk set Line 1 to 9 and Line 2 to 8, and show that Readout', async () => {
+    const screen = await mountPlayground()
+    screen.stdin.write(`9${SHIFT_ARROW_UP}8`)
+    await waitFor(() => {
+      expect(screen.plain()).toContain(recordLine(1, 9))
+      expect(screen.plain()).toContain(recordLine(2, 8))
+      expect(screen.plain()).toContain('TRANSFORMATION 987777')
+    })
+    for (const position of [3, 4, 5, 6] as const)
+      expect(screen.plain()).toContain(recordLine(position, 7))
+  })
+
   it('→ steps the chosen Line up through the Line Values and wraps from 9 to 6; ← steps down and wraps from 6 to 9', async () => {
     const screen = await mountPlayground()
     await press(screen, ARROW_RIGHT)
