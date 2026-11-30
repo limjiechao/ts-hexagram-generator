@@ -878,3 +878,13 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Verify: slice-2 tests · type:check · lint:check · format · drift:check · drift:prove · build and test forced 23/23 and 46/46 · `TURBO_FORCE=true pnpm test:stress:once` (no FULL TURBO), on matters; no `consultations/`
 - Owner touches: 0; delegate rulings: 2 (R-594, R-595) plus test approvals
 - Landed: 11 commits ending ed83b58
+
+### Iteration 59 — M-020 — 2026-11-30
+
+- Attempt: 1/2 (slice 3 of 3; R-058) · Outcome: landed on matters
+- Tests: `momentAt`, the Record form's flow, and `record-form.test.tsx` (Acceptance) at the screen and run levels; approved R-596 (Q-62 to -74) with nineteen rows added; review rows R-597; the `onRecordDiscarded` builders (R-598).
+- Build: `momentAt`, with the record codec moved onto it (refactor-only, bytes unchanged; a review probe of 158,400 inputs found no difference); `record-flow.ts`; the recording stages; `RecordForm`; the run's `currentOffset`, `recordReadout` and `record`, with kept lines on every ending. Review APPROVE; fixed under R-597 and R-598: a discarded failed keep owes no Journal line (`onRecordDiscarded`, required), a no-op key leaves the refusal, a pasted chunk types whole or not at all, every confirmation's prompt stays on screen.
+- Verify: Acceptance (`browse.test.tsx`, `record-form.test.tsx`) · type:check · lint:check · format · drift:check · drift:prove · build and test forced 23/23 and 46/46 · `TURBO_FORCE=true pnpm test:stress:once` (no FULL TURBO), on matters; no `consultations/`
+- Owner touches: 0 this slice (M-020: 1, R-590); delegate rulings: 3 (R-596 to R-598) plus test approvals
+- Landed: 20 commits ending b6742ca
+- Notes: the implementer's runs were twice flagged "code from external"; on inspection, local search-and-replace scripts and the project's own test tooling, no download or install. A load flake in M-019's `manual-run.test.tsx` (a fixed 50 ms wait) was traced and joins R-588's test-reliability Matter. For the owner's digest: the Record form has no height minimum.
