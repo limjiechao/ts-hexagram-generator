@@ -219,6 +219,7 @@ describe('the Divisions with typed input', () => {
       expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({
         ending: 'quit once kept',
         file: 'journal/a.md',
+        by: 'escape',
       }),
     )
   }, 20_000)
@@ -342,6 +343,7 @@ describe('quitting while a Pick is shown (CLI manual, section 6.1)', () => {
     await waitFor(() =>
       expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({
         ending: 'abandoned',
+        by: 'escape',
       }),
     )
     expect(screen.steps.build).not.toHaveBeenCalled()
@@ -727,6 +729,7 @@ describe('the Readout and the keep, as hexagram-random’s', () => {
     await waitFor(() =>
       expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({
         ending: 'discarded',
+        by: 'escape',
       }),
     )
   })
@@ -758,6 +761,7 @@ describe('quitting while the user divides with typed input', () => {
     await waitFor(() =>
       expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({
         ending: 'abandoned',
+        by: 'escape',
       }),
     )
     expect(screen.steps.keep).not.toHaveBeenCalled()
@@ -789,6 +793,7 @@ describe('quitting while the user divides with typed input', () => {
       await waitFor(() =>
         expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({
           ending: 'abandoned',
+          by: 'escape',
         }),
       )
     } finally {

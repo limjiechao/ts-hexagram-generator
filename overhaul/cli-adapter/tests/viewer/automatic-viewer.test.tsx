@@ -296,7 +296,10 @@ describe('quitting at the Query box (CLI manual, section 6.1)', () => {
     const screen = await viewer()
     screen.stdin.write(ESCAPE)
     await waitFor(() =>
-      expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({ ending: 'quit' }),
+      expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({
+        ending: 'quit',
+        by: 'escape',
+      }),
     )
     expect(screen.plain()).not.toContain(leaveQuery.title)
     expect(screen.steps.cast).not.toHaveBeenCalled()
@@ -306,7 +309,10 @@ describe('quitting at the Query box (CLI manual, section 6.1)', () => {
     const screen = await viewer()
     screen.stdin.write(CTRL_C)
     await waitFor(() =>
-      expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({ ending: 'quit' }),
+      expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({
+        ending: 'quit',
+        by: 'interrupt',
+      }),
     )
   })
 
@@ -315,7 +321,10 @@ describe('quitting at the Query box (CLI manual, section 6.1)', () => {
     await type(screen.stdin, [' ', ' '])
     screen.stdin.write(ESCAPE)
     await waitFor(() =>
-      expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({ ending: 'quit' }),
+      expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({
+        ending: 'quit',
+        by: 'escape',
+      }),
     )
   })
 
@@ -351,7 +360,10 @@ describe('quitting at the Query box (CLI manual, section 6.1)', () => {
     await confirmationShown(screen)
     screen.stdin.write('y')
     await waitFor(() =>
-      expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({ ending: 'quit' }),
+      expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({
+        ending: 'quit',
+        by: 'escape',
+      }),
     )
     expect(screen.steps.cast).not.toHaveBeenCalled()
   })

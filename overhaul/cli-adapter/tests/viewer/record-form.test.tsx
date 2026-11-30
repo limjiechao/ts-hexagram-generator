@@ -823,7 +823,10 @@ describe('a keep that fails', () => {
     await confirmationOn(browser, browser.onConfirmationReady, discardRecorded)
     browser.stdin.write('y')
     await waitFor(() =>
-      expect(browser.onEnd).toHaveBeenCalledWith({ ending: 'quit' }),
+      expect(browser.onEnd).toHaveBeenCalledWith({
+        ending: 'quit',
+        by: 'interrupt',
+      }),
     )
   })
 })
@@ -874,7 +877,10 @@ describe('leaving the form', () => {
     await openForm(browser, browser.onScreenReady)
     browser.stdin.write(CTRL_C)
     await waitFor(() =>
-      expect(browser.onEnd).toHaveBeenCalledWith({ ending: 'quit' }),
+      expect(browser.onEnd).toHaveBeenCalledWith({
+        ending: 'quit',
+        by: 'interrupt',
+      }),
     )
     expect(browser.onConfirmationReady).not.toHaveBeenCalled()
   })
@@ -922,7 +928,10 @@ describe('leaving the form', () => {
     await confirmationOn(browser, browser.onConfirmationReady, discardRecord)
     browser.stdin.write('y')
     await waitFor(() =>
-      expect(browser.onEnd).toHaveBeenCalledWith({ ending: 'quit' }),
+      expect(browser.onEnd).toHaveBeenCalledWith({
+        ending: 'quit',
+        by: 'interrupt',
+      }),
     )
     expect(browser.steps.record).not.toHaveBeenCalled()
   })

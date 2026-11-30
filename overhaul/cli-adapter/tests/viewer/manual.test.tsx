@@ -907,6 +907,7 @@ describe('quitting while a Round is shown resolved (CLI manual, section 6.1)', (
     await waitFor(() =>
       expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({
         ending: 'abandoned',
+        by: 'escape',
       }),
     )
     expect(screen.steps.build).not.toHaveBeenCalled()
@@ -946,12 +947,24 @@ describe('quitting while a Round is shown resolved (CLI manual, section 6.1)', (
 
 describe('quitting at Line 1’s first Round, nothing typed', () => {
   it.each([
-    ['Escape', (screen: MountedPhysicalViewer) => screen.stdin.write(ESCAPE)],
-    ['Ctrl+C', (screen: MountedPhysicalViewer) => screen.stdin.write(CTRL_C)],
-    ['a SIGINT', (screen: MountedPhysicalViewer) => screen.interrupt()],
+    [
+      'Escape',
+      (screen: MountedPhysicalViewer) => screen.stdin.write(ESCAPE),
+      'escape',
+    ],
+    [
+      'Ctrl+C',
+      (screen: MountedPhysicalViewer) => screen.stdin.write(CTRL_C),
+      'interrupt',
+    ],
+    [
+      'a SIGINT',
+      (screen: MountedPhysicalViewer) => screen.interrupt(),
+      'interrupt',
+    ],
   ] as const)(
     '%s asks to abandon the Casting; Y abandons, keeping nothing',
-    async (_name, quit) => {
+    async (_name, quit, by) => {
       const screen = await mountPhysicalViewer()
       await beginTranscribing(screen)
       quit(screen)
@@ -961,6 +974,7 @@ describe('quitting at Line 1’s first Round, nothing typed', () => {
       await waitFor(() =>
         expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({
           ending: 'abandoned',
+          by,
         }),
       )
       expect(screen.steps.build).not.toHaveBeenCalled()
@@ -1135,6 +1149,7 @@ describe('every Transcription, each resolved Round shown for no time', () => {
       expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({
         ending: 'quit once kept',
         file: 'journal/a.md',
+        by: 'escape',
       }),
     )
   }, 30_000)

@@ -134,12 +134,24 @@ describe('while the user transcribes', () => {
   })
 
   it.each([
-    ['Escape', (screen: MountedPhysicalViewer) => screen.stdin.write(ESCAPE)],
-    ['Ctrl+C', (screen: MountedPhysicalViewer) => screen.stdin.write(CTRL_C)],
-    ['a SIGINT', (screen: MountedPhysicalViewer) => screen.interrupt()],
+    [
+      'Escape',
+      (screen: MountedPhysicalViewer) => screen.stdin.write(ESCAPE),
+      'escape',
+    ],
+    [
+      'Ctrl+C',
+      (screen: MountedPhysicalViewer) => screen.stdin.write(CTRL_C),
+      'interrupt',
+    ],
+    [
+      'a SIGINT',
+      (screen: MountedPhysicalViewer) => screen.interrupt(),
+      'interrupt',
+    ],
   ] as const)(
     '%s still asks to abandon; Y abandons, keeping nothing',
-    async (_name, quit) => {
+    async (_name, quit, by) => {
       const screen = await passingCountsTyped()
       screen.resizeTo(100, 28)
       await noticeShown(screen, 28)
@@ -150,6 +162,7 @@ describe('while the user transcribes', () => {
       await waitFor(() =>
         expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({
           ending: 'abandoned',
+          by,
         }),
       )
       expect(screen.steps.build).not.toHaveBeenCalled()

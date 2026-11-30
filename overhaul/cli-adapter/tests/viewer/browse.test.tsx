@@ -695,7 +695,10 @@ describe('the list: the filter', () => {
     await yieldMacrotask()
     browser.stdin.write(ESCAPE)
     await waitFor(() =>
-      expect(browser.props.onEnd).toHaveBeenCalledWith({ ending: 'quit' }),
+      expect(browser.props.onEnd).toHaveBeenCalledWith({
+        ending: 'quit',
+        by: 'escape',
+      }),
     )
     expect(browser.props.onEnd).toHaveBeenCalledTimes(1)
   })
@@ -971,17 +974,26 @@ describe('the list: its scrollbar', () => {
 
 describe('the list: quitting', () => {
   it.each([
-    { key: 'Escape', act: (browser: Browser) => browser.stdin.write(ESCAPE) },
-    { key: 'Ctrl+C', act: (browser: Browser) => browser.stdin.write(CTRL_C) },
+    {
+      key: 'Escape',
+      act: (browser: Browser) => browser.stdin.write(ESCAPE),
+      by: 'escape',
+    },
+    {
+      key: 'Ctrl+C',
+      act: (browser: Browser) => browser.stdin.write(CTRL_C),
+      by: 'interrupt',
+    },
     {
       key: 'a SIGINT',
       act: (browser: Browser) => browser.interrupts.interrupt(),
+      by: 'interrupt',
     },
-  ])('$key quits at once, asking nothing', async ({ act }) => {
+  ] as const)('$key quits at once, asking nothing', async ({ act, by }) => {
     const browser = await browse(listing)
     act(browser)
     await waitFor(() =>
-      expect(browser.props.onEnd).toHaveBeenCalledWith({ ending: 'quit' }),
+      expect(browser.props.onEnd).toHaveBeenCalledWith({ ending: 'quit', by }),
     )
     expect(browser.props.onEnd).toHaveBeenCalledTimes(1)
     expect(browser.props.onConfirmationReady).not.toHaveBeenCalled()
@@ -995,7 +1007,10 @@ describe('the list: quitting', () => {
     await yieldMacrotask()
     browser.stdin.write(CTRL_C)
     await waitFor(() =>
-      expect(browser.props.onEnd).toHaveBeenCalledWith({ ending: 'quit' }),
+      expect(browser.props.onEnd).toHaveBeenCalledWith({
+        ending: 'quit',
+        by: 'interrupt',
+      }),
     )
     expect(browser.props.onConfirmationReady).not.toHaveBeenCalled()
   })
@@ -1208,7 +1223,10 @@ describe('opening a Consultation', () => {
     await readoutOn(browser, recordedTitle)
     act(browser)
     await waitFor(() =>
-      expect(browser.props.onEnd).toHaveBeenCalledWith({ ending: 'quit' }),
+      expect(browser.props.onEnd).toHaveBeenCalledWith({
+        ending: 'quit',
+        by: 'interrupt',
+      }),
     )
     expect(browser.props.onConfirmationReady).not.toHaveBeenCalled()
   })

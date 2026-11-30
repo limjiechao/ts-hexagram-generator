@@ -294,6 +294,7 @@ describe('while the help overlay is open', () => {
       await waitFor(() =>
         expect(screen.onEnd).toHaveBeenCalledExactlyOnceWith({
           ending: 'abandoned',
+          by: 'interrupt',
         }),
       )
       expect(screen.steps.build).not.toHaveBeenCalled()
