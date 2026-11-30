@@ -8045,3 +8045,33 @@ four counts, then press Enter.` §6.5's "a failing check in the strip"
   §2, §3, §5, §6.1, §6.2, §6.6, §7; R-331, R-338, R-350, R-351, R-355, R-521,
   R-533, R-558, R-580 Q-21, R-589 Q-14, R-590, R-591; AGENTS.md §4, §5, §7.
 - Folded into: not yet
+
+### R-600: M-021's referred questions
+
+- Date: 2026-11-30
+- Raised in: R-599 (Q-M-021-1, -2, -11/-12, -20, -26/-27, -28, -29,
+  -30/-31, -32, -33, -36)
+- Ruled by: owner
+- Owner's words: "all recommended"
+- Ruling: (Q-1 A) the Playground chooses a Line with Shift+↑/↓; a tester
+  pins Ink's parse of the shifted arrows. (Q-2 A) a Transformation explored
+  in the Playground has three tabs, no Casting tab; manual §5 says so.
+  (Q-11/Q-12 B) Home hands off to each item's run; Escape in an item returns
+  to the menu; Ctrl+C or SIGINT in an item quits Home, exit 0, each run
+  reporting how it ended. (Q-20 A) Home's banner shows ADR-0014's three
+  lines exactly: 易筮占 / 黑窗問易，受命終端 / Yijing Yarrow Oracle. (Q-26/Q-27
+  A) the six root scripts run `tsx --conditions=source
+overhaul/cli-adapter/src/bin/<name>.ts`; `apps/cli` stays untouched and is
+  deleted later (Tier C). (Q-28 A) a README note, and before migrating the
+  owner checks `command -v` for the six names and unlinks any legacy
+  install. (Q-29) the list of user-visible changes is confirmed, completed
+  as R-599's summary has it. (Q-30/Q-31 A) `AGENTS.md`'s Commands block is
+  rewritten as drafted, with "agents never run them". (Q-32 A) a status
+  banner on `docs/legacy-architecture.md` now; deleted with the legacy code.
+  (Q-33 A) a stop line atop `BUGS-ORCHESTRATOR.md`, and open legacy
+  `BUGS.md` entries marked withdrawn. (Q-36 A) slice 3 lands in its own PR
+  on the owner's word; the owner runs `--import-legacy` right after; no agent
+  opens `consultations/`.
+- Reason: ADR-0010, ADR-0014, ADR-0020, ADR-0026; manual §2, §3, §5, §6.1;
+  R-351, R-355, R-521, R-599.
+- Folded into: manual §5 (Q-2)
