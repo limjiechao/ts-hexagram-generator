@@ -3,6 +3,7 @@ import { Box, Text, useInput, useStdout, useWindowSize, type Key } from 'ink'
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactElement,
@@ -10,33 +11,43 @@ import {
 
 import type { CommandSignals } from '#src/commands/entry-point.js'
 import { unreadableReasonText } from '#src/commands/maintenance-reports.js'
+import { consultationKeptLine } from '#src/commands/plain-casting-wording.js'
+import { paletteFor } from '#src/readout/palette.js'
 import { shownOnTerminal } from '#src/readout/terminal-safe.js'
 import { DrawingBoundary } from '#src/viewer/casting-viewer-shell.js'
+import { Confirmation, confirmationRows } from '#src/viewer/confirmation.js'
 import {
   nextJournalState,
   openingJournal,
+  type ConsultationRow,
+  type JournalConfirming,
   type JournalEnding,
   type JournalEvent,
+  type JournalFailure,
   type JournalListing,
+  type JournalStage,
   type JournalSteps,
   type ListNote,
   type ListPlace,
 } from '#src/viewer/journal-flow.js'
 import {
+  deleteConsultation,
   emptyJournalLines,
   filterRow,
   journalKeyHints,
   journalNotes,
   journalTitle,
   noMatchLine,
+  openedTitle,
   rowHeadline,
   rowHexagrams,
   unreadableRow,
 } from '#src/viewer/journal-wording.js'
 import { pasted, withoutLastCharacter } from '#src/viewer/playback-boxes.js'
-import { Footer, Scrollbar } from '#src/viewer/readout-screen.js'
-import { cutAtEnd } from '#src/viewer/terminal-text.js'
+import { Footer, ReadoutScreen, Scrollbar } from '#src/viewer/readout-screen.js'
+import { cutAtEnd, rowsOf } from '#src/viewer/terminal-text.js'
 import { useLatest } from '#src/viewer/use-latest.js'
+import type { ConfirmationWording } from '#src/viewer/viewer-wording.js'
 
 export interface JournalBrowserProps {
   /** The Journal as the run listed it before mounting. */
@@ -94,15 +105,43 @@ export function JournalBrowser(props: JournalBrowserProps): ReactElement {
     },
     [onEnd],
   )
+  // Set once the boundary has caught a throw: from then on the drawn
+  // screens' own endings, gone with them, are not heard.
+  const crashed = useRef(false)
+  const bodyEnded = useCallback(
+    (ending: JournalEnding): void => {
+      if (!crashed.current) end(ending)
+    },
+    [end],
+  )
+  // The deletion running, if any, which outlives the drawn screens should
+  // they throw: a deletion is never cut short.
+  const deleting = useRef<Promise<unknown>>(Promise.resolve())
+  const { steps } = props
+  const watched = useMemo(
+    (): JournalSteps => ({
+      ...steps,
+      remove: (id) => {
+        const removing = steps.remove(id)
+        deleting.current = removing
+        return removing
+      },
+    }),
+    [steps],
+  )
   const drawingThrew = useCallback(
     (error: unknown): void => {
-      end({ ending: 'threw', error })
+      crashed.current = true
+      const endWithError = (): void => {
+        end({ ending: 'threw', error })
+      }
+      deleting.current.then(endWithError, endWithError)
     },
     [end],
   )
   return (
     <DrawingBoundary onError={drawingThrew}>
-      <BrowserBody {...props} onEnd={end} />
+      <BrowserBody {...props} steps={watched} onEnd={bodyEnded} />
     </DrawingBoundary>
   )
 }
@@ -120,25 +159,23 @@ const linesPerRow = 2
 const focusMarker = '> '
 const unfocusedMarker = '  '
 
-/** The screens as drawn, inside their boundary. */
+/**
+ * The screens as drawn, inside their boundary: the flow's state, the steps
+ * each stage asks for, quitting, and whichever screen the stage shows.
+ */
 function BrowserBody(props: JournalBrowserProps): ReactElement {
   const { colour, signals } = props
-  const { columns, rows } = useWindowSize()
-  const { stdout } = useStdout()
-  // The padding's two columns and the scrollbar's one.
-  const innerColumns = Math.max(1, columns - 3)
-  const viewportRows = Math.max(1, rows - chromeRows)
-  const page = Math.max(1, Math.floor(viewportRows / linesPerRow))
-
   const [opening] = useState(() => openingJournal(props.listing))
   const [state, setState] = useState(opening)
   // The state as of the last event, read at once by the next, so keys read
   // together each meet the state the one before left.
   const stateRef = useRef(opening)
-  const pageRef = useLatest(page)
   const [ended, setEnded] = useState(false)
   const endedRef = useRef(false)
+  // Read through refs, so a new `onEnd` or `steps` from the run never
+  // starts a stage's step again: a deletion runs once.
   const onEnd = useLatest(props.onEnd)
+  const latestSteps = useLatest(props.steps)
 
   const end = useCallback(
     (ending: JournalEnding): void => {
@@ -149,17 +186,12 @@ function BrowserBody(props: JournalBrowserProps): ReactElement {
     },
     [onEnd],
   )
-  const send = useCallback(
-    (event: JournalEvent): void => {
-      if (endedRef.current) return
-      const after = nextJournalState(stateRef.current, event, {
-        page: pageRef.current,
-      })
-      stateRef.current = after
-      setState(after)
-    },
-    [pageRef],
-  )
+  const send = useCallback((event: JournalEvent, page = 1): void => {
+    if (endedRef.current) return
+    const after = nextJournalState(stateRef.current, event, { page })
+    stateRef.current = after
+    setState(after)
+  }, [])
   // A footer note lasts until the next key, whether or not the list acts
   // on it; a key the list takes clears it through the flow, any other here.
   const clearNote = useCallback((): void => {
@@ -170,11 +202,14 @@ function BrowserBody(props: JournalBrowserProps): ReactElement {
     stateRef.current = after
     setState(after)
   }, [])
-  // Only the list is built: there, nothing is lost by quitting, so it
-  // quits at once.
+  // Nothing on the list or an opened Readout is lost by quitting, so it
+  // quits at once; it does nothing under the confirmation, and is held
+  // while opening, deleting or listing runs.
   const quit = useCallback((): void => {
     const { stage, confirming } = stateRef.current
-    if (stage.stage === 'list' && confirming === 'none') end({ ending: 'quit' })
+    if (confirming !== 'none') return
+    if (stage.stage === 'list' || stage.stage === 'readout')
+      end({ ending: 'quit' })
   }, [end])
 
   // A SIGINT from outside the terminal's keys quits as Ctrl+C does; the
@@ -187,36 +222,209 @@ function BrowserBody(props: JournalBrowserProps): ReactElement {
     }
   }, [signals, quit, ended])
 
+  // The step each stage asks for, run once as the stage is entered.
+  const { stage, confirming } = state
+  useEffect(() => {
+    const steps = latestSteps.current
+    const run = async (): Promise<void> => {
+      switch (stage.stage) {
+        case 'opening': {
+          const opened = await steps.open(stage.id)
+          if (opened.outcome === 'opened') send({ event: 'opened', ...opened })
+          else if (opened.outcome === 'gone') send({ event: 'not found' })
+          else end(failedWith(opened))
+          return
+        }
+        case 'deleting': {
+          const removed = await steps.remove(stage.id)
+          if (removed.outcome === 'deleted') send({ event: 'deleted' })
+          else if (removed.outcome === 'not deleted')
+            send({ event: 'delete failed' })
+          else end(failedWith(removed))
+          return
+        }
+        case 'listing': {
+          const listed = await steps.list()
+          if (listed.outcome === 'listed')
+            send({ event: 'listed', listing: listed.listing })
+          else end(failedWith(listed))
+          return
+        }
+        default:
+      }
+    }
+    run().catch((error: unknown) => {
+      end({ ending: 'threw', error })
+    })
+  }, [stage, latestSteps, send, end])
+
+  // The list's first key handler is `onReady`'s; each one after an opened
+  // Readout is `onScreenReady`'s.
+  const listShown = useRef(false)
+  const { onReady, onScreenReady } = props
+  const listReady = useCallback((): void => {
+    if (listShown.current) onScreenReady?.()
+    else onReady?.()
+    listShown.current = true
+  }, [onReady, onScreenReady])
+
+  if (stage.stage === 'readout')
+    return (
+      <OpenedReadout
+        stage={stage}
+        colour={colour}
+        wrapWidth={props.wrapWidth}
+        active={!ended}
+        onBack={() => {
+          send({ event: 'back' })
+        }}
+        onQuit={quit}
+        onReady={onScreenReady}
+      />
+    )
+  return (
+    <ListScreen
+      place={stage.place}
+      note={stage.stage === 'list' ? stage.note : undefined}
+      confirming={confirming}
+      colour={colour}
+      active={!ended}
+      onKey={(input, key, page) => {
+        const latest = stateRef.current.stage
+        if (latest.stage !== 'list') return
+        const filtering = latest.place.filter !== undefined
+        if ((key.ctrl && input === 'c') || (key.escape && !filtering)) {
+          quit()
+          return
+        }
+        const event = keyEvent(input, key, filtering)
+        if (event === undefined) clearNote()
+        else send(event, page)
+      }}
+      onConfirm={() => {
+        send({ event: 'confirmed' })
+      }}
+      onCancel={() => {
+        send({ event: 'cancelled' })
+      }}
+      onReady={listReady}
+      onConfirmationReady={props.onConfirmationReady}
+    />
+  )
+}
+
+/** A step's failure as the screens end with it. */
+const failedWith = (failed: JournalFailure): JournalEnding => ({
+  ending: 'failed',
+  failure: failed.failure,
+})
+
+/**
+ * An opened Consultation: the full-screen Readout, its tabs unlocked,
+ * titled by its Division Method, its footer naming the file it is kept
+ * in. `Escape` goes back to the list, `Ctrl+C` quits; `Ctrl+D` deletes
+ * nothing here.
+ */
+function OpenedReadout(props: {
+  readonly stage: Extract<JournalStage, { readonly stage: 'readout' }>
+  readonly colour: boolean
+  readonly wrapWidth: number
+  readonly active: boolean
+  readonly onBack: () => void
+  readonly onQuit: () => void
+  readonly onReady: (() => void) | undefined
+}): ReactElement {
+  const { stage } = props
+  const { columns } = useWindowSize()
+  // The Query slot gets the screen's columns less its padding and
+  // scrollbar, as the screen gives its tabs.
+  const innerColumns = Math.max(1, columns - 3)
+  const queryText = rowsOf(stage.sections.query, innerColumns)
+  const { consultation } = stage
+  return (
+    <ReadoutScreen
+      title={openedTitle(
+        consultation.origin === 'cast'
+          ? consultation.divisionMethod
+          : undefined,
+      )}
+      query={() =>
+        queryText.map((row, index) => (
+          <Text key={index} wrap="truncate-end">
+            {row}
+          </Text>
+        ))
+      }
+      queryRows={queryText.length}
+      sections={{ locked: false, sections: stage.sections }}
+      dimmed={false}
+      wrapWidth={props.wrapWidth}
+      colour={props.colour}
+      footer={{
+        keyHints: journalKeyHints.readout,
+        bottomLine: consultationKeptLine(stage.file, paletteFor(false)),
+      }}
+      keysHeld={!props.active}
+      onQuit={props.onBack}
+      onInterrupt={props.onQuit}
+      onReady={props.onReady}
+    />
+  )
+}
+
+/**
+ * The browse list: the title, the filter's row, the rows windowed with a
+ * scrollbar beside them, the delete confirmation below them when asked,
+ * and the footer. Its keys go to `onKey` with the page the window holds;
+ * while the confirmation is open it alone hears them.
+ */
+function ListScreen(props: {
+  readonly place: ListPlace
+  readonly note: ListNote | undefined
+  readonly confirming: JournalConfirming
+  readonly colour: boolean
+  readonly active: boolean
+  readonly onKey: (input: string, key: Key, page: number) => void
+  readonly onConfirm: () => void
+  readonly onCancel: () => void
+  readonly onReady: () => void
+  readonly onConfirmationReady: (() => void) | undefined
+}): ReactElement {
+  const { place, note, colour } = props
+  const { columns, rows } = useWindowSize()
+  const { stdout } = useStdout()
+  // The padding's two columns and the scrollbar's one.
+  const innerColumns = Math.max(1, columns - 3)
+  const confirmation =
+    props.confirming === 'delete' ? deleteWording(place) : undefined
+  const confirmationHeight =
+    confirmation === undefined
+      ? 0
+      : confirmationRows(confirmation, innerColumns)
+  const viewportRows = Math.max(1, rows - chromeRows - confirmationHeight)
+  const page = Math.max(1, Math.floor(viewportRows / linesPerRow))
+
+  const asking = confirmation !== undefined
   useInput(
     (input, key) => {
-      const latest = stateRef.current.stage
-      if (latest.stage !== 'list') return
-      const filtering = latest.place.filter !== undefined
-      if ((key.ctrl && input === 'c') || (key.escape && !filtering)) {
-        quit()
-        return
-      }
-      const event = keyEvent(input, key, filtering)
-      if (event === undefined) clearNote()
-      else send(event)
+      props.onKey(input, key, page)
     },
-    { isActive: !ended && state.confirming === 'none' },
+    // Hidden under the confirmation, the list hears no key.
+    { isActive: props.active && !asking },
   )
   // Declared after `useInput`, so it runs once Ink has bound the handler
   // (ADR-0012), and only once the screen is drawn at its terminal's own
   // size, so a key never meets a frame a pending resize is about to
   // replace; the ref keeps it to one call.
   const ready = useRef(false)
+  const { onReady } = props
   useEffect(() => {
     if (ready.current) return
     if (stdout.columns !== columns || stdout.rows !== rows) return
     ready.current = true
-    props.onReady?.()
+    onReady()
   })
 
-  const { stage } = state
-  const place = stage.place
-  const note = stage.stage === 'list' ? stage.note : undefined
   const { listing } = place
   const empty = listing.rows.length === 0 && listing.unreadable.length === 0
   const listed = listedLines(place)
@@ -230,7 +438,7 @@ function BrowserBody(props: JournalBrowserProps): ReactElement {
     : listed.flatMap((each) => each.lines)
   const shown = lines.slice(top, top + viewportRows)
   const grey = colour ? 'gray' : undefined
-  const filter = place.filter
+  const { filter } = place
 
   return (
     <Box
@@ -283,6 +491,18 @@ function BrowserBody(props: JournalBrowserProps): ReactElement {
           />
         </Box>
       </Box>
+      {confirmation === undefined ? null : (
+        <Box height={confirmationHeight} flexShrink={0}>
+          <Confirmation
+            wording={confirmation}
+            innerColumns={innerColumns}
+            colour={colour}
+            onConfirm={props.onConfirm}
+            onCancel={props.onCancel}
+            onReady={props.onConfirmationReady}
+          />
+        </Box>
+      )}
       <Footer
         content={{
           keyHints: keyHintsFor(empty, filter),
@@ -291,11 +511,28 @@ function BrowserBody(props: JournalBrowserProps): ReactElement {
         }}
         innerColumns={innerColumns}
         colour={colour}
-        spaced
+        spaced={!asking}
       />
     </Box>
   )
 }
+
+/** The delete confirmation for the focused Consultation, if one is. */
+function deleteWording(place: ListPlace): ConfirmationWording | undefined {
+  const { focus } = place
+  if (focus?.row !== 'consultation') return undefined
+  const row = place.listing.rows.find(
+    (each) => each.consultation.id === focus.id,
+  )
+  return row === undefined ? undefined : deleteConsultation(headlineOf(row))
+}
+
+/** A Consultation row's first line, its Query terminal-safe on one line. */
+const headlineOf = (row: ConsultationRow): string =>
+  rowHeadline(
+    row.consultation.divinedAt,
+    shownOnTerminal(row.consultation.query, 'one line'),
+  )
 
 /** The keys `useInput` reports that the list reads. */
 type ListKey = Pick<
@@ -402,10 +639,7 @@ function listedLines(place: ListPlace): readonly {
     .filter((row) => kept.has(row.consultation))
     .map((row) =>
       drawn(focus?.row === 'consultation' && focus.id === row.consultation.id, [
-        rowHeadline(
-          row.consultation.divinedAt,
-          shownOnTerminal(row.consultation.query, 'one line'),
-        ),
+        headlineOf(row),
         rowHexagrams(row.standing, row.emerging),
       ]),
     )
