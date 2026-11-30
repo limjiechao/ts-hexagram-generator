@@ -503,12 +503,12 @@ function onForm(
 ): JournalState {
   const edited = hasEdits(stage.draft, stage.opening)
   switch (event.event) {
-    case 'form edited':
-      return shown({
-        ...stage,
-        draft: event.edit(stage.draft),
-        refusal: undefined,
-      })
+    case 'form edited': {
+      // A key that types or sets nothing leaves the refusal shown.
+      const draft = event.edit(stage.draft)
+      if (draft === stage.draft) return state
+      return shown({ ...stage, draft, refusal: undefined })
+    }
     case 'record entered': {
       const checked = checkedRecord(stage.draft)
       return checked.outcome === 'refused'

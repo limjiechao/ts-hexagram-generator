@@ -136,7 +136,10 @@ export function RecordForm(props: RecordFormProps): ReactElement {
           innerColumns={Math.max(1, innerColumns - unfocusedMarker.length)}
           colour={colour}
           onDraft={(edit) => {
-            onEdit((latest) => ({ ...latest, query: edit(latest.query) }))
+            onEdit((latest) => {
+              const query = edit(latest.query)
+              return query === latest.query ? latest : { ...latest, query }
+            })
           }}
           onEnter={onEnter}
         />
@@ -244,7 +247,9 @@ function edited(
   if (focus === 'transformation') return withLine(draft, input, key)
   const text = draft[focus]
   if (key.backspace || key.delete)
-    return { ...draft, [focus]: [...text].slice(0, -1).join('') }
+    return text === ''
+      ? draft
+      : { ...draft, [focus]: [...text].slice(0, -1).join('') }
   if (key.ctrl || key.meta) return draft
   const rule = partRules[focus]
   let typed = text
