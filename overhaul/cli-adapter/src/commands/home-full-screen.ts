@@ -35,7 +35,9 @@ import type {
  * two casting runs with a typed-input mode get `full-screen, typed
  * input` under `NO_COLOR` or with `--numeric-input`, and `full-screen`
  * otherwise, as their own commands' table does; the others get Home's
- * mode. Each gets `--wrap-width` and the Reading Preference.
+ * mode. Only the three casting items get `--wrap-width`, as their own
+ * commands take it (CLI manual, section 7); every item gets the Reading
+ * Preference.
  *
  * Quitting an item ends that run with exit 0, its lines, a kept line
  * among them, written to stderr below the restored terminal as it ends.
@@ -76,7 +78,7 @@ export interface HomeOptions {
   readonly mode: 'full-screen' | 'full-screen, no colour, typed input'
   /** `--numeric-input`: typed input for the two casting items with a slider. */
   readonly numericInput: boolean
-  /** `--wrap-width`, 120 when not given. */
+  /** `--wrap-width`, 120 when not given: for the three casting items only. */
   readonly wrapWidth: number
   /** `--slider-sweep-ms`, `--cast-bounce-ms` and `--cast-reveal-ms`. */
   readonly automaticPace: Omit<PlaybackPace, 'settledHoldMs'>
