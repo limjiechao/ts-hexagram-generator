@@ -6,10 +6,13 @@ import type { UnreadableFile } from '@hexagram/consultation-journal/unreadable-f
 
 import type { InkSections } from '#src/readout/ink-sections.js'
 import type { RowHexagram } from '#src/viewer/journal-wording.js'
-import type {
-  RecordDraft,
-  RecordEntry,
-  RecordRefusal,
+import {
+  checkedRecord,
+  hasEdits,
+  openingDraft,
+  type RecordDraft,
+  type RecordEntry,
+  type RecordRefusal,
 } from '#src/viewer/record-flow.js'
 
 /*
@@ -145,6 +148,8 @@ export type JournalStage =
       readonly stage: 'recording'
       readonly place: ListPlace
       readonly draft: RecordDraft
+      /** The draft as the form opened, which `hasEdits` measures from. */
+      readonly opening: RecordDraft
       readonly refusal: RecordRefusal | undefined
     }
   | {
@@ -350,8 +355,7 @@ export function nextJournalState(
 ): JournalState {
   const { stage, confirming } = state
   if (confirming === 'delete') return onDeleteAsked(state, event)
-  // The Record form, and its confirmations, are not built yet.
-  if (confirming !== 'none') return state
+  if (confirming !== 'none') return onDiscardAsked(state, event)
   switch (stage.stage) {
     case 'list':
       return onListStage(stage, event, rows.page) ?? state
@@ -389,8 +393,28 @@ export function nextJournalState(
             note: stage.note,
           })
         : state
-    default:
+    case 'recording':
+      return onForm(state, stage, event)
+    case 'building':
+      if (event.event === 'record built')
+        return shown({
+          stage: 'keeping',
+          place: stage.place,
+          entry: stage.entry,
+          sections: event.sections,
+        })
+      if (event.event === 'record catalogue failed')
+        return shown({
+          stage: 'keeping',
+          place: stage.place,
+          entry: stage.entry,
+          sections: undefined,
+        })
       return state
+    case 'keeping':
+      return onKeeping(state, stage, event)
+    case 'recorded':
+      return onRecorded(state, stage, event)
   }
 }
 
@@ -414,6 +438,16 @@ function onListStage(
   page: number,
 ): JournalState | undefined {
   const { place } = stage
+  if (event.event === 'record asked') {
+    const opening = openingDraft(event.offset)
+    return shown({
+      stage: 'recording',
+      place,
+      draft: opening,
+      opening,
+      refusal: undefined,
+    })
+  }
   const { focus } = place
   if (focus?.row === 'consultation') {
     if (event.event === 'open asked')
@@ -437,6 +471,132 @@ function onDeleteAsked(state: JournalState, event: JournalEvent): JournalState {
   return focus?.row === 'consultation'
     ? shown({ stage: 'deleting', place: stage.place, id: focus.id })
     : state
+}
+
+/**
+ * `discardRecord` or `discardRecorded`, asked by `Escape` or `Ctrl+C`:
+ * `N` or `Escape` goes on as before; `Y` asked by `Escape` returns to the
+ * list as it was, not listed again, and asked by `Ctrl+C` quits, which
+ * the screens do.
+ */
+function onDiscardAsked(
+  state: JournalState,
+  event: JournalEvent,
+): JournalState {
+  const { stage, confirming } = state
+  if (event.event === 'cancelled') return { stage, confirming: 'none' }
+  if (event.event === 'confirmed' && confirming === 'discard and go back')
+    return shown({ stage: 'list', place: stage.place, note: undefined })
+  return state
+}
+
+/**
+ * The form: an edit clears the refusal; `Enter` checks it and, when every
+ * field passes, builds the Readout first; `Escape` or `Ctrl+C` on a form
+ * with anything in it asks first. `Ctrl+C` on an untouched form quits,
+ * which the screens do.
+ */
+function onForm(
+  state: JournalState,
+  stage: Extract<JournalStage, { readonly stage: 'recording' }>,
+  event: JournalEvent,
+): JournalState {
+  const edited = hasEdits(stage.draft, stage.opening)
+  switch (event.event) {
+    case 'form edited':
+      return shown({
+        ...stage,
+        draft: event.edit(stage.draft),
+        refusal: undefined,
+      })
+    case 'record entered': {
+      const checked = checkedRecord(stage.draft)
+      return checked.outcome === 'refused'
+        ? shown({ ...stage, refusal: checked.refusal })
+        : shown({ stage: 'building', place: stage.place, entry: checked.entry })
+    }
+    case 'back':
+      return edited
+        ? { stage, confirming: 'discard and go back' }
+        : shown({ stage: 'list', place: stage.place, note: undefined })
+    case 'quit asked':
+      return edited ? { stage, confirming: 'discard and quit' } : state
+    default:
+      return state
+  }
+}
+
+/**
+ * The keep through use case 2: kept or not, the Readout stays shown with
+ * its outcome. After a Catalogue failure there is no Readout, and the
+ * screens end once the keep settles.
+ */
+function onKeeping(
+  state: JournalState,
+  stage: Extract<JournalStage, { readonly stage: 'keeping' }>,
+  event: JournalEvent,
+): JournalState {
+  const { place, entry, sections } = stage
+  if (sections === undefined) return state
+  if (event.event === 'record kept')
+    return shown({
+      stage: 'recorded',
+      place,
+      entry,
+      sections,
+      keep: {
+        outcome: 'kept',
+        consultation: event.consultation,
+        file: event.file,
+      },
+    })
+  if (event.event === 'record not kept')
+    return shown({
+      stage: 'recorded',
+      place,
+      entry,
+      sections,
+      keep: { outcome: 'failed' },
+    })
+  return state
+}
+
+/**
+ * A Recorded Consultation's Readout once its keep settled. Kept, `Escape`
+ * lists the Journal again, the filter cleared and the new Consultation
+ * focused. Not kept, `r` keeps it again, and `Escape` or `Ctrl+C` asks
+ * `discardRecorded` first.
+ */
+function onRecorded(
+  state: JournalState,
+  stage: Extract<JournalStage, { readonly stage: 'recorded' }>,
+  event: JournalEvent,
+): JournalState {
+  const { keep, place } = stage
+  if (keep.outcome === 'kept')
+    return event.event === 'back'
+      ? shown({
+          stage: 'listing',
+          place: { ...place, filter: undefined },
+          focusing: keep.consultation.id,
+          note: undefined,
+        })
+      : state
+  switch (event.event) {
+    case 'retry asked':
+      return shown({
+        stage: 'keeping',
+        place,
+        entry: stage.entry,
+        sections: stage.sections,
+      })
+    case 'back':
+      return { stage, confirming: 'discard and go back' }
+    case 'quit asked':
+      return { stage, confirming: 'discard and quit' }
+    default:
+      return state
+  }
 }
 
 /**
