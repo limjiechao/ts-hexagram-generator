@@ -6,6 +6,7 @@ import type { CommandIo, CommandPorts } from '#src/commands/entry-point.js'
 import type { FullScreenOutcome } from '#src/commands/full-screen.js'
 import {
   endingWith,
+  interruptedBy,
   stepsWatcher,
   type RunEnding,
 } from '#src/commands/journal-run-endings.js'
@@ -102,10 +103,7 @@ export async function recordFullScreenRun(
     await mounted.unmount()
     return {
       exitCode: endingWith(io, command, ending, watched.record()),
-      interrupted:
-        ending.by === 'screens' &&
-        ending.ending.ending === 'quit' &&
-        ending.ending.by === 'interrupt',
+      interrupted: interruptedBy(ending),
     }
   } finally {
     streams.release()

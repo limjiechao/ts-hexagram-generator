@@ -29,6 +29,18 @@ export type RunEnding =
   | { readonly by: 'screens'; readonly ending: JournalEnding }
   | { readonly by: 'stream'; readonly line: string }
 
+/**
+ * Whether the screens were quit by `Ctrl+C` or a `SIGINT`, confirmed
+ * where asked, which quits Home too (CLI manual, section 6.2).
+ */
+export function interruptedBy(ending: RunEnding): boolean {
+  return (
+    ending.by === 'screens' &&
+    ending.ending.ending === 'quit' &&
+    ending.ending.by === 'interrupt'
+  )
+}
+
 /** What the steps met, for the run's lines. */
 export interface StepsRecord {
   /** Each kept line, and each failure's line, in the order they settled. */

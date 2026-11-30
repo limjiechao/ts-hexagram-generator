@@ -4,16 +4,13 @@ import type { ReadingPreference } from '@hexagram/scripture-catalogue/reading-pr
 import { createElement } from 'react'
 
 import { castingUseCases, readoutAndKeep } from '#src/commands/casting-steps.js'
-import type {
-  CommandIo,
-  CommandPorts,
-  ExitCode,
-} from '#src/commands/entry-point.js'
+import type { CommandIo, CommandPorts } from '#src/commands/entry-point.js'
 import { isSet } from '#src/commands/frame.js'
 import {
   fullScreenRun,
   watchedSteps,
 } from '#src/commands/full-screen-endings.js'
+import type { FullScreenOutcome } from '#src/commands/full-screen.js'
 import {
   buildingFailure,
   castAutomatically,
@@ -78,7 +75,7 @@ export async function randomFullScreenRun(
   ports: CommandPorts,
   preference: ReadingPreference,
   options: RandomFullScreenOptions,
-): Promise<ExitCode> {
+): Promise<FullScreenOutcome> {
   const colour = !isSet(io.env.NO_COLOR)
   const steps = automaticDivisionSteps(ports, preference, colour)
   const watched = watchedSteps(steps)

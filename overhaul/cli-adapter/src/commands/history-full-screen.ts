@@ -9,14 +9,12 @@ import {
   CatalogueFailureError,
   namingCatalogueFailure,
 } from '#src/commands/catalogue-failure.js'
-import type {
-  CommandIo,
-  CommandPorts,
-  ExitCode,
-} from '#src/commands/entry-point.js'
+import type { CommandIo, CommandPorts } from '#src/commands/entry-point.js'
+import type { FullScreenOutcome } from '#src/commands/full-screen.js'
 import {
   endingWith,
   failureLine,
+  interruptedBy,
   stepsWatcher,
   type RunEnding,
 } from '#src/commands/journal-run-endings.js'
@@ -99,7 +97,7 @@ export async function historyFullScreenRun(
   ports: CommandPorts,
   preference: ReadingPreference,
   mode: 'full-screen' | 'full-screen, no colour, typed input',
-): Promise<ExitCode> {
+): Promise<FullScreenOutcome> {
   const colour = mode === 'full-screen'
   const watched = stepsWatcher(command, paletteFor(colour))
   const unwatched = journalSteps(ports, preference, colour)
@@ -111,7 +109,7 @@ export async function historyFullScreenRun(
   const listed = await steps.list()
   if (listed.outcome === 'failed') {
     io.stderr.write(`${failureLine(command, listed)}\n`)
-    return 1
+    return { exitCode: 1, interrupted: false }
   }
   // The first ending wins: the screens' own, or a stream's.
   let settle: ((ending: RunEnding) => void) | undefined
@@ -145,7 +143,10 @@ export async function historyFullScreenRun(
     // only read, so nothing else is waited for.
     if (ending.by === 'stream') await watched.idle()
     await mounted.unmount()
-    return endingWith(io, command, ending, watched.record())
+    return {
+      exitCode: endingWith(io, command, ending, watched.record()),
+      interrupted: interruptedBy(ending),
+    }
   } finally {
     streams.release()
   }

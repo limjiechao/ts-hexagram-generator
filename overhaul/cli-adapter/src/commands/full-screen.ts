@@ -38,14 +38,14 @@ export type MountFullScreen = (screen: FullScreen) => MountedFullScreen
  * too, rather than by `Escape`, which returns to Home's menu (CLI manual,
  * section 6.2).
  *
- * Drafted as the return type each run Home opens widens to:
- * `randomFullScreenRun`, `interactiveFullScreenRun`, `manualFullScreenRun`,
+ * What each run Home opens gives back: `randomFullScreenRun`,
+ * `interactiveFullScreenRun`, `manualFullScreenRun`,
  * `historyFullScreenRun`, `playgroundFullScreenRun` and
  * `recordFullScreenRun`. Each command's own `run` gives back
  * `exitCode` alone, so no command's ending changes. To know the key, each
  * quitting ending of the screens they mount, `AutomaticEnding`'s `quit`,
  * `abandoned`, `discarded` and `quit once kept`, `JournalEnding`'s and
- * `PlaygroundEnding`'s `quit`, gains `by: 'escape' | 'interrupt'`, a
+ * `PlaygroundEnding`'s `quit`, carries `by: 'escape' | 'interrupt'`, a
  * `SIGINT` counting as `interrupt`.
  */
 export interface FullScreenOutcome {

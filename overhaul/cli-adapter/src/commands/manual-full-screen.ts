@@ -6,15 +6,12 @@ import {
   readoutAndKeep,
   roundAwaitedBy,
 } from '#src/commands/casting-steps.js'
-import type {
-  CommandIo,
-  CommandPorts,
-  ExitCode,
-} from '#src/commands/entry-point.js'
+import type { CommandIo, CommandPorts } from '#src/commands/entry-point.js'
 import {
   fullScreenRun,
   watchedSteps,
 } from '#src/commands/full-screen-endings.js'
+import type { FullScreenOutcome } from '#src/commands/full-screen.js'
 import { buildingFailure } from '#src/commands/plain-casting.js'
 import type { PhysicalDivisionSteps } from '#src/viewer/physical-flow.js'
 import { PhysicalViewer } from '#src/viewer/physical-viewer.js'
@@ -81,7 +78,7 @@ export async function manualFullScreenRun(
   ports: CommandPorts,
   preference: ReadingPreference,
   options: ManualFullScreenOptions,
-): Promise<ExitCode> {
+): Promise<FullScreenOutcome> {
   const colour = options.mode === 'full-screen'
   const steps = physicalDivisionSteps(ports, preference, colour)
   const watched = watchedSteps(steps)

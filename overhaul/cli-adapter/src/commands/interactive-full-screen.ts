@@ -6,16 +6,13 @@ import {
   readoutAndKeep,
   roundAwaitedBy,
 } from '#src/commands/casting-steps.js'
-import type {
-  CommandIo,
-  CommandPorts,
-  ExitCode,
-} from '#src/commands/entry-point.js'
+import type { CommandIo, CommandPorts } from '#src/commands/entry-point.js'
 import { isSet } from '#src/commands/frame.js'
 import {
   fullScreenRun,
   watchedSteps,
 } from '#src/commands/full-screen-endings.js'
+import type { FullScreenOutcome } from '#src/commands/full-screen.js'
 import { buildingFailure } from '#src/commands/plain-casting.js'
 import {
   defaultVirtualPace,
@@ -83,7 +80,7 @@ export async function interactiveFullScreenRun(
   ports: CommandPorts,
   preference: ReadingPreference,
   options: InteractiveFullScreenOptions,
-): Promise<ExitCode> {
+): Promise<FullScreenOutcome> {
   const colour = !isSet(io.env.NO_COLOR)
   const steps = virtualDivisionSteps(ports, preference, colour)
   const watched = watchedSteps(steps)

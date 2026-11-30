@@ -40,7 +40,7 @@ export const run: Command = async (argv, io, ports) => {
     numericInput: given.has('--numeric-input'),
   })
   if (mode === 'plain mode') return interactivePlainRun(io, ports, preference)
-  return interactiveFullScreenRun(io, ports, preference, {
+  const ended = await interactiveFullScreenRun(io, ports, preference, {
     mode,
     wrapWidth: wholeNumber(given, '--wrap-width') ?? 120,
     pace: {
@@ -49,4 +49,5 @@ export const run: Command = async (argv, io, ports) => {
         defaultVirtualPace.sliderSweepMs,
     },
   })
+  return ended.exitCode
 }

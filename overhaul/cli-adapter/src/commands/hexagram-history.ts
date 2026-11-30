@@ -137,5 +137,6 @@ export const run: Command = async (argv, io, ports) => {
   const mode = fullScreenOnlyMode(io)
   if (mode === undefined)
     return endWith(io, terminalRefusal('hexagram-history'))
-  return historyFullScreenRun(io, ports, preference, mode)
+  const ended = await historyFullScreenRun(io, ports, preference, mode)
+  return ended.exitCode
 }

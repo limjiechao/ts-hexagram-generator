@@ -42,7 +42,7 @@ export const run: Command = async (argv, io, ports) => {
     numericInput: given.has('--numeric-input'),
   })
   if (mode === 'plain mode') return randomPlainRun(io, ports, preference)
-  return randomFullScreenRun(io, ports, preference, {
+  const ended = await randomFullScreenRun(io, ports, preference, {
     mode,
     wrapWidth: wholeNumber(given, '--wrap-width') ?? 120,
     pace: {
@@ -54,4 +54,5 @@ export const run: Command = async (argv, io, ports) => {
         wholeNumber(given, '--cast-reveal-ms') ?? defaultPace.castRevealMs,
     },
   })
+  return ended.exitCode
 }

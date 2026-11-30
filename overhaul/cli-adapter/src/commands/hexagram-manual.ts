@@ -42,7 +42,7 @@ export const run: Command = async (argv, io, ports) => {
       `hexagram-manual needs a terminal at least ${transcriptionMinimumRows} rows tall; yours is ${io.rows}`,
     )
   }
-  return manualFullScreenRun(io, ports, preference, {
+  const ended = await manualFullScreenRun(io, ports, preference, {
     mode,
     wrapWidth: wholeNumber(given, '--wrap-width') ?? 120,
     pace: {
@@ -51,4 +51,5 @@ export const run: Command = async (argv, io, ports) => {
         defaultPhysicalPace.revealMs,
     },
   })
+  return ended.exitCode
 }

@@ -3,7 +3,10 @@ import { setImmediate } from 'node:timers'
 import type { ReactElement } from 'react'
 
 import type { CommandIo, ExitCode } from '#src/commands/entry-point.js'
-import type { FullScreen } from '#src/commands/full-screen.js'
+import type {
+  FullScreen,
+  FullScreenOutcome,
+} from '#src/commands/full-screen.js'
 import { journalFailureLine } from '#src/commands/maintenance-reports.js'
 import {
   consultationKeptLine,
@@ -15,6 +18,7 @@ import { paletteFor, type Palette } from '#src/readout/palette.js'
 import type {
   AutomaticEnding,
   KeepOutcome,
+  QuitBy,
 } from '#src/viewer/automatic-flow.js'
 import type { ShellSteps } from '#src/viewer/casting-viewer-shell.js'
 
@@ -32,8 +36,9 @@ import type { ShellSteps } from '#src/viewer/casting-viewer-shell.js'
  * draws, its steps watched by `watched`, and waits for the first ending,
  * the Viewer's own or a stream's; after a stream's, a keep running or
  * owed completes first. Then it takes the Viewer down, writes the
- * ending's lines below the restored screen, and gives the exit code,
- * every listener it added removed.
+ * ending's lines below the restored screen, and gives the exit code and
+ * whether the user quit by `Ctrl+C` or a `SIGINT`, every listener it
+ * added removed.
  */
 export async function fullScreenRun(
   io: CommandIo,
@@ -44,7 +49,7 @@ export async function fullScreenRun(
     readonly watched: ReturnType<typeof watchedSteps>
   },
   viewer: (onEnd: (ending: AutomaticEnding) => void) => ReactElement,
-): Promise<ExitCode> {
+): Promise<FullScreenOutcome> {
   const { command, colour, watched } = run
   // The first ending wins: the Viewer's own, or a stream's.
   let settle: ((ending: RunEnding) => void) | undefined
@@ -83,9 +88,32 @@ export async function fullScreenRun(
       })
     }
     await mounted.unmount()
-    return endingWith(io, command, paletteFor(colour), ending, watched.record())
+    return {
+      exitCode: endingWith(
+        io,
+        command,
+        paletteFor(colour),
+        ending,
+        watched.record(),
+      ),
+      interrupted:
+        ending.by === 'viewer' && quitBy(ending.ending) === 'interrupt',
+    }
   } finally {
     streams.release()
+  }
+}
+
+/** The key that quit, for a quitting ending; none for any other. */
+function quitBy(ending: AutomaticEnding): QuitBy | undefined {
+  switch (ending.ending) {
+    case 'quit':
+    case 'quit once kept':
+    case 'abandoned':
+    case 'discarded':
+      return ending.by
+    default:
+      return undefined
   }
 }
 
