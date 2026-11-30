@@ -8163,3 +8163,21 @@ stash list` is recorded. For the owner's digest: the SIGINT rule, Q-52,
 - Reason: ADR-0010, ADR-0014; R-306, R-521, R-533, R-591 Q-33, R-593 (4),
   R-599, R-601, R-603 B2; AGENTS.md §5, §6.
 - Folded into: not yet
+
+### R-605: Two test conflicts in M-021 slice 2
+
+- Date: 2026-12-01
+- Raised in: M-021 slice 2 build (843c25a3 to cdff5fb7)
+- Ruled by: delegate (R-423)
+- Ruling: (1) A: the five approved files' direct-run rows (`random`,
+  `interactive`, `manual-run`, `record-form`, `browse`) expect `{ exitCode,
+interrupted }`, mechanically under R-306; `interrupted` is true only for a
+  quit by Ctrl+C or SIGINT, confirmed where the screen asks first; Home
+  keeps calling the same runs; each command's own run still returns the exit
+  code alone. (2) the tester fixes `portsOver` in `record-run.test.tsx` so
+  `journalFolder` stays a getter (for example by copying property
+  descriptors), the assertion unchanged: the spread turned the getter into a
+  value, so a folder read would never be caught. For the owner's digest:
+  item 1's change to five approved test files.
+- Reason: R-306, R-593 (3), R-598, R-601, R-602; AGENTS.md §5, §6.
+- Folded into: not yet
