@@ -287,6 +287,7 @@ async function mountBrowser(
     wrapWidth: 120,
     signals: interrupts.signals,
     onEnd,
+    onRecordDiscarded: vi.fn(),
     onReady,
     onScreenReady,
     onConfirmationReady,
