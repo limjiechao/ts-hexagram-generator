@@ -23,7 +23,6 @@ import * as manualCommand from '#src/commands/hexagram-manual.js'
 import * as playgroundCommand from '#src/commands/hexagram-playground.js'
 import * as randomCommand from '#src/commands/hexagram-random.js'
 import * as homeCommand from '#src/commands/hexagram.js'
-import { notBuiltLine } from '#src/commands/not-built.js'
 import {
   queryNotGivenLine,
   queryPrompt,
@@ -54,7 +53,10 @@ import { scriptedTerminal, stdinEnds } from '../support/scripted-terminal.js'
 // touched. `hexagram-playground` full-screen builds its opening Readout
 // over a Catalogue that answers, unrecorded, then mounts the Playground,
 // which is no Viewer, in the mode the table names; `Escape` ends the run
-// with nothing written, exit 0, and no other port touched. Every
+// with nothing written, exit 0, and no other port touched. `hexagram`
+// full-screen mounts Home, which is no Viewer, in the mode the table
+// names; `Escape` on its menu ends the run with nothing written, exit 0,
+// and no port touched. Every
 // other ending writes exactly one line to stderr (after that prompt),
 // nothing to stdout, exits 1, and touches no port, save the
 // built maintenance runs: `--export-journal` and `--export` read the Store,
@@ -239,11 +241,23 @@ const explores = (mode: FullScreen['mode']): ExploresTransformation => ({
   explores: mode,
 })
 
+/** A cell where `hexagram` mounts Home in the mode named. */
+interface HomesMenu {
+  readonly homes: FullScreen['mode']
+}
+
+const homes = (mode: FullScreen['mode']): HomesMenu => ({ homes: mode })
+
 /**
  * What a row expects: one line on stderr and exit 1, the Viewer, the
- * browse screens, or the Playground.
+ * browse screens, the Playground, or Home.
  */
-type Cell = string | MountsViewer | BrowsesJournal | ExploresTransformation
+type Cell =
+  | string
+  | MountsViewer
+  | BrowsesJournal
+  | ExploresTransformation
+  | HomesMenu
 
 /**
  * `hexagram-random` or `hexagram-interactive` full-screen: the Viewer
@@ -412,8 +426,54 @@ async function expectQuitAtPlayground(
 }
 
 /**
+ * `hexagram` full-screen: Home mounted once, in the mode named, on a
+ * terminal of the row's size, and `Escape` on its menu. The run takes
+ * Home down and ends with nothing on stdout or stderr, exit 0, having
+ * touched no port, since Home reads none itself.
+ */
+async function expectQuitAtHome(
+  argv: readonly string[],
+  terminal: Terminal,
+  mode: FullScreen['mode'],
+  ports: (touched: string[]) => CommandPorts = untouchablePorts,
+): Promise<void> {
+  const recorded: Recorded = { stdout: [], stderr: [], portsTouched: [] }
+  const screen = recordingMount({
+    columns: terminal.columns ?? 120,
+    rows: terminal.rows ?? 40,
+  })
+  try {
+    const running = homeCommand.run(
+      argv,
+      fakeIo(recorded, terminal, screen.mount),
+      ports(recorded.portsTouched),
+    )
+    const home = await Promise.race([
+      screen.mounted(),
+      running.then((exitCode) => {
+        throw new Error(
+          `the run ended with ${String(exitCode)} and no Home: ${recorded.stderr.join('')}`,
+        )
+      }),
+    ])
+    await waitForReady(home.onReady)
+    home.stdin.write(ESCAPE)
+    const exitCode = await running
+    expect(screen.screens.map((each) => each.mode)).toEqual([mode])
+    expect(home.unmounted()).toBe(true)
+    expect(recorded.stdout.join('')).toBe('')
+    expect(recorded.stderr.join('')).toBe('')
+    expect(exitCode).toBe(0)
+    expect(recorded.portsTouched).toEqual([])
+  } finally {
+    screen.cleanUp()
+  }
+}
+
+/**
  * Asserts a row's cell: its one-line ending, the Viewer quit at once, the
- * browse screens quit at once, or the Playground quit at once.
+ * browse screens quit at once, the Playground quit at once, or Home quit
+ * at once.
  */
 async function expectCell(
   command: Command,
@@ -428,6 +488,10 @@ async function expectCell(
   }
   if ('explores' in cell) {
     await expectQuitAtPlayground(argv, terminal, cell.explores)
+    return
+  }
+  if ('homes' in cell) {
+    await expectQuitAtHome(argv, terminal, cell.homes, ports)
     return
   }
   await ('mounts' in cell
@@ -643,10 +707,8 @@ describe('the terminal table: each command with no options, in each column', () 
       command: 'hexagram',
       run: homeCommand.run,
       cells: {
-        TTY: line(notBuiltLine('hexagram', 'full-screen')),
-        'TTY with NO_COLOR': line(
-          notBuiltLine('hexagram', 'full-screen, no colour, typed input'),
-        ),
+        TTY: homes('full-screen'),
+        'TTY with NO_COLOR': homes('full-screen, no colour, typed input'),
         'TTY with CI': refusal('hexagram'),
         'stdout not a TTY': refusal('hexagram'),
       },
@@ -781,7 +843,7 @@ describe('the environment: NO_COLOR and CI count when present and non-empty', ()
       case: 'an empty CI on a TTY leaves hexagram full-screen',
       run: homeCommand.run,
       terminal: tty({ CI: '' }),
-      expected: line(notBuiltLine('hexagram', 'full-screen')),
+      expected: homes('full-screen'),
     },
     {
       case: 'an empty NO_COLOR on a TTY leaves hexagram-playground full-screen',
@@ -908,7 +970,7 @@ describe('flags that name a mode', () => {
       run: homeCommand.run,
       argv: ['--numeric-input'],
       terminal: tty(),
-      expected: line(notBuiltLine('hexagram', 'full-screen')),
+      expected: homes('full-screen'),
     },
     {
       case: 'hexagram --numeric-input on a TTY with CI still refuses',
@@ -1012,7 +1074,7 @@ describe('the height check: hexagram-manual needs 32 rows', () => {
       run: homeCommand.run,
       argv: [],
       terminal: tty({}, 10),
-      expected: line(notBuiltLine('hexagram', 'full-screen')),
+      expected: homes('full-screen'),
     },
   ] as const satisfies readonly {
     readonly case: string
@@ -1119,13 +1181,21 @@ describe('options a command accepts run to its full-screen not-built line, or it
       ['--manual-reveal-ms', '2500'],
       ['--banner-interval-ms', '2160'],
       ['--banner-interval-ms=1'],
-      ['--script', 'simplified', '--translation', 'x', '--yilin'],
     ].map((argv) => ({
       name: 'hexagram',
       run: homeCommand.run,
       argv,
-      expected: line(notBuiltLine('hexagram', 'full-screen')),
+      expected: homes('full-screen'),
     })),
+    {
+      name: 'hexagram',
+      run: homeCommand.run,
+      argv: ['--script', 'simplified', '--translation', 'x', '--yilin'],
+      // An unknown --translation is refused once checked against the
+      // Catalogue's Editions, which these ports answer.
+      expected: line(homeCommand.usage),
+      ports: portsAnsweringEditions,
+    },
     ...[
       ['--wrap-width', '80'],
       ['--manual-reveal-ms', '2500'],
@@ -1214,6 +1284,11 @@ describe.each([
     command: playgroundCommand,
     checked: explores('full-screen'),
   },
+  {
+    name: 'hexagram',
+    command: homeCommand,
+    checked: homes('full-screen'),
+  },
 ] as const)(
   '$name checks its Reading Preference while parsing, before choosing a mode',
   ({ name, command, checked }) => {
@@ -1260,6 +1335,15 @@ describe.each([
         await expectQuitAtPlayground(argv, tty(), checked.explores)
         return
       }
+      if ('homes' in checked) {
+        await expectQuitAtHome(
+          argv,
+          tty(),
+          checked.homes,
+          portsAnsweringEditions,
+        )
+        return
+      }
       await ('mounts' in checked
         ? expectQuitAtQuery(
             command.run,
@@ -1276,10 +1360,14 @@ describe.each([
           ))
     })
 
-    // hexagram-history and hexagram-playground refuse these terminals for
-    // their screens, but the Reading Preference is checked first, so a bad
-    // one is the usage line.
-    if (name === 'hexagram-history' || name === 'hexagram-playground')
+    // hexagram-history, hexagram-playground and hexagram refuse these
+    // terminals for their screens, but the Reading Preference is checked
+    // first, so a bad one is the usage line.
+    if (
+      name === 'hexagram-history' ||
+      name === 'hexagram-playground' ||
+      name === 'hexagram'
+    )
       it.each([
         { shown: 'stdout not a TTY', terminal: notTty() },
         { shown: 'a TTY with CI', terminal: tty({ CI: 'true' }) },
