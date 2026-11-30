@@ -8139,3 +8139,27 @@ interrupted }`, returned by the runs Home opens, is accepted (Tier B);
   reaches an ending already settled. For the owner's digest: B2, B3.
 - Reason: manual §4; R-572, R-599 Q-5, R-602 Q-44, Q-45; AGENTS.md §5.
 - Folded into: not yet
+
+### R-604: M-021 slice 2's tests; Q-M-021-49 to -57
+
+- Date: 2026-12-01
+- Raised in: M-021 slice 2 (tester's 74a160d8, 591d946d, 4b84d5e7, f0b9919a,
+  3989b871)
+- Ruled by: delegate (R-423)
+- Ruling: approved, with one amendment: the `home-handoff.test.tsx` row "a
+  SIGINT between one screen and the next…" is relabelled "a SIGINT Home's
+  run hears while an item's run is in hand quits Home once that run ends:
+  exit 0, nothing written, Home not drawn again", assertions unchanged. Any
+  SIGINT Home's run hears takes effect as soon as the current screen or item
+  ends, and Home quits, exit 0; `home-full-screen.ts`'s comment that the
+  run's listener "does nothing" while a screen is mounted is reworded to
+  match (Tier B). Q-49 A (fake item runs by `vi.mock`, no seam in src).
+  Q-50 A. Q-51 A. Q-52 A (the too-short note shows on Enter; any next key
+  clears it). Q-53 A. Q-54 A (`by` on the confirmed quit at the Query names
+  the key that opened `leaveQuery`). Q-55 A. Q-56 A (a shared `fillRecordForm`
+  lifted later; the duplicate noted). Q-57 A. The tester's read-only `git
+stash list` is recorded. For the owner's digest: the SIGINT rule, Q-52,
+  Q-54, Q-56's deferral.
+- Reason: ADR-0010, ADR-0014; R-306, R-521, R-533, R-591 Q-33, R-593 (4),
+  R-599, R-601, R-603 B2; AGENTS.md §5, §6.
+- Folded into: not yet
