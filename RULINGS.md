@@ -7820,3 +7820,24 @@ four counts, then press Enter.` §6.5's "a failing check in the strip"
   §2, §3, §5, §6.1, §6.7, §6.8; CONTEXT.md; R-346, R-379, R-556, R-557,
   R-558, R-564, R-569, R-570, R-574, R-575; AGENTS.md §5.
 - Folded into: not yet
+
+### R-590: M-020's referred questions
+
+- Date: 2026-11-30
+- Raised in: R-589 (Q-M-020-1, -7, -17, -21, -22)
+- Ruled by: owner
+- Owner's words: "All recommended"
+- Ruling: (Q-1 A) under R-574 the Readout keeps a Query's line breaks, CR LF
+  and a lone CR read as LF; one-row places fold each run of breaks into one
+  space; a tab shows as U+FFFD. (Q-7 A) a browse row shows each Hexagram's
+  Received Sequence Number and first (Chinese) name; manual §5's "names"
+  becomes "name". (Q-17 A) the Record form's six Lines start unset, and
+  Enter is refused with `✗ Set all six Line Values.` until all are set.
+  (Q-21 B) Record a Consultation builds the Readout first, then keeps
+  through use case 2; a failed keep stays on the Readout with the error and
+  `r` retries, each try with a new Id; a Catalogue failure still keeps.
+  (Q-22 B) quitting `hexagram-history` writes one kept line on stderr per
+  Consultation recorded in the run, in order, after the screen closes.
+- Reason: manual §3, §5, §6.1, §6.8; R-346, R-556 Q-6, Q-7, R-558, R-574,
+  R-589.
+- Folded into: manual §5 (Q-7)
