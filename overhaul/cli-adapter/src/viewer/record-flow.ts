@@ -103,8 +103,6 @@ export function checkedRecord(
 ):
   | { readonly outcome: 'entered'; readonly entry: RecordEntry }
   | { readonly outcome: 'refused'; readonly refusal: RecordRefusal } {
-  const refused = (refusal: RecordRefusal) =>
-    ({ outcome: 'refused', refusal }) as const
   const { query } = draft
   if (!isQuery(query)) return refused('query')
   const date = dayOf(draft.date)
@@ -142,6 +140,10 @@ export function checkedRecord(
     },
   }
 }
+
+/** The check's outcome naming the first field that fails. */
+const refused = (refusal: RecordRefusal) =>
+  ({ outcome: 'refused', refusal }) as const
 
 /** A date written `YYYY-MM-DD` that exists, as a Day. */
 function dayOf(text: string): Day | undefined {

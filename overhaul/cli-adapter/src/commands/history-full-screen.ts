@@ -247,7 +247,7 @@ function watchingSteps(
     if (!isIdle()) return
     const woken = waiting
     waiting = []
-    for (const resolve of woken) resolve()
+    for (const settleWaiting of woken) settleWaiting()
   }
   const named = (failure: JournalFailure): void => {
     lines.push(failureLine(failure))
@@ -316,8 +316,8 @@ function watchingSteps(
     idle: () =>
       isIdle()
         ? Promise.resolve()
-        : new Promise((resolve) => {
-            waiting.push(resolve)
+        : new Promise((settleWaiting) => {
+            waiting.push(settleWaiting)
           }),
     stop: () => {
       stopped = true
