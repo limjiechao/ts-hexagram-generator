@@ -7931,3 +7931,23 @@ four counts, then press Enter.` §6.5's "a failing check in the strip"
 - Reason: ADR-0012, ADR-0037; manual §6.1, §6.7; R-521, R-556 Q-13, R-566,
   R-574, R-589 Q-9, Q-13, Q-14, Q-24, R-592 Q-49.
 - Folded into: not yet
+
+### R-595: M-020 slice 2's review notes
+
+- Date: 2026-11-30
+- Raised in: M-020 slice 2 review (558b5f34 to f3229df0; APPROVE)
+- Ruled by: delegate (R-423)
+- Ruling: fixed now, a tester pinning each first: (1) the delete
+  confirmation's prompt is always on screen: while it is open the list gives
+  up its rows first (its viewport may drop to 0), then the footer; the
+  prompt row is never cut (rows pinned at 60×8 and 60×9, and the list and
+  footer back at 60×40 after N). (4) Ctrl+C and SIGINT quit at once, exit 0,
+  during a re-list after a deletion or a gone Consultation; nothing is owed.
+  Noted only: (2) a spare blank row under the confirmation; (3) no busy
+  marker; (5) colliding errors follow R-568's first met; (6)
+  `deleteConsultation` does not apply `shownOnTerminal` again. For the
+  owner's digest: the prompt's priority over the list and footer; Ctrl+C not
+  held during a re-list.
+- Reason: manual §6.7; R-561 (2), R-562, R-568, R-574, R-589 Q-2, Q-24, R-594
+  Q-53, Q-57.
+- Folded into: not yet
