@@ -15,7 +15,11 @@ import { consultationKeptLine } from '#src/commands/plain-casting-wording.js'
 import { paletteFor } from '#src/readout/palette.js'
 import { shownOnTerminal } from '#src/readout/terminal-safe.js'
 import { DrawingBoundary } from '#src/viewer/casting-viewer-shell.js'
-import { Confirmation, confirmationRows } from '#src/viewer/confirmation.js'
+import {
+  Confirmation,
+  confirmationRows,
+  promptRows,
+} from '#src/viewer/confirmation.js'
 import {
   nextJournalState,
   openingJournal,
@@ -397,14 +401,14 @@ function ListScreen(props: {
   const innerColumns = Math.max(1, columns - 3)
   const confirmation =
     props.confirming === 'delete' ? deleteWording(place) : undefined
-  const confirmationHeight =
+  const asking = confirmation !== undefined
+  const layout =
     confirmation === undefined
-      ? 0
-      : confirmationRows(confirmation, innerColumns)
-  const viewportRows = Math.max(1, rows - chromeRows - confirmationHeight)
+      ? listLayout(rows)
+      : askingLayout(rows, confirmation, innerColumns)
+  const { viewportRows } = layout
   const page = Math.max(1, Math.floor(viewportRows / linesPerRow))
 
-  const asking = confirmation !== undefined
   useInput(
     (input, key) => {
       props.onKey(input, key, page)
@@ -469,33 +473,36 @@ function ListScreen(props: {
               )}
         </Text>
       </Box>
-      <Box height={viewportRows} flexShrink={0} flexDirection="row">
-        <Box width={innerColumns} flexDirection="column" overflow="hidden">
-          {shown.map((line, index) => (
-            <Text
-              key={index}
-              bold={line.focused}
-              dimColor={line.dim}
-              color={line.focused && colour ? 'cyan' : undefined}
-              wrap="truncate-end"
-            >
-              {cutAtEnd(line.text, innerColumns)}
-            </Text>
-          ))}
+      {viewportRows === 0 ? null : (
+        <Box height={viewportRows} flexShrink={0} flexDirection="row">
+          <Box width={innerColumns} flexDirection="column" overflow="hidden">
+            {shown.map((line, index) => (
+              <Text
+                key={index}
+                bold={line.focused}
+                dimColor={line.dim}
+                color={line.focused && colour ? 'cyan' : undefined}
+                wrap="truncate-end"
+              >
+                {cutAtEnd(line.text, innerColumns)}
+              </Text>
+            ))}
+          </Box>
+          <Box width={1} flexShrink={0}>
+            <Scrollbar
+              row={top}
+              rows={lines.length}
+              viewportRows={viewportRows}
+            />
+          </Box>
         </Box>
-        <Box width={1} flexShrink={0}>
-          <Scrollbar
-            row={top}
-            rows={lines.length}
-            viewportRows={viewportRows}
-          />
-        </Box>
-      </Box>
+      )}
       {confirmation === undefined ? null : (
-        <Box height={confirmationHeight} flexShrink={0}>
+        <Box height={layout.confirmationRows} flexShrink={0}>
           <Confirmation
             wording={confirmation}
             innerColumns={innerColumns}
+            maxRows={layout.confirmationRows}
             colour={colour}
             onConfirm={props.onConfirm}
             onCancel={props.onCancel}
@@ -503,18 +510,71 @@ function ListScreen(props: {
           />
         </Box>
       )}
-      <Footer
-        content={{
-          keyHints: keyHintsFor(empty, filter),
-          status: [],
-          bottomLine: bottomLineOf(place, note),
-        }}
-        innerColumns={innerColumns}
-        colour={colour}
-        spaced={!asking}
-      />
+      {layout.footer ? (
+        <Footer
+          content={{
+            keyHints: keyHintsFor(empty, filter),
+            status: [],
+            bottomLine: bottomLineOf(place, note),
+          }}
+          innerColumns={innerColumns}
+          colour={colour}
+          spaced={!asking}
+        />
+      ) : null}
     </Box>
   )
+}
+
+/** How the list's rows are shared out among its parts. */
+interface ListLayout {
+  readonly viewportRows: number
+  readonly confirmationRows: number
+  readonly footer: boolean
+}
+
+/**
+ * With no confirmation open: the title, the filter's row, the rows, the
+ * blank row and the footer, the rows keeping at least one.
+ */
+const listLayout = (rows: number): ListLayout => ({
+  viewportRows: Math.max(1, rows - chromeRows),
+  confirmationRows: 0,
+  footer: true,
+})
+
+/** The title's row and the filter's, kept above a confirmation. */
+const headRows = 2
+
+/** The footer's two rows, drawn whole or not at all. */
+const footerRows = 2
+
+/**
+ * With the confirmation open, its prompt is always on screen: the rows
+ * give way first, to none, then the footer, then the confirmation's own
+ * title and body, cut from their end.
+ */
+function askingLayout(
+  rows: number,
+  wording: ConfirmationWording,
+  innerColumns: number,
+): ListLayout {
+  const room = Math.max(0, rows - headRows)
+  const whole = confirmationRows(wording, innerColumns)
+  if (room >= whole + footerRows)
+    return {
+      viewportRows: room - whole - footerRows,
+      confirmationRows: whole,
+      footer: true,
+    }
+  return {
+    viewportRows: 0,
+    confirmationRows: Math.max(
+      Math.min(whole, room),
+      promptRows(wording, innerColumns),
+    ),
+    footer: false,
+  }
 }
 
 /** The delete confirmation for the focused Consultation, if one is. */

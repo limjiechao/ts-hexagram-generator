@@ -7,6 +7,9 @@ import type { ConfirmationWording } from '#src/viewer/viewer-wording.js'
 /** The columns the box's border takes from its width, one each side. */
 const borderColumns = 2
 
+/** The rows the box's border takes from its height, one above and below. */
+const borderRows = 2
+
 /** The box's title, body and prompt, each wrapped inside its border. */
 function wrappedWording(
   wording: ConfirmationWording,
@@ -38,6 +41,17 @@ export function confirmationRows(
   return title.length + body.length + prompt.length + 2
 }
 
+/**
+ * The fewest rows a confirmation takes at `innerColumns`: its border and
+ * its prompt, which is never cut.
+ */
+export function promptRows(
+  wording: ConfirmationWording,
+  innerColumns: number,
+): number {
+  return wrappedWording(wording, innerColumns).prompt.length + borderRows
+}
+
 export interface ConfirmationProps {
   readonly wording: ConfirmationWording
   readonly innerColumns: number
@@ -49,6 +63,12 @@ export interface ConfirmationProps {
   readonly onCancel: () => void
   /** Called once, after its key handler is bound (ADR-0012). */
   readonly onReady?: () => void
+  /**
+   * The rows it may take, its border's two included, where fewer than
+   * `confirmationRows` gives: its title and body are cut from their end to
+   * fit, never its prompt, which is always drawn whole.
+   */
+  readonly maxRows?: number
 }
 
 /**
@@ -76,8 +96,15 @@ export function Confirmation(props: ConfirmationProps): ReactElement {
     onReady?.()
   })
   const red = colour ? 'red' : undefined
-  // The rows `confirmationRows` counts, each drawn alone.
-  const { title, body, prompt } = wrappedWording(wording, innerColumns)
+  // The rows `confirmationRows` counts, each drawn alone, cut to `maxRows`.
+  const wrapped = wrappedWording(wording, innerColumns)
+  const { prompt } = wrapped
+  const kept = Math.max(
+    0,
+    (props.maxRows ?? Number.POSITIVE_INFINITY) - borderRows - prompt.length,
+  )
+  const title = wrapped.title.slice(0, kept)
+  const body = wrapped.body.slice(0, kept - title.length)
   return (
     <Box
       borderStyle="round"
