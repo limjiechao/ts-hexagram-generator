@@ -334,6 +334,20 @@ export function readoutSections(
   return {
     query: querySection(readout, palette),
     casting: castingSection(readout.casting, palette),
+    ...transformationSections(readout, palette),
+  }
+}
+
+/**
+ * The sections of a Transformation's Readout, a Consultation's or one
+ * explored: its Transformation tab and two Hexagram tabs, the Emerging
+ * Hexagram tab ending with the Yilin Verse, when shown, and the Editions.
+ */
+export function transformationSections(
+  readout: TransformationReadout,
+  palette: Palette,
+): Pick<ReadoutSections, 'transformation' | 'standing' | 'emerging'> {
+  return {
     transformation: transformationSection(readout.transformation, palette),
     standing: hexagramSection('STANDING', readout.standing, palette),
     emerging: [

@@ -4,7 +4,10 @@ import type {
 } from '@hexagram/presentation/readout'
 
 import { paletteFor } from '#src/readout/palette.js'
-import { readoutSections } from '#src/readout/readout-sections.js'
+import {
+  readoutSections,
+  transformationSections,
+} from '#src/readout/readout-sections.js'
 
 /**
  * The strings the full-screen Readout shows: the Query above the tabs, and
@@ -53,5 +56,5 @@ export function exploredInkSections(
   readout: TransformationReadout,
   options: { readonly colour: boolean },
 ): ExploredSections {
-  throw new Error('not built', { cause: { readout, options } })
+  return transformationSections(readout, paletteFor(options.colour))
 }
