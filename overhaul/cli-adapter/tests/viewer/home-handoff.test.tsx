@@ -6,7 +6,10 @@ import type {
   CommandPorts,
   ExitCode,
 } from '#src/commands/entry-point.js'
-import type { FullScreenOutcome } from '#src/commands/full-screen.js'
+import type {
+  FullScreenOutcome,
+  MountFullScreen,
+} from '#src/commands/full-screen.js'
 import * as homeCommand from '#src/commands/hexagram.js'
 import {
   homeFullScreenRun,
@@ -147,6 +150,11 @@ function start(
   options: {
     readonly env?: CommandIo['env']
     readonly argv?: readonly string[]
+    /** The terminal's mount as the run sees it, made from the recording one. */
+    readonly mount?: (
+      terminal: Terminal,
+      recording: MountFullScreen,
+    ) => MountFullScreen
   } = {},
 ): Started {
   const log: string[] = []
@@ -154,18 +162,18 @@ function start(
   recordingMounts.push(screen)
   const env = options.env ?? {}
   const terminal = fullScreenTerminal(env, screen, log)
+  const io: CommandIo = {
+    ...terminal.io,
+    mountFullScreen:
+      options.mount?.(terminal, screen.mount) ?? terminal.io.mountFullScreen,
+  }
   const touched: string[] = []
   const ports = untouchedPorts(touched)
   const running = Promise.allSettled([
     Promise.resolve().then(() =>
       options.argv === undefined
-        ? homeFullScreenRun(
-            terminal.io,
-            ports,
-            defaultReadingPreference,
-            defaultOptions,
-          )
-        : homeCommand.run(options.argv, terminal.io, ports),
+        ? homeFullScreenRun(io, ports, defaultReadingPreference, defaultOptions)
+        : homeCommand.run(options.argv, io, ports),
     ),
   ]).then(([outcome]) => {
     if (outcome === undefined) throw new Error('no outcome')
@@ -428,6 +436,31 @@ describe('one SIGINT listener across the loop', () => {
     })
     await choose(started, 'browse')
     expect(await ended(started)).toBe(0)
+    expect(started.terminal.stderr()).toBe('')
+    expect(started.screen.screens).toHaveLength(1)
+  })
+
+  it('a SIGINT as the menu is taken down, before the chosen item opens: Home quits, exit 0, the item never opened, nothing written', async () => {
+    let mounts = 0
+    const started = start({
+      mount: (terminal, recording) => (screen) => {
+        mounts += 1
+        const mounted = recording(screen)
+        if (mounts > 1) return mounted
+        return {
+          unmount: async () => {
+            const down = mounted.unmount()
+            terminal.interrupt()
+            await down
+          },
+        }
+      },
+    })
+    await choose(started, 'browse')
+    expect(await ended(started)).toBe(0)
+    // Counted, not matched, so a failure never prints the ports, whose
+    // Journal folder throws when read.
+    expect(fakes.browse.mock.calls.length).toBe(0)
     expect(started.terminal.stderr()).toBe('')
     expect(started.screen.screens).toHaveLength(1)
   })

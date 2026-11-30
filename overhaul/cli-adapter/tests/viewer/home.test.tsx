@@ -316,6 +316,36 @@ describe('the screen: the menu', () => {
   })
 })
 
+describe('the screen: a footer note too wide for the terminal', () => {
+  /** The footer's bottom line, the row under the key hints, its padding trimmed. */
+  function bottomLine(screen: Mounted): string {
+    const lines = screen.lines()
+    const hints = lines.findIndex((each) => each.includes(homeKeyHints))
+    if (hints < 0) throw new Error('no key hints shown')
+    return (lines[hints + 1] ?? '').trim()
+  }
+
+  it('at 60 columns, Record’s note is cut at its end, its start kept', async () => {
+    const screen = await mountHome({ columns: 60, rows: 40 })
+    await press(screen, ...downTo('record'))
+    await waitFor(() => expect(focusedIn(screen.plain())).toBe('record'))
+    const shown = bottomLine(screen)
+    expect(shown.startsWith(homeItemNotes.record.slice(0, 20))).toBe(true)
+    expect(shown).not.toContain(homeItemNotes.record.slice(-12))
+  })
+
+  it('at 60 columns, Physical Division’s too-short note is cut at its end, its start kept', async () => {
+    const screen = await mountHome({ columns: 60, rows: 31 })
+    await press(screen, ...downTo('physical'))
+    screen.stdin.write(ENTER)
+    const start = tooShortForPhysical(31).slice(0, 20)
+    await waitFor(() => expect(screen.plain()).toContain(start))
+    const shown = bottomLine(screen)
+    expect(shown.startsWith(start)).toBe(true)
+    expect(shown).not.toContain(tooShortForPhysical(31).slice(-12))
+  })
+})
+
 describe('the screen: choosing and quitting', () => {
   it.each(homeItems)('Enter on %s ends Home with it chosen', async (item) => {
     const screen = await mountHome()
