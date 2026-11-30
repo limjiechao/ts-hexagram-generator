@@ -8122,3 +8122,20 @@ interrupted }`, returned by the runs Home opens, is accepted (Tier B);
   §6.8; R-306, R-521, R-533, R-561, R-580 Q-21, R-593 (1), R-599, R-600,
   R-601; AGENTS.md §5.
 - Folded into: not yet
+
+### R-603: M-021 slice 1's review notes
+
+- Date: 2026-12-01
+- Raised in: M-021 slice 1 review (495818c8 to a969e295; APPROVE)
+- Ruled by: delegate (R-423)
+- Ruling: landing with slice 1: (B1) `journal-browser.tsx` takes its focus
+  marker from the shared wording, refactor-only, bytes unchanged; (B2) the
+  run's SIGINT listener stays on, with a comment saying it covers the gaps
+  before mount and after unmount and the ending settles once; (B4) a comment
+  on the readout effect reading `stateRef`; (B5, a tester row) `'9\x1b[1;2A8'`
+  in one chunk sets Line 1 to 9 and Line 2 to 8 and shows 987777's Readout;
+  (B6, a tester row) 乾 all moving joins the application `transformations`
+  table. Noted only: (B3) a late build's `send` or `end` after unmount
+  reaches an ending already settled. For the owner's digest: B2, B3.
+- Reason: manual §4; R-572, R-599 Q-5, R-602 Q-44, Q-45; AGENTS.md §5.
+- Folded into: not yet
