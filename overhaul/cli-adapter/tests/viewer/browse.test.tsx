@@ -1,7 +1,8 @@
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 import { bundledScriptureCatalogue } from '@hexagram/catalogue-bundled/bundled-scripture-catalogue'
+import type { Consultation } from '@hexagram/consultation-journal/consultation'
 import {
   isConsultationId,
   type ConsultationId,
@@ -35,10 +36,12 @@ import {
   unreadableReasonText,
 } from '#src/commands/maintenance-reports.js'
 import {
+  consultationKeptLine,
   portFailureLine,
   stdoutUnwritableLine,
 } from '#src/commands/plain-casting-wording.js'
 import { markdownBodyRenderer } from '#src/readout/markdown-body.js'
+import { paletteFor } from '#src/readout/palette.js'
 import { textWidth } from '#src/readout/text-width.js'
 import {
   JournalBrowser,
@@ -50,11 +53,14 @@ import type {
   JournalSteps,
 } from '#src/viewer/journal-flow.js'
 import {
+  deleteConsultationWording,
   emptyJournalLines,
   journalKeyHints,
+  journalNotes,
   noMatchLine,
   recordTitle,
 } from '#src/viewer/journal-wording.js'
+import type { ConfirmationWording } from '#src/viewer/viewer-wording.js'
 
 import {
   recordingMount,
@@ -89,10 +95,12 @@ import {
   brokenPipe,
   filesIn,
   idDraws,
+  keptConsultations,
   recordingPorts,
   removeTemporaryJournals,
   temporaryJournal as temporaryJournalIn,
 } from '../support/plain-casting-ports.js'
+import { inkSectionsFixture, readoutCases } from '../support/readout-cases.js'
 
 // `hexagram-history`'s browse list (CLI manual, sections 5 and 6.7), in two
 // parts. First the screens, `JournalBrowser`, drawn by ink-testing-library
@@ -288,9 +296,10 @@ async function mountBrowser(
     readonly columns?: number
     readonly rows?: number
     readonly colour?: boolean
+    readonly steps?: Partial<ReturnType<typeof unrunSteps>>
   } = {},
 ) {
-  const steps = unrunSteps()
+  const steps = { ...unrunSteps(), ...options.steps }
   const interrupts = interruptSource()
   const onReady = vi.fn()
   const props: JournalBrowserProps = {
@@ -880,7 +889,8 @@ describe('the list: any key clears a footer note', () => {
     },
   )
 
-  // The Record form is not yet drawn, so r only clears the note for now.
+  // The Record form is not yet drawn, so r only clears the note for now;
+  // the Record form's slice replaces this row.
   it('r clears the cannotOpen note', async () => {
     const browser = await browse(listing)
     await browser.press('G')
@@ -991,6 +1001,523 @@ describe('the list: without colour', () => {
   })
 })
 
+// --- Opening and deleting, on the screens -------------------------------
+
+const recordedSections = inkSectionsFixture('ink-recorded-moment.json')
+
+/** A tab's title, its first line, as the frame shows it. */
+const titleOf = (text: string): string =>
+  plainFrame(text).split('\n')[0] ?? 'no title'
+
+/** The Readout's footer line naming the file an opened Consultation is in. */
+const keptIn = (file: string): string =>
+  consultationKeptLine(file, paletteFor(false))
+
+/** `open` answering with `each`'s Consultation and file. */
+const openedAs = (each: ConsultationRow, shown = recordedSections) =>
+  vi.fn<JournalSteps['open']>(() =>
+    Promise.resolve({
+      outcome: 'opened' as const,
+      consultation: each.consultation,
+      sections: shown,
+      file: each.file,
+    }),
+  )
+
+/** `list` answering with each listing in turn, the last one again after. */
+const listedAs = (...listings: readonly JournalListing[]) => {
+  let at = 0
+  return vi.fn<JournalSteps['list']>(() => {
+    const shown = listings[Math.min(at, listings.length - 1)] ?? emptyListing
+    at += 1
+    return Promise.resolve({ outcome: 'listed' as const, listing: shown })
+  })
+}
+
+/** `remove` answering with each outcome in turn. */
+const removedAs = (
+  ...outcomes: readonly Awaited<ReturnType<JournalSteps['remove']>>[]
+) => {
+  let at = 0
+  return vi.fn<JournalSteps['remove']>(() => {
+    const outcome = outcomes[Math.min(at, outcomes.length - 1)] ?? {
+      outcome: 'deleted' as const,
+    }
+    at += 1
+    return Promise.resolve(outcome)
+  })
+}
+
+/** The ratified confirmation before deleting the row with `headline`. */
+const deleteAsked = (headline: string): ConfirmationWording => ({
+  title: deleteConsultationWording.title,
+  body: [headline, deleteConsultationWording.permanence],
+  prompt: deleteConsultationWording.prompt,
+})
+
+async function confirmationOn(
+  browser: Browser,
+  wording: ConfirmationWording,
+): Promise<void> {
+  await waitFor(() => {
+    expect(browser.plain()).toContain(wording.title)
+    for (const row of wording.body) expect(browser.plain()).toContain(row)
+    expect(browser.plain()).toContain(wording.prompt)
+  })
+  await waitForReady(vi.mocked(browser.props.onConfirmationReady ?? vi.fn()))
+}
+
+/** Waits for an opened Readout, titled `title`, and for its keys. */
+async function readoutOn(browser: Browser, title: string): Promise<void> {
+  await waitFor(() => {
+    expect(browser.plain()).toContain(title)
+    expect(browser.plain()).toContain(journalKeyHints.readout)
+  })
+  await waitForReady(vi.mocked(browser.props.onScreenReady ?? vi.fn()))
+}
+
+const screenReadyCalls = (browser: Browser): number =>
+  vi.mocked(browser.props.onScreenReady ?? vi.fn()).mock.calls.length
+
+const recordedTitle = 'Consultation · Recorded'
+
+describe('opening a Consultation', () => {
+  it('Enter opens the focused one by its Id: its Readout titled Recorded, the tabs unlocked, the footer naming its file', async () => {
+    const open = openedAs(embassyRow)
+    const browser = await browse(listing, { steps: { open } })
+    await browser.press(ARROW_DOWN)
+    await yieldMacrotask()
+    browser.stdin.write(ENTER)
+    await readoutOn(browser, recordedTitle)
+    expect(open).toHaveBeenCalledTimes(1)
+    expect(open).toHaveBeenCalledWith(embassy.id)
+    expect(browser.plain()).toContain(keptIn(embassyRow.file))
+    browser.stdin.write(TAB)
+    await waitFor(() =>
+      expect(browser.plain()).toContain(
+        titleOf(recordedSections.transformation),
+      ),
+    )
+    expect(browser.steps.remove).not.toHaveBeenCalled()
+    expect(browser.steps.list).not.toHaveBeenCalled()
+  })
+
+  it.each(
+    readoutCases
+      .filter((each) => each.consultation.origin === 'cast')
+      .map((each) => ({
+        name: each.name,
+        consultation: each.consultation,
+        sections: inkSectionsFixture(`ink-${each.name}.json`),
+      })),
+  )(
+    '$name: the title names its Division Method',
+    async ({ consultation, sections }) => {
+      const method =
+        consultation.origin === 'cast' ? consultation.divisionMethod : 'none'
+      const title = {
+        physical: 'Consultation · Physical Division',
+        virtual: 'Consultation · Virtual Division',
+        automatic: 'Consultation · Automatic Division',
+        none: 'no title',
+      }[method]
+      const cast: ConsultationRow = {
+        consultation,
+        standing: { receivedSequenceNumber: 1, name: '乾' },
+        emerging: undefined,
+        file: `/journal/${consultationFileName(consultation)}`,
+      }
+      const browser = await browse(
+        { rows: [cast], unreadable: [] },
+        { steps: { open: openedAs(cast, sections) } },
+      )
+      browser.stdin.write(ENTER)
+      await readoutOn(browser, title)
+      expect(browser.plain()).not.toContain(recordedTitle)
+    },
+  )
+
+  it('Escape on the Readout returns to the list, the same row focused', async () => {
+    const browser = await browse(listing, {
+      steps: { open: openedAs(festivalRow) },
+    })
+    await browser.press(ARROW_DOWN, ARROW_DOWN)
+    await yieldMacrotask()
+    browser.stdin.write(ENTER)
+    await readoutOn(browser, recordedTitle)
+    browser.stdin.write(ESCAPE)
+    await waitFor(() => {
+      expect(browser.plain()).toContain(granaryHeadline)
+      expect(browser.plain()).toContain(journalKeyHints.list)
+      expect(screenReadyCalls(browser)).toBe(2)
+    })
+    expect(browser.plain()).toContain(festivalRow.file)
+    expect(browser.props.onEnd).not.toHaveBeenCalled()
+  })
+
+  it('Escape on the Readout returns to the list with the filter as it was', async () => {
+    const browser = await browse(listing, {
+      steps: { open: openedAs(festivalRow) },
+    })
+    await openFilter(browser)
+    browser.stdin.write('will')
+    await waitFor(() => expect(browser.plain()).toContain('2 matches'))
+    await yieldMacrotask()
+    browser.stdin.write(ARROW_DOWN)
+    await waitFor(() => expect(browser.plain()).toContain(festivalRow.file))
+    await yieldMacrotask()
+    browser.stdin.write(ENTER)
+    await readoutOn(browser, recordedTitle)
+    browser.stdin.write(ESCAPE)
+    await waitFor(() => {
+      expect(browser.plain()).toContain('Filter: will')
+      expect(browser.plain()).toContain('2 matches')
+      expect(screenReadyCalls(browser)).toBe(2)
+    })
+    expect(browser.plain()).toContain(festivalRow.file)
+    expect(browser.plain()).not.toContain(granaryHeadline)
+  })
+
+  it.each([
+    { key: 'Ctrl+C', act: (browser: Browser) => browser.stdin.write(CTRL_C) },
+    {
+      key: 'a SIGINT',
+      act: (browser: Browser) => browser.interrupts.interrupt(),
+    },
+  ])('$key on the Readout quits at once', async ({ act }) => {
+    const browser = await browse(listing, {
+      steps: { open: openedAs(granaryRow) },
+    })
+    browser.stdin.write(ENTER)
+    await readoutOn(browser, recordedTitle)
+    act(browser)
+    await waitFor(() =>
+      expect(browser.props.onEnd).toHaveBeenCalledWith({ ending: 'quit' }),
+    )
+    expect(browser.props.onConfirmationReady).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    { key: 'Ctrl+C', act: (browser: Browser) => browser.stdin.write(CTRL_C) },
+    {
+      key: 'a SIGINT',
+      act: (browser: Browser) => browser.interrupts.interrupt(),
+    },
+  ])(
+    '$key while opening runs is held: the Readout still opens',
+    async ({ act }) => {
+      const held = deferred()
+      const started = deferred()
+      const open = vi.fn<JournalSteps['open']>(async () => {
+        started.settle()
+        await held.promise
+        return {
+          outcome: 'opened',
+          consultation: granary,
+          sections: recordedSections,
+          file: granaryRow.file,
+        }
+      })
+      const browser = await browse(listing, { steps: { open } })
+      browser.stdin.write(ENTER)
+      await started.promise
+      act(browser)
+      await yieldMacrotask()
+      expect(browser.props.onEnd).not.toHaveBeenCalled()
+      held.settle()
+      await readoutOn(browser, recordedTitle)
+      expect(browser.props.onEnd).not.toHaveBeenCalled()
+    },
+  )
+
+  it('a Consultation gone from the Journal: the gone note, and the Journal listed again', async () => {
+    const relisted: JournalListing = {
+      rows: [granaryRow, festivalRow],
+      unreadable: listing.unreadable,
+    }
+    const list = listedAs(relisted)
+    const browser = await browse(listing, {
+      steps: {
+        open: vi.fn<JournalSteps['open']>(() =>
+          Promise.resolve({ outcome: 'gone' as const }),
+        ),
+        list,
+      },
+    })
+    await browser.press(ARROW_DOWN)
+    await yieldMacrotask()
+    browser.stdin.write(ENTER)
+    await waitFor(() => {
+      expect(browser.plain()).toContain(journalNotes.gone)
+      expect(browser.plain()).toContain(
+        'Journal · 2 consultations · 1 unreadable',
+      )
+    })
+    expect(list).toHaveBeenCalledTimes(1)
+    expect(browser.plain()).not.toContain(embassyHeadline)
+    expect(browser.props.onEnd).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    { failure: 'catalogue' as const },
+    { failure: 'journal read' as const },
+  ])(
+    'opening fails with $failure: the screens end with it',
+    async ({ failure }) => {
+      const browser = await browse(listing, {
+        steps: {
+          open: vi.fn<JournalSteps['open']>(() =>
+            Promise.resolve({ outcome: 'failed' as const, failure }),
+          ),
+        },
+      })
+      browser.stdin.write(ENTER)
+      await waitFor(() =>
+        expect(browser.props.onEnd).toHaveBeenCalledWith({
+          ending: 'failed',
+          failure,
+        }),
+      )
+      expect(browser.props.onEnd).toHaveBeenCalledTimes(1)
+    },
+  )
+})
+
+describe('deleting a Consultation', () => {
+  it('Ctrl+D asks with the ratified confirmation; N keeps it and deletes nothing', async () => {
+    const browser = await browse(listing)
+    browser.stdin.write(CTRL_D)
+    await confirmationOn(browser, deleteAsked(granaryHeadline))
+    browser.stdin.write('n')
+    await waitFor(() =>
+      expect(browser.plain()).not.toContain(deleteConsultationWording.title),
+    )
+    expect(browser.plain()).toContain(granaryHeadline)
+    expect(browser.steps.remove).not.toHaveBeenCalled()
+    expect(browser.steps.list).not.toHaveBeenCalled()
+  })
+
+  it('Escape on the confirmation keeps it too', async () => {
+    const browser = await browse(listing)
+    browser.stdin.write(CTRL_D)
+    await confirmationOn(browser, deleteAsked(granaryHeadline))
+    browser.stdin.write(ESCAPE)
+    await waitFor(() =>
+      expect(browser.plain()).not.toContain(deleteConsultationWording.title),
+    )
+    expect(browser.steps.remove).not.toHaveBeenCalled()
+    expect(browser.props.onEnd).not.toHaveBeenCalled()
+  })
+
+  it('Y deletes it by its Id, lists the Journal again, shows the deleted note and focuses the row now in its place', async () => {
+    const relisted: JournalListing = {
+      rows: [embassyRow, festivalRow],
+      unreadable: listing.unreadable,
+    }
+    const remove = removedAs({ outcome: 'deleted' })
+    const list = listedAs(relisted)
+    const browser = await browse(listing, { steps: { remove, list } })
+    browser.stdin.write(CTRL_D)
+    await confirmationOn(browser, deleteAsked(granaryHeadline))
+    browser.stdin.write('y')
+    await waitFor(() => {
+      expect(browser.plain()).toContain(journalNotes.deleted)
+      expect(browser.plain()).toContain(
+        'Journal · 2 consultations · 1 unreadable',
+      )
+    })
+    expect(remove).toHaveBeenCalledTimes(1)
+    expect(remove).toHaveBeenCalledWith(granary.id)
+    expect(list).toHaveBeenCalledTimes(1)
+    expect(browser.plain()).not.toContain(granaryHeadline)
+    await yieldMacrotask()
+    browser.stdin.write('x')
+    await waitFor(() => expect(browser.plain()).toContain(embassyRow.file))
+  })
+
+  it('the last row deleted: the row now last is focused', async () => {
+    const noUnreadable: JournalListing = { ...listing, unreadable: [] }
+    const browser = await browse(noUnreadable, {
+      steps: {
+        remove: removedAs({ outcome: 'deleted' }),
+        list: listedAs({ rows: [granaryRow, embassyRow], unreadable: [] }),
+      },
+    })
+    await browser.press('G')
+    await yieldMacrotask()
+    browser.stdin.write(CTRL_D)
+    await confirmationOn(browser, deleteAsked(festivalHeadline))
+    browser.stdin.write('y')
+    await waitFor(() => expect(browser.plain()).toContain(journalNotes.deleted))
+    await yieldMacrotask()
+    browser.stdin.write('x')
+    await waitFor(() => expect(browser.plain()).toContain(embassyRow.file))
+  })
+
+  it('the only row deleted: the empty-Journal text and the deleted note', async () => {
+    const browser = await browse(
+      { rows: [granaryRow], unreadable: [] },
+      {
+        steps: {
+          remove: removedAs({ outcome: 'deleted' }),
+          list: listedAs(emptyListing),
+        },
+      },
+    )
+    browser.stdin.write(CTRL_D)
+    await confirmationOn(browser, deleteAsked(granaryHeadline))
+    browser.stdin.write('y')
+    await waitFor(() => {
+      expect(browser.plain()).toContain(journalNotes.deleted)
+      for (const text of emptyJournalLines)
+        expect(browser.plain()).toContain(text)
+    })
+  })
+
+  it('a deletion that fails stays with the deleteFailed note; Ctrl+D asks again, and Y deletes', async () => {
+    const remove = removedAs({ outcome: 'not deleted' }, { outcome: 'deleted' })
+    const list = listedAs({ rows: [embassyRow, festivalRow], unreadable: [] })
+    const browser = await browse(listing, { steps: { remove, list } })
+    browser.stdin.write(CTRL_D)
+    await confirmationOn(browser, deleteAsked(granaryHeadline))
+    browser.stdin.write('y')
+    await waitFor(() =>
+      expect(browser.plain()).toContain(journalNotes.deleteFailed),
+    )
+    expect(list).not.toHaveBeenCalled()
+    expect(browser.plain()).toContain(granaryHeadline)
+    expect(browser.props.onEnd).not.toHaveBeenCalled()
+    await yieldMacrotask()
+    browser.stdin.write(CTRL_D)
+    await waitFor(() =>
+      expect(browser.props.onConfirmationReady).toHaveBeenCalledTimes(2),
+    )
+    browser.stdin.write('y')
+    await waitFor(() => expect(browser.plain()).toContain(journalNotes.deleted))
+    expect(remove).toHaveBeenCalledTimes(2)
+    expect(list).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    { key: 'Ctrl+C', act: (browser: Browser) => browser.stdin.write(CTRL_C) },
+    {
+      key: 'a SIGINT',
+      act: (browser: Browser) => browser.interrupts.interrupt(),
+    },
+  ])('$key while the confirmation is open does nothing', async ({ act }) => {
+    const browser = await browse(listing)
+    browser.stdin.write(CTRL_D)
+    await confirmationOn(browser, deleteAsked(granaryHeadline))
+    act(browser)
+    await yieldMacrotask()
+    expect(browser.props.onEnd).not.toHaveBeenCalled()
+    expect(browser.plain()).toContain(deleteConsultationWording.prompt)
+    browser.stdin.write('n')
+    await waitFor(() =>
+      expect(browser.plain()).not.toContain(deleteConsultationWording.title),
+    )
+    expect(browser.steps.remove).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    { key: 'Ctrl+C', act: (browser: Browser) => browser.stdin.write(CTRL_C) },
+    {
+      key: 'a SIGINT',
+      act: (browser: Browser) => browser.interrupts.interrupt(),
+    },
+  ])(
+    '$key while deleting runs is held: the deletion completes and the list stays',
+    async ({ act }) => {
+      const held = deferred()
+      const started = deferred()
+      const remove = vi.fn<JournalSteps['remove']>(async () => {
+        started.settle()
+        await held.promise
+        return { outcome: 'deleted' }
+      })
+      const browser = await browse(listing, {
+        steps: {
+          remove,
+          list: listedAs({ rows: [embassyRow, festivalRow], unreadable: [] }),
+        },
+      })
+      browser.stdin.write(CTRL_D)
+      await confirmationOn(browser, deleteAsked(granaryHeadline))
+      browser.stdin.write('y')
+      await started.promise
+      act(browser)
+      await yieldMacrotask()
+      held.settle()
+      await waitFor(() =>
+        expect(browser.plain()).toContain(journalNotes.deleted),
+      )
+      expect(browser.props.onEnd).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each([
+    {
+      shown: 'the Clock fails for the Deletion Record',
+      steps: {
+        remove: vi.fn<JournalSteps['remove']>(() =>
+          Promise.resolve({
+            outcome: 'failed' as const,
+            failure: 'clock' as const,
+          }),
+        ),
+      },
+      failure: 'clock' as const,
+    },
+    {
+      shown: 'the Journal cannot be listed again',
+      steps: {
+        remove: removedAs({ outcome: 'deleted' }),
+        list: vi.fn<JournalSteps['list']>(() =>
+          Promise.resolve({
+            outcome: 'failed' as const,
+            failure: 'journal read' as const,
+          }),
+        ),
+      },
+      failure: 'journal read' as const,
+    },
+  ])('$shown: the screens end with it', async ({ steps, failure }) => {
+    const browser = await browse(listing, { steps })
+    browser.stdin.write(CTRL_D)
+    await confirmationOn(browser, deleteAsked(granaryHeadline))
+    browser.stdin.write('y')
+    await waitFor(() =>
+      expect(browser.props.onEnd).toHaveBeenCalledWith({
+        ending: 'failed',
+        failure,
+      }),
+    )
+    expect(browser.props.onEnd).toHaveBeenCalledTimes(1)
+  })
+
+  it('the confirmation shows a Query’s control characters as U+FFFD', async () => {
+    const row: ConsultationRow = {
+      ...granaryRow,
+      consultation: recorded(
+        '0003',
+        granary.divinedAt,
+        'Will the granary\u001B]0;owned\u0007 hold?',
+        granary.transformation,
+      ),
+    }
+    const browser = await browse({ rows: [row], unreadable: [] })
+    browser.stdin.write(CTRL_D)
+    await confirmationOn(
+      browser,
+      deleteAsked(
+        `[2026-11-02 21:14] Will the granary${replacement}]0;owned${replacement} hold?`,
+      ),
+    )
+    expect(browser.frame()).not.toContain('\u001B]')
+    expect(browser.frame()).not.toContain('\u0007')
+  })
+})
+
 // --- The run --------------------------------------------------------------
 
 afterEach(removeTemporaryJournals)
@@ -1006,7 +1533,7 @@ afterEach(() => {
 /** Keeps `consultations` in the Journal folder through a fresh real Store. */
 async function keepAll(
   journalFolder: string,
-  consultations: readonly RecordedConsultation[],
+  consultations: readonly Consultation[],
 ): Promise<void> {
   const { consultationStore } = markdownConsultationStore({
     journalFolder,
@@ -1140,7 +1667,7 @@ async function endedUnmounted(started: Started): Promise<ExitCode> {
   return outcome.value
 }
 
-const keptPath = (journalFolder: string, consultation: RecordedConsultation) =>
+const keptPath = (journalFolder: string, consultation: Consultation) =>
   path.resolve(journalFolder, consultationFileName(consultation))
 
 const streamEndings = [
@@ -1438,4 +1965,384 @@ describe('the run through the entry point', () => {
       expect(run.terminal.stderr()).toBe('')
     },
   )
+})
+
+// --- Opening and deleting, in the run -------------------------------------
+
+const clockFailed = line(portFailureLine(command, 'the Clock cannot be read'))
+
+/** The moment `portsOver`'s Clock reads, which a Deletion Record holds. */
+const clockMoment = moment(Date.UTC(2026, 10, 30), '+00:00')
+
+/** A fresh Store over the Journal folder: what it lists and has deleted. */
+function freshStore(journalFolder: string) {
+  return markdownConsultationStore({
+    journalFolder,
+    renderBody: markdownBodyRenderer({
+      scriptureCatalogue: bundledScriptureCatalogue,
+    }),
+  }).consultationStore
+}
+
+/** The ports with the Store's `remove` held until `release`. */
+function withRemoveHeld(ports: CommandPorts) {
+  const started = deferred()
+  const released = deferred()
+  const store = ports.consultationStore
+  return {
+    ports: {
+      ...ports,
+      consultationStore: {
+        ...store,
+        remove: async (
+          ...args: Parameters<CommandPorts['consultationStore']['remove']>
+        ) => {
+          started.settle()
+          await released.promise
+          return store.remove(...args)
+        },
+      },
+    },
+    started: started.promise,
+    release: released.settle,
+  }
+}
+
+type Run = Awaited<ReturnType<typeof start>>
+
+async function openedInRun(run: Run, title: string): Promise<void> {
+  await waitFor(() => {
+    expect(run.browser.plain()).toContain(title)
+    expect(run.browser.plain()).toContain(journalKeyHints.readout)
+  })
+  await waitForReady(run.browser.onScreenReady)
+}
+
+async function deleteAskedInRun(run: Run, headline: string): Promise<void> {
+  await waitFor(() => {
+    expect(run.browser.plain()).toContain(deleteConsultationWording.title)
+    expect(run.browser.plain()).toContain(headline)
+    expect(run.browser.plain()).toContain(deleteConsultationWording.prompt)
+  })
+  await waitForReady(run.browser.onConfirmationReady)
+}
+
+const physicalCase = readoutCases.find(
+  (each) => each.name === 'cast-several-moving',
+)?.consultation
+
+describe('the run: opening a Consultation', () => {
+  it('Enter reloads it and shows its Readout, the footer naming its file; opening writes nothing, a drifted body included', async () => {
+    const journalFolder = await temporaryJournal()
+    await keepAll(journalFolder, [granary, embassy])
+    const file = keptPath(journalFolder, granary)
+    const drifted = `${await readFile(file, 'utf8')}\nA line no renderer wrote.\n`
+    await writeFile(file, drifted)
+    const before = await filesIn(journalFolder)
+    const touched: string[] = []
+    const run = await start({ ports: portsOver(journalFolder, touched) })
+    run.browser.stdin.write(ENTER)
+    await openedInRun(run, recordedTitle)
+    expect(run.browser.plain()).toContain(keptIn(file))
+    expect(touched).not.toContain('Clock')
+    run.browser.stdin.write(ESCAPE)
+    await waitFor(() => {
+      expect(run.browser.plain()).toContain(granaryHeadline)
+      expect(run.browser.onScreenReady).toHaveBeenCalledTimes(2)
+    })
+    run.browser.stdin.write(ESCAPE)
+    expect(await run.exitCode()).toBe(0)
+    expect(run.terminal.stderr()).toBe('')
+    expect(await filesIn(journalFolder)).toEqual(before)
+    expect(await readFile(file, 'utf8')).toBe(drifted)
+  })
+
+  it('a Cast Consultation’s Readout is titled by its Division Method', async () => {
+    if (physicalCase === undefined) throw new Error('no physical case')
+    const journalFolder = await temporaryJournal()
+    await keepAll(journalFolder, [physicalCase])
+    const run = await start({ ports: portsOver(journalFolder, []) })
+    run.browser.stdin.write(ENTER)
+    await openedInRun(run, 'Consultation · Physical Division')
+    run.browser.stdin.write(CTRL_C)
+    expect(await run.exitCode()).toBe(0)
+  })
+
+  it('a Consultation whose file is gone: the gone note, and the Journal listed again', async () => {
+    const journalFolder = await temporaryJournal()
+    await keepAll(journalFolder, [granary, embassy])
+    const run = await start({ ports: portsOver(journalFolder, []) })
+    await rm(keptPath(journalFolder, granary))
+    run.browser.stdin.write(ENTER)
+    await waitFor(() => {
+      expect(run.browser.plain()).toContain(journalNotes.gone)
+      expect(run.browser.plain()).toContain(
+        'Journal · 1 consultation · 0 unreadable',
+      )
+    })
+    run.browser.stdin.write(ESCAPE)
+    expect(await run.exitCode()).toBe(0)
+  })
+
+  it('the Catalogue fails while the Readout is built: its one line, exit 1', async () => {
+    const journalFolder = await temporaryJournal()
+    await keepAll(journalFolder, [granary])
+    const run = await start({
+      ports: portsOver(journalFolder, [], {
+        scriptureCatalogue: {
+          ...bundledScriptureCatalogue,
+          passageTexts: failing,
+        },
+      }),
+    })
+    run.browser.stdin.write(ENTER)
+    expect(await run.exitCode()).toBe(1)
+    expect(run.terminal.stderr()).toBe(catalogueFailed)
+  })
+
+  it('the Journal cannot be read when it reloads the Consultation: its one line, exit 1', async () => {
+    const journalFolder = await temporaryJournal()
+    await keepAll(journalFolder, [granary])
+    const ports = portsOver(journalFolder, [])
+    const run = await start({
+      ports: {
+        ...ports,
+        consultationStore: {
+          ...ports.consultationStore,
+          get: () => Promise.reject(new Error('an invented read failure')),
+        },
+      },
+    })
+    run.browser.stdin.write(ENTER)
+    expect(await run.exitCode()).toBe(1)
+    expect(run.terminal.stderr()).toBe(journalReadFailed)
+  })
+
+  it.each(streamEndings)(
+    '$stream on an opened Readout: its line below the screen, exit 1',
+    async ({ act, expected }) => {
+      const journalFolder = await temporaryJournal()
+      await keepAll(journalFolder, [granary])
+      const run = await start({ ports: portsOver(journalFolder, []) })
+      run.browser.stdin.write(ENTER)
+      await openedInRun(run, recordedTitle)
+      act(run.terminal)
+      expect(await run.exitCode()).toBe(1)
+      expect(run.terminal.stderr()).toBe(expected)
+    },
+  )
+})
+
+describe('the run: deleting a Consultation', () => {
+  it('Y deletes it, keeping a Deletion Record stamped by the Clock at Y; the list read again, the next row focused', async () => {
+    const journalFolder = await temporaryJournal()
+    await keepAll(journalFolder, [granary, embassy])
+    const touched: string[] = []
+    const run = await start({ ports: portsOver(journalFolder, touched) })
+    run.browser.stdin.write(CTRL_D)
+    await deleteAskedInRun(run, granaryHeadline)
+    expect(touched).not.toContain('Clock')
+    run.browser.stdin.write('y')
+    await waitFor(() => {
+      expect(run.browser.plain()).toContain(journalNotes.deleted)
+      expect(run.browser.plain()).toContain(
+        'Journal · 1 consultation · 0 unreadable',
+      )
+    })
+    expect(touched.filter((port) => port === 'Clock')).toHaveLength(1)
+    await yieldMacrotask()
+    run.browser.stdin.write('x')
+    await waitFor(() =>
+      expect(run.browser.plain()).toContain(keptPath(journalFolder, embassy)),
+    )
+    run.browser.stdin.write(ESCAPE)
+    expect(await run.exitCode()).toBe(0)
+    expect(run.terminal.stderr()).toBe('')
+    const store = freshStore(journalFolder)
+    expect(await keptConsultations(journalFolder)).toStrictEqual([embassy])
+    expect(await store.deletionRecords()).toStrictEqual([
+      { consultationId: granary.id, deletedAt: clockMoment },
+    ])
+  })
+
+  it('N keeps it: nothing deleted, the Clock unread', async () => {
+    const journalFolder = await temporaryJournal()
+    await keepAll(journalFolder, [granary])
+    const before = await filesIn(journalFolder)
+    const touched: string[] = []
+    const run = await start({ ports: portsOver(journalFolder, touched) })
+    run.browser.stdin.write(CTRL_D)
+    await deleteAskedInRun(run, granaryHeadline)
+    run.browser.stdin.write('n')
+    await waitFor(() =>
+      expect(run.browser.plain()).not.toContain(
+        deleteConsultationWording.title,
+      ),
+    )
+    run.browser.stdin.write(ESCAPE)
+    expect(await run.exitCode()).toBe(0)
+    expect(await filesIn(journalFolder)).toEqual(before)
+    expect(touched).not.toContain('Clock')
+  })
+
+  it('the only Consultation deleted: the empty-Journal text and the deleted note', async () => {
+    const journalFolder = await temporaryJournal()
+    await keepAll(journalFolder, [granary])
+    const run = await start({ ports: portsOver(journalFolder, []) })
+    run.browser.stdin.write(CTRL_D)
+    await deleteAskedInRun(run, granaryHeadline)
+    run.browser.stdin.write('y')
+    await waitFor(() => {
+      expect(run.browser.plain()).toContain(journalNotes.deleted)
+      for (const text of emptyJournalLines)
+        expect(run.browser.plain()).toContain(text)
+    })
+    run.browser.stdin.write(ESCAPE)
+    expect(await run.exitCode()).toBe(0)
+  })
+
+  it('the Store cannot remove it: the deleteFailed note, the row kept; Ctrl+D and Y try again', async () => {
+    const journalFolder = await temporaryJournal()
+    await keepAll(journalFolder, [granary])
+    const ports = portsOver(journalFolder, [])
+    let refusals = 1
+    const run = await start({
+      ports: {
+        ...ports,
+        consultationStore: {
+          ...ports.consultationStore,
+          remove: (record) => {
+            if (refusals > 0) {
+              refusals -= 1
+              return Promise.reject(new Error('an invented write failure'))
+            }
+            return ports.consultationStore.remove(record)
+          },
+        },
+      },
+    })
+    run.browser.stdin.write(CTRL_D)
+    await deleteAskedInRun(run, granaryHeadline)
+    run.browser.stdin.write('y')
+    await waitFor(() =>
+      expect(run.browser.plain()).toContain(journalNotes.deleteFailed),
+    )
+    expect(run.browser.plain()).toContain(granaryHeadline)
+    await yieldMacrotask()
+    run.browser.stdin.write(CTRL_D)
+    await waitFor(() =>
+      expect(run.browser.onConfirmationReady).toHaveBeenCalledTimes(2),
+    )
+    run.browser.stdin.write('y')
+    await waitFor(() =>
+      expect(run.browser.plain()).toContain(journalNotes.deleted),
+    )
+    run.browser.stdin.write(ESCAPE)
+    expect(await run.exitCode()).toBe(0)
+    expect(await keptConsultations(journalFolder)).toEqual([])
+  })
+
+  it('the Clock fails at Y: its one line, exit 1, nothing deleted', async () => {
+    const journalFolder = await temporaryJournal()
+    await keepAll(journalFolder, [granary])
+    const before = await filesIn(journalFolder)
+    const run = await start({
+      ports: portsOver(journalFolder, [], {
+        clock: {
+          now: () => {
+            throw new Error('an invented Clock failure')
+          },
+        },
+      }),
+    })
+    run.browser.stdin.write(CTRL_D)
+    await deleteAskedInRun(run, granaryHeadline)
+    run.browser.stdin.write('y')
+    expect(await run.exitCode()).toBe(1)
+    expect(run.terminal.stderr()).toBe(clockFailed)
+    expect(await filesIn(journalFolder)).toEqual(before)
+  })
+
+  it.each(streamEndings)(
+    '$stream while the confirmation is open: its line, exit 1, nothing deleted',
+    async ({ act, expected }) => {
+      const journalFolder = await temporaryJournal()
+      await keepAll(journalFolder, [granary])
+      const before = await filesIn(journalFolder)
+      const run = await start({ ports: portsOver(journalFolder, []) })
+      run.browser.stdin.write(CTRL_D)
+      await deleteAskedInRun(run, granaryHeadline)
+      act(run.terminal)
+      expect(await run.exitCode()).toBe(1)
+      expect(run.terminal.stderr()).toBe(expected)
+      expect(await filesIn(journalFolder)).toEqual(before)
+    },
+  )
+
+  it.each(streamEndings)(
+    '$stream while the deletion runs: the deletion completes, then its line, exit 1',
+    async ({ act, expected }) => {
+      const journalFolder = await temporaryJournal()
+      await keepAll(journalFolder, [granary])
+      const held = withRemoveHeld(portsOver(journalFolder, []))
+      const run = await start({ ports: held.ports })
+      run.browser.stdin.write(CTRL_D)
+      await deleteAskedInRun(run, granaryHeadline)
+      run.browser.stdin.write('y')
+      await held.started
+      act(run.terminal)
+      await yieldMacrotask()
+      expect(run.terminal.stderr()).toBe('')
+      held.release()
+      expect(await run.exitCode()).toBe(1)
+      expect(run.terminal.stderr()).toBe(expected)
+      const store = freshStore(journalFolder)
+      expect(await keptConsultations(journalFolder)).toEqual([])
+      expect(await store.deletionRecords()).toStrictEqual([
+        { consultationId: granary.id, deletedAt: clockMoment },
+      ])
+    },
+  )
+
+  it('Ctrl+C while the deletion runs is held: the deletion completes and the list stays', async () => {
+    const journalFolder = await temporaryJournal()
+    await keepAll(journalFolder, [granary, embassy])
+    const held = withRemoveHeld(portsOver(journalFolder, []))
+    const run = await start({ ports: held.ports })
+    run.browser.stdin.write(CTRL_D)
+    await deleteAskedInRun(run, granaryHeadline)
+    run.browser.stdin.write('y')
+    await held.started
+    run.browser.stdin.write(CTRL_C)
+    await yieldMacrotask()
+    held.release()
+    await waitFor(() =>
+      expect(run.browser.plain()).toContain(journalNotes.deleted),
+    )
+    expect(run.browser.unmounted()).toBe(false)
+    run.browser.stdin.write(ESCAPE)
+    expect(await run.exitCode()).toBe(0)
+  })
+
+  it('the confirmation shows a kept Query’s control characters as U+FFFD', async () => {
+    const journalFolder = await temporaryJournal()
+    const odd = recorded(
+      '0007',
+      granary.divinedAt,
+      'Will the granary\u001B]0;owned\u0007 hold?',
+      granary.transformation,
+    )
+    await keepAll(journalFolder, [odd])
+    const run = await start({ ports: portsOver(journalFolder, []) })
+    run.browser.stdin.write(CTRL_D)
+    await deleteAskedInRun(
+      run,
+      `[2026-11-02 21:14] Will the granary${replacement}]0;owned${replacement} hold?`,
+    )
+    expect(run.browser.frame()).not.toContain('\u001B]')
+    run.browser.stdin.write('n')
+    await yieldMacrotask()
+    run.browser.stdin.write(ESCAPE)
+    expect(await run.exitCode()).toBe(0)
+  })
 })
