@@ -1,10 +1,6 @@
 import type { ConsultationStore } from '@hexagram/application/consultation-store'
 
-import type {
-  CommandIo,
-  CommandPorts,
-  ExitCode,
-} from '#src/commands/entry-point.js'
+import type { CommandIo, ExitCode } from '#src/commands/entry-point.js'
 import { endWith } from '#src/commands/frame.js'
 import { journalFailureLine } from '#src/commands/maintenance-reports.js'
 import { composeCli } from '#src/composition-root.js'
@@ -17,7 +13,9 @@ import { composeCli } from '#src/composition-root.js'
  */
 
 /** The use cases over the ports, their Store's failures told apart. */
-export function useCases(ports: CommandPorts): ReturnType<typeof composeCli> {
+export function useCases(
+  ports: Parameters<typeof composeCli>[0],
+): ReturnType<typeof composeCli> {
   return composeCli({
     ...ports,
     consultationStore: tellingFailures(ports.consultationStore),
