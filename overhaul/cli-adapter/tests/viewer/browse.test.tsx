@@ -29,6 +29,7 @@ import type {
   CommandPorts,
   ExitCode,
 } from '#src/commands/entry-point.js'
+import type { FullScreenOutcome } from '#src/commands/full-screen.js'
 import * as historyCommand from '#src/commands/hexagram-history.js'
 import { historyFullScreenRun } from '#src/commands/history-full-screen.js'
 import {
@@ -1618,7 +1619,8 @@ const stdoutLine = line(stdoutUnwritableLine(command))
 interface Started {
   readonly terminal: Terminal
   readonly screen: RecordingMount
-  readonly running: Promise<PromiseSettledResult<ExitCode>>
+  /** How the full-screen run ended, or the entry point's exit code. */
+  readonly running: Promise<PromiseSettledResult<FullScreenOutcome | ExitCode>>
 }
 
 /**
@@ -1672,7 +1674,7 @@ async function start(options: Parameters<typeof startRun>[0]) {
     }),
   ])
   await waitForReady(browser.onReady)
-  const exitCode = async (): Promise<ExitCode> => {
+  const exitCode = async (): Promise<FullScreenOutcome | ExitCode> => {
     const outcome = await running
     expect(terminal.listening()).toEqual({
       stdinData: 0,
@@ -1694,7 +1696,9 @@ async function start(options: Parameters<typeof startRun>[0]) {
 }
 
 /** The run's ending when it ends before drawing anything. */
-async function endedUnmounted(started: Started): Promise<ExitCode> {
+async function endedUnmounted(
+  started: Started,
+): Promise<FullScreenOutcome | ExitCode> {
   const outcome = await started.running
   if (outcome.status === 'rejected') throw outcome.reason
   expect(started.screen.screens).toEqual([])
@@ -1754,7 +1758,7 @@ describe('the run: the Journal read before anything is drawn', () => {
     expect(touched).not.toContain('Random Source')
 
     run.browser.stdin.write(ESCAPE)
-    expect(await run.exitCode()).toBe(0)
+    expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
     expect(run.terminal.stderr()).toBe('')
     expect(run.terminal.stdout()).toBe('')
     expect(await filesIn(journalFolder)).toEqual(before)
@@ -1797,7 +1801,10 @@ describe('the run: the Journal read before anything is drawn', () => {
     await waitFor(() => expect(browser.plain()).toContain(granaryHeadline))
     browser.stdin.write(ESCAPE)
     const outcome = await started.running
-    expect(outcome).toEqual({ status: 'fulfilled', value: 0 })
+    expect(outcome).toEqual({
+      status: 'fulfilled',
+      value: { exitCode: 0, interrupted: false },
+    })
   })
 
   it('the Journal cannot be read: its one line, exit 1, nothing drawn', async () => {
@@ -1812,7 +1819,10 @@ describe('the run: the Journal read before anything is drawn', () => {
         },
       },
     })
-    expect(await endedUnmounted(started)).toBe(1)
+    expect(await endedUnmounted(started)).toEqual({
+      exitCode: 1,
+      interrupted: false,
+    })
     expect(started.terminal.stderr()).toBe(journalReadFailed)
     expect(started.terminal.stdout()).toBe('')
   })
@@ -1831,7 +1841,10 @@ describe('the run: the Journal read before anything is drawn', () => {
         },
       }),
     })
-    expect(await endedUnmounted(started)).toBe(1)
+    expect(await endedUnmounted(started)).toEqual({
+      exitCode: 1,
+      interrupted: false,
+    })
     expect(started.terminal.stderr()).toBe(catalogueFailed)
     expect(started.terminal.stdout()).toBe('')
   })
@@ -1844,7 +1857,7 @@ describe('the run: the Journal read before anything is drawn', () => {
         expect(run.browser.plain()).toContain(text)
     })
     run.browser.stdin.write(ESCAPE)
-    expect(await run.exitCode()).toBe(0)
+    expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
     expect(run.terminal.stderr()).toBe('')
     expect(await filesIn(path.dirname(journalFolder))).toEqual([])
   })
@@ -1867,7 +1880,7 @@ describe('the run: the footer names the focused row’s file', () => {
       )
     })
     run.browser.stdin.write(ESCAPE)
-    expect(await run.exitCode()).toBe(0)
+    expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
   })
 })
 
@@ -1895,7 +1908,7 @@ describe('the run: an Unreadable file', () => {
     expect(run.browser.onConfirmationReady).not.toHaveBeenCalled()
 
     run.browser.stdin.write(ESCAPE)
-    expect(await run.exitCode()).toBe(0)
+    expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
     expect(await filesIn(journalFolder)).toEqual(before)
     expect(touched).not.toContain('Clock')
   })
@@ -1908,17 +1921,29 @@ interface Running {
 
 describe('the run: quitting', () => {
   it.each([
-    { key: 'Escape', act: (run: Running) => run.browser.stdin.write(ESCAPE) },
-    { key: 'Ctrl+C', act: (run: Running) => run.browser.stdin.write(CTRL_C) },
-    { key: 'a SIGINT', act: (run: Running) => run.terminal.interrupt() },
+    {
+      key: 'Escape',
+      act: (run: Running) => run.browser.stdin.write(ESCAPE),
+      interrupted: false,
+    },
+    {
+      key: 'Ctrl+C',
+      act: (run: Running) => run.browser.stdin.write(CTRL_C),
+      interrupted: true,
+    },
+    {
+      key: 'a SIGINT',
+      act: (run: Running) => run.terminal.interrupt(),
+      interrupted: true,
+    },
   ])(
     '$key on the list: the screen taken down, nothing written, exit 0',
-    async ({ act }) => {
+    async ({ act, interrupted }) => {
       const journalFolder = await temporaryJournal()
       await keepAll(journalFolder, [granary])
       const run = await start({ ports: portsOver(journalFolder, []) })
       act(run)
-      expect(await run.exitCode()).toBe(0)
+      expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted })
       expect(run.terminal.stderr()).toBe('')
       expect(run.terminal.stdout()).toBe('')
     },
@@ -1933,7 +1958,7 @@ describe('the run: a stream that ends or fails', () => {
       await keepAll(journalFolder, [granary])
       const run = await start({ ports: portsOver(journalFolder, []) })
       act(run.terminal)
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       expect(run.terminal.stderr()).toBe(expected)
       expect(run.terminal.stdout()).toBe('')
     },
@@ -1948,7 +1973,7 @@ describe('the run: a stream that ends or fails', () => {
       run.browser.stdin.write('/')
       await waitFor(() => expect(run.browser.plain()).toContain('Filter:'))
       act(run.terminal)
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       expect(run.terminal.stderr()).toBe(expected)
     },
   )
@@ -1966,7 +1991,7 @@ describe('the run: NO_COLOR', () => {
     expect(run.browser.mode).toBe('full-screen, no colour, typed input')
     expect(colourParameters(run.browser.frame())).toEqual([])
     run.browser.stdin.write(ESCAPE)
-    expect(await run.exitCode()).toBe(0)
+    expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
   })
 })
 
@@ -2085,7 +2110,7 @@ describe('the run: opening a Consultation', () => {
       expect(run.browser.onScreenReady).toHaveBeenCalledTimes(2)
     })
     run.browser.stdin.write(ESCAPE)
-    expect(await run.exitCode()).toBe(0)
+    expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
     expect(run.terminal.stderr()).toBe('')
     expect(await filesIn(journalFolder)).toEqual(before)
     expect(await readFile(file, 'utf8')).toBe(drifted)
@@ -2099,7 +2124,7 @@ describe('the run: opening a Consultation', () => {
     run.browser.stdin.write(ENTER)
     await openedInRun(run, 'Consultation · Physical Division')
     run.browser.stdin.write(CTRL_C)
-    expect(await run.exitCode()).toBe(0)
+    expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: true })
   })
 
   it('a Consultation whose file is gone: the gone note, and the Journal listed again', async () => {
@@ -2115,7 +2140,7 @@ describe('the run: opening a Consultation', () => {
       )
     })
     run.browser.stdin.write(ESCAPE)
-    expect(await run.exitCode()).toBe(0)
+    expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
   })
 
   it('the Catalogue fails while the Readout is built: its one line, exit 1', async () => {
@@ -2130,7 +2155,7 @@ describe('the run: opening a Consultation', () => {
       }),
     })
     run.browser.stdin.write(ENTER)
-    expect(await run.exitCode()).toBe(1)
+    expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
     expect(run.terminal.stderr()).toBe(catalogueFailed)
   })
 
@@ -2148,7 +2173,7 @@ describe('the run: opening a Consultation', () => {
       },
     })
     run.browser.stdin.write(ENTER)
-    expect(await run.exitCode()).toBe(1)
+    expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
     expect(run.terminal.stderr()).toBe(journalReadFailed)
   })
 
@@ -2161,7 +2186,7 @@ describe('the run: opening a Consultation', () => {
       run.browser.stdin.write(ENTER)
       await openedInRun(run, recordedTitle)
       act(run.terminal)
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       expect(run.terminal.stderr()).toBe(expected)
     },
   )
@@ -2190,7 +2215,7 @@ describe('the run: deleting a Consultation', () => {
       expect(run.browser.plain()).toContain(keptPath(journalFolder, embassy)),
     )
     run.browser.stdin.write(ESCAPE)
-    expect(await run.exitCode()).toBe(0)
+    expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
     expect(run.terminal.stderr()).toBe('')
     const store = freshStore(journalFolder)
     expect(await keptConsultations(journalFolder)).toStrictEqual([embassy])
@@ -2214,7 +2239,7 @@ describe('the run: deleting a Consultation', () => {
       ),
     )
     run.browser.stdin.write(ESCAPE)
-    expect(await run.exitCode()).toBe(0)
+    expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
     expect(await filesIn(journalFolder)).toEqual(before)
     expect(touched).not.toContain('Clock')
   })
@@ -2232,7 +2257,7 @@ describe('the run: deleting a Consultation', () => {
         expect(run.browser.plain()).toContain(text)
     })
     run.browser.stdin.write(ESCAPE)
-    expect(await run.exitCode()).toBe(0)
+    expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
   })
 
   it('the Store cannot remove it: the deleteFailed note, the row kept; Ctrl+D and Y try again', async () => {
@@ -2272,7 +2297,7 @@ describe('the run: deleting a Consultation', () => {
       expect(run.browser.plain()).toContain(journalNotes.deleted),
     )
     run.browser.stdin.write(ESCAPE)
-    expect(await run.exitCode()).toBe(0)
+    expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
     expect(await keptConsultations(journalFolder)).toEqual([])
   })
 
@@ -2292,7 +2317,7 @@ describe('the run: deleting a Consultation', () => {
     run.browser.stdin.write(CTRL_D)
     await deleteAskedInRun(run, granaryHeadline)
     run.browser.stdin.write('y')
-    expect(await run.exitCode()).toBe(1)
+    expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
     expect(run.terminal.stderr()).toBe(clockFailed)
     expect(await filesIn(journalFolder)).toEqual(before)
   })
@@ -2307,7 +2332,7 @@ describe('the run: deleting a Consultation', () => {
       run.browser.stdin.write(CTRL_D)
       await deleteAskedInRun(run, granaryHeadline)
       act(run.terminal)
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       expect(run.terminal.stderr()).toBe(expected)
       expect(await filesIn(journalFolder)).toEqual(before)
     },
@@ -2328,7 +2353,7 @@ describe('the run: deleting a Consultation', () => {
       await yieldMacrotask()
       expect(run.terminal.stderr()).toBe('')
       held.release()
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       expect(run.terminal.stderr()).toBe(expected)
       const store = freshStore(journalFolder)
       expect(await keptConsultations(journalFolder)).toEqual([])
@@ -2355,7 +2380,7 @@ describe('the run: deleting a Consultation', () => {
     )
     expect(run.browser.unmounted()).toBe(false)
     run.browser.stdin.write(ESCAPE)
-    expect(await run.exitCode()).toBe(0)
+    expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
   })
 
   it('the confirmation shows a kept Query’s control characters as U+FFFD', async () => {
@@ -2377,7 +2402,7 @@ describe('the run: deleting a Consultation', () => {
     run.browser.stdin.write('n')
     await yieldMacrotask()
     run.browser.stdin.write(ESCAPE)
-    expect(await run.exitCode()).toBe(0)
+    expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
   })
 })
 
@@ -2460,7 +2485,10 @@ describe('the run: opening and deleting, further rows', () => {
       try {
         await waitFor(() => expect(getting).toBe(true))
         act(run.terminal)
-        expect(await run.exitCode()).toBe(1)
+        expect(await run.exitCode()).toEqual({
+          exitCode: 1,
+          interrupted: false,
+        })
         expect(run.terminal.stderr()).toBe(expected)
         expect(await filesIn(journalFolder)).toEqual(before)
         expect(await readFile(file, 'utf8')).toBe(bytes)
@@ -2505,7 +2533,7 @@ describe('the run: opening and deleting, further rows', () => {
     run.browser.stdin.write(CTRL_D)
     await deleteAskedInRun(run, granaryHeadline)
     run.browser.stdin.write('y')
-    expect(await run.exitCode()).toBe(1)
+    expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
     expect(run.terminal.stderr()).toBe(catalogueFailed)
     expect(await filesIn(journalFolder)).not.toContain(
       consultationFileName(granary),
@@ -2604,7 +2632,7 @@ describe('the run: quitting while the Journal is listed again after a deletion',
         await yieldMacrotask()
         act(run)
         await waitFor(() => expect(run.browser.unmounted()).toBe(true))
-        expect(await run.exitCode()).toBe(0)
+        expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: true })
         expect(run.terminal.stderr()).toBe('')
         expect(await freshStore(journalFolder).deletionRecords()).toStrictEqual(
           [{ consultationId: granary.id, deletedAt: clockMoment }],

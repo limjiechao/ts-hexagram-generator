@@ -28,6 +28,7 @@ import type {
   CommandPorts,
   ExitCode,
 } from '#src/commands/entry-point.js'
+import type { FullScreenOutcome } from '#src/commands/full-screen.js'
 import { historyFullScreenRun } from '#src/commands/history-full-screen.js'
 import { journalFailureLine } from '#src/commands/maintenance-reports.js'
 import {
@@ -1109,7 +1110,8 @@ interface Run {
   readonly terminal: Terminal
   readonly screen: RecordingMount
   readonly browser: MountedScreen & Keyed
-  readonly exitCode: () => Promise<ExitCode>
+  /** How the full-screen run ended. */
+  readonly exitCode: () => Promise<FullScreenOutcome | ExitCode>
 }
 
 async function start(options: {
@@ -1247,7 +1249,7 @@ describe('the run: recording', () => {
     expect(run.browser.plain()).toContain(recordedTitle)
     await backToList(run)
     run.browser.stdin.write(ESCAPE)
-    expect(await run.exitCode()).toBe(0)
+    expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
     expect(run.terminal.stderr()).toBe(keptLine(journalFolder, kept))
     const all = await keptConsultations(journalFolder)
     expect(all).toHaveLength(2)
@@ -1265,7 +1267,7 @@ describe('the run: recording', () => {
     const second = recordedAt(3, ford)
     await keptShown(run, journalFolder, second)
     run.browser.stdin.write(CTRL_C)
-    expect(await run.exitCode()).toBe(0)
+    expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: true })
     expect(run.terminal.stderr()).toBe(
       keptLine(journalFolder, first) + keptLine(journalFolder, second),
     )
@@ -1297,7 +1299,7 @@ describe('the run: recording', () => {
     await keptShown(run, journalFolder, kept)
     expect(attempted).toEqual([recordedAt(1, weir).id, kept.id])
     run.browser.stdin.write(CTRL_C)
-    expect(await run.exitCode()).toBe(0)
+    expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: true })
     expect(run.terminal.stderr()).toBe(keptLine(journalFolder, kept))
     expect(await keptConsultations(journalFolder)).toStrictEqual([kept])
   })
@@ -1314,7 +1316,7 @@ describe('the run: recording', () => {
       }),
     })
     run.browser.stdin.write('r')
-    expect(await run.exitCode()).toBe(1)
+    expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
     expect(run.terminal.stderr()).toBe(clockFailed)
     expect(await filesIn(journalFolder)).toEqual([])
   })
@@ -1357,7 +1359,7 @@ describe('the run: the Catalogue fails while a Recorded Consultation’s Readout
     await backToList(run)
     await recordInRun(run, fordTyped)
     const second = recordedAt(3, ford)
-    expect(await run.exitCode()).toBe(1)
+    expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
     expect(run.terminal.stderr()).toBe(
       keptLine(journalFolder, first) +
         catalogueFailed +
@@ -1380,7 +1382,7 @@ describe('the run: the Catalogue fails while a Recorded Consultation’s Readout
       },
     })
     await recordInRun(run, weirTyped)
-    expect(await run.exitCode()).toBe(1)
+    expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
     expect(run.terminal.stderr()).toBe(catalogueFailed + journalWriteFailed)
   })
 })
@@ -1394,7 +1396,7 @@ describe('the run: a stream that ends or fails', () => {
       await openForm(run.browser, run.browser.onScreenReady)
       await typeText(run.browser, 'Will')
       act(run.terminal)
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       expect(run.terminal.stderr()).toBe(expected)
       expect(await filesIn(journalFolder)).toEqual([])
     },
@@ -1426,7 +1428,7 @@ describe('the run: a stream that ends or fails', () => {
       await yieldMacrotask()
       expect(run.terminal.stderr()).toBe('')
       held.settle()
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       const kept = recordedAt(1, weir)
       expect(run.terminal.stderr()).toBe(
         keptLine(journalFolder, kept) + expected,
@@ -1460,7 +1462,7 @@ describe('the run: a stream that ends or fails', () => {
       act(run.terminal)
       await yieldMacrotask()
       held.settle()
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       const kept = recordedAt(1, weir)
       expect(run.terminal.stderr()).toBe(
         keptLine(journalFolder, kept) + expected,
@@ -1477,7 +1479,7 @@ describe('the run: a stream that ends or fails', () => {
       const kept = recordedAt(1, weir)
       await keptShown(run, journalFolder, kept)
       act(run.terminal)
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       expect(run.terminal.stderr()).toBe(
         keptLine(journalFolder, kept) + expected,
       )
@@ -1494,7 +1496,7 @@ describe('the run: a stream that ends or fails', () => {
       await keptShown(run, journalFolder, kept)
       await backToList(run)
       act(run.terminal)
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       expect(run.terminal.stderr()).toBe(
         keptLine(journalFolder, kept) + expected,
       )
@@ -1716,7 +1718,7 @@ describe('the run: a failed keep, and a failed re-list', () => {
       await recordInRun(run, weirTyped)
       await waitFor(() => expect(run.browser.plain()).toContain(keepFailedLine))
       act(run.terminal)
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       expect(run.terminal.stderr()).toBe(journalWriteFailed + expected)
       expect(await filesIn(journalFolder)).toEqual([])
     },
@@ -1746,7 +1748,7 @@ describe('the run: a failed keep, and a failed re-list', () => {
     const consultation = recordedAt(1, weir)
     await keptShown(run, journalFolder, consultation)
     run.browser.stdin.write(ESCAPE)
-    expect(await run.exitCode()).toBe(1)
+    expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
     expect(run.terminal.stderr()).toBe(
       keptLine(journalFolder, consultation) + journalReadFailed,
     )
@@ -1903,7 +1905,7 @@ describe('the run: a Consultation whose keep failed, discarded', () => {
     async ({ act, expected }) => {
       const { run, journalFolder } = await discarded()
       act(run.terminal)
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       expect(run.terminal.stderr()).toBe(expected)
       expect(await filesIn(journalFolder)).toEqual([])
     },
@@ -1912,7 +1914,7 @@ describe('the run: a Consultation whose keep failed, discarded', () => {
   it('Escape then quits the list: nothing written, exit 0', async () => {
     const { run, journalFolder } = await discarded()
     run.browser.stdin.write(ESCAPE)
-    expect(await run.exitCode()).toBe(0)
+    expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
     expect(run.terminal.stderr()).toBe('')
     expect(await filesIn(journalFolder)).toEqual([])
   })

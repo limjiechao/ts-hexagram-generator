@@ -11,6 +11,7 @@ import type {
   CommandPorts,
   ExitCode,
 } from '#src/commands/entry-point.js'
+import type { FullScreenOutcome } from '#src/commands/full-screen.js'
 import * as interactiveCommand from '#src/commands/hexagram-interactive.js'
 import {
   interactiveFullScreenRun,
@@ -139,9 +140,14 @@ interface Started {
    * every listener it added removed, no stream error left unheard, the
    * Viewer taken down, and every stderr line written after that.
    */
-  readonly ended: () => Promise<PromiseSettledResult<ExitCode>>
-  /** As `ended`, for a run that must resolve: its exit code. */
-  readonly exitCode: () => Promise<ExitCode>
+  readonly ended: () => Promise<
+    PromiseSettledResult<FullScreenOutcome | ExitCode>
+  >
+  /**
+   * As `ended`, for a run that must resolve: how the full-screen run
+   * ended, or the entry point's exit code.
+   */
+  readonly exitCode: () => Promise<FullScreenOutcome | ExitCode>
 }
 
 /**
@@ -403,24 +409,24 @@ describe('the Viewer as it opens', () => {
     expect(touched).toEqual([])
 
     run.viewer.stdin.write(ESCAPE)
-    expect(await run.exitCode()).toBe(0)
+    expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
     expect(run.terminal.stderr()).toBe('')
   })
 })
 
 describe('quitting at the Query box', () => {
   it.each([
-    { key: 'Escape', bytes: ESCAPE },
-    { key: 'Ctrl+C', bytes: CTRL_C },
+    { key: 'Escape', bytes: ESCAPE, interrupted: false },
+    { key: 'Ctrl+C', bytes: CTRL_C, interrupted: true },
   ])(
     'empty, on $key: nothing written, exit 0, no port touched',
-    async ({ bytes }) => {
+    async ({ bytes, interrupted }) => {
       const journalFolder = await temporaryJournal()
       const touched: string[] = []
       const run = await start({ ports: portsOver({ journalFolder }, touched) })
       run.viewer.stdin.write(bytes)
 
-      expect(await run.exitCode()).toBe(0)
+      expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted })
       expect(run.terminal.stderr()).toBe('')
       expect(run.terminal.stdout()).toBe('')
       expect(touched).toEqual([])
@@ -434,7 +440,7 @@ describe('quitting at the Query box', () => {
     const run = await start({ ports: portsOver({ journalFolder }, touched) })
     run.terminal.interrupt()
 
-    expect(await run.exitCode()).toBe(0)
+    expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: true })
     expect(run.terminal.stderr()).toBe('')
     expect(touched).toEqual([])
   })
@@ -451,7 +457,7 @@ describe('quitting at the Query box', () => {
     await confirmationShown(run.viewer, leaveQuery)
     run.viewer.stdin.write('y')
 
-    expect(await run.exitCode()).toBe(0)
+    expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
     expect(run.terminal.stderr()).toBe('')
     expect(run.terminal.stdout()).toBe('')
     expect(run.viewer.onRoundReady).not.toHaveBeenCalled()
@@ -482,7 +488,7 @@ describe('quitting at the Query box', () => {
       expect(run.viewer.onConfirmationReady).toHaveBeenCalledTimes(2),
     )
     run.viewer.stdin.write('y')
-    expect(await run.exitCode()).toBe(0)
+    expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
     expect(run.terminal.stderr()).toBe('')
     expect(touched).toEqual([])
   })
@@ -524,7 +530,7 @@ describe('a whole Casting divided with typed Picks, then kept', () => {
       await waitFor(() => expect(run.viewer.plain()).toContain(standingTitle))
       run.viewer.stdin.write(ESCAPE)
 
-      expect(await run.exitCode()).toBe(0)
+      expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
       expect(run.terminal.stderr()).toBe(keptLine(journalFolder, colour))
       expect(run.terminal.stdout()).toBe('')
       await expectKept(journalFolder)
@@ -554,7 +560,7 @@ describe('a whole Casting divided with typed Picks, then kept', () => {
       )
       await yieldMacrotask()
       run.viewer.stdin.write(ESCAPE)
-      expect(await run.exitCode()).toBe(0)
+      expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
       expect(touched.filter((port) => port === 'Clock')).toEqual(['Clock'])
     },
   )
@@ -609,7 +615,7 @@ describe('the slider, when the mode is full-screen', () => {
     await confirmationShown(run.viewer, abandonCasting)
     run.viewer.stdin.write('y')
 
-    expect(await run.exitCode()).toBe(0)
+    expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
     expect(run.terminal.stderr()).toBe('')
     expect(touched).toEqual([])
     expect(await filesIn(journalFolder)).toEqual([])
@@ -642,13 +648,25 @@ describe('the slider, when the mode is full-screen', () => {
 
 describe('abandoning the Casting while the user divides', () => {
   it.each([
-    { key: 'Escape', act: (run: Started) => run.viewer.stdin.write(ESCAPE) },
-    { key: 'Ctrl+C', act: (run: Started) => run.viewer.stdin.write(CTRL_C) },
-    { key: 'a SIGINT', act: (run: Started) => run.terminal.interrupt() },
+    {
+      key: 'Escape',
+      act: (run: Started) => run.viewer.stdin.write(ESCAPE),
+      interrupted: false,
+    },
+    {
+      key: 'Ctrl+C',
+      act: (run: Started) => run.viewer.stdin.write(CTRL_C),
+      interrupted: true,
+    },
+    {
+      key: 'a SIGINT',
+      act: (run: Started) => run.terminal.interrupt(),
+      interrupted: true,
+    },
   ])(
     '$key after five Picks asks to abandon; Y quits: nothing kept, nothing written, no port touched, exit 0',
     slow,
-    async ({ act }) => {
+    async ({ act, interrupted }) => {
       const journalFolder = await temporaryJournal()
       const touched: string[] = []
       const run = await start({ ports: portsOver({ journalFolder }, touched) })
@@ -659,7 +677,7 @@ describe('abandoning the Casting while the user divides', () => {
       await confirmationShown(run.viewer, abandonCasting)
       run.viewer.stdin.write('y')
 
-      expect(await run.exitCode()).toBe(0)
+      expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted })
       expect(run.terminal.stderr()).toBe('')
       expect(run.terminal.stdout()).toBe('')
       expect(touched).toEqual([])
@@ -701,7 +719,7 @@ describe('abandoning the Casting while the user divides', () => {
       await yieldMacrotask()
       run.viewer.stdin.write(ESCAPE)
 
-      expect(await run.exitCode()).toBe(0)
+      expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
       expect(run.terminal.stderr()).toBe(keptLine(journalFolder))
       await expectKept(journalFolder)
     },
@@ -746,7 +764,7 @@ describe('the Cast Consultation cannot be built at the eighteenth Pick', () => {
       })
       await divideAll(run.viewer)
 
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       expect(run.terminal.stderr()).toBe(expected)
       expect(run.terminal.stdout()).toBe('')
       // Built once, never retried.
@@ -774,7 +792,7 @@ describe('the Catalogue fails while the Readout is built', () => {
       })
       await divideAll(run.viewer)
 
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       expect(run.terminal.stderr()).toBe(
         catalogueFailed + keptLine(journalFolder),
       )
@@ -796,7 +814,7 @@ describe('the Catalogue fails while the Readout is built', () => {
       })
       await divideAll(run.viewer)
 
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       expect(run.terminal.stderr()).toBe(catalogueFailed + journalFailed)
       await expectNothingKeptIn(journalFolder)
     },
@@ -821,7 +839,7 @@ describe('a keep that fails', () => {
       await yieldMacrotask()
       run.viewer.stdin.write(ESCAPE)
 
-      expect(await run.exitCode()).toBe(0)
+      expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
       expect(run.terminal.stderr()).toBe(keptLine(journalFolder))
       await expectKept(journalFolder)
     },
@@ -840,7 +858,7 @@ describe('a keep that fails', () => {
       await confirmationShown(run.viewer, discardConsultation)
       run.viewer.stdin.write('y')
 
-      expect(await run.exitCode()).toBe(0)
+      expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
       expect(run.terminal.stderr()).toBe('')
       expect(run.terminal.stdout()).toBe('')
       await expectNothingKeptIn(journalFolder)
@@ -857,7 +875,7 @@ describe('a stream that ends or fails', () => {
       const run = await start({ ports: portsOver({ journalFolder }, touched) })
       act(run.terminal)
 
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       expect(run.terminal.stderr()).toBe(expected)
       expect(run.terminal.stdout()).toBe('')
       expect(touched).toEqual([])
@@ -876,7 +894,7 @@ describe('a stream that ends or fails', () => {
       await roundsReady(run.viewer, 8)
       act(run.terminal)
 
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       expect(run.terminal.stderr()).toBe(expected)
       expect(run.terminal.stdout()).toBe('')
       expect(touched).toEqual([])
@@ -898,7 +916,7 @@ describe('a stream that ends or fails', () => {
       await confirmationShown(run.viewer, abandonCasting)
       act(run.terminal)
 
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       expect(run.terminal.stderr()).toBe(expected)
       expect(touched).toEqual([])
       expect(await filesIn(journalFolder)).toEqual([])
@@ -919,7 +937,7 @@ describe('a stream that ends or fails', () => {
       expect(run.terminal.stderr()).toBe('')
       held.release()
 
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       expect(run.terminal.stderr()).toBe(keptLine(journalFolder) + expected)
       await expectKept(journalFolder)
     },
@@ -946,7 +964,7 @@ describe('a stream that ends or fails', () => {
       expect(run.terminal.stderr()).toBe('')
       catalogue.release()
 
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       expect(run.terminal.stderr()).toBe(keptLine(journalFolder) + expected)
       await expectKept(journalFolder)
     },
@@ -964,7 +982,7 @@ describe('a stream that ends or fails', () => {
       await keptShown(run.viewer, journalFolder)
       act(run.terminal)
 
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       expect(run.terminal.stderr()).toBe(keptLine(journalFolder) + expected)
       expect(run.terminal.stdout()).toBe('')
       await expectKept(journalFolder)
@@ -981,7 +999,7 @@ describe('a stream that ends or fails', () => {
       await waitFor(() => expect(run.viewer.plain()).toContain(keepFailedLine))
       act(run.terminal)
 
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       expect(run.terminal.stderr()).toBe(journalFailed + expected)
       await expectNothingKeptIn(journalFolder)
     },
@@ -1004,7 +1022,7 @@ describe('a stream that ends or fails', () => {
       await yieldMacrotask()
       held.release()
 
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       expect(run.terminal.stderr()).toBe(
         catalogueFailed + keptLine(journalFolder) + expected,
       )
@@ -1034,7 +1052,7 @@ describe('a stream that ends or fails', () => {
       expect(touched).not.toContain('Scripture Catalogue')
       run.terminal.endStdin()
 
-      expect(await run.exitCode()).toBe(1)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       expect(run.terminal.stderr()).toBe(stdinLine)
       expect(run.terminal.stdout()).toBe('')
       expect(touched).not.toContain('Consultation Store')
@@ -1057,7 +1075,7 @@ describe('a stream that ends or fails', () => {
       await yieldMacrotask()
       run.viewer.stdin.write(ESCAPE)
 
-      expect(await run.exitCode()).toBe(0)
+      expect(await run.exitCode()).toEqual({ exitCode: 0, interrupted: false })
       expect(run.terminal.stderr()).toBe(keptLine(journalFolder))
       await expectKept(journalFolder)
     },
