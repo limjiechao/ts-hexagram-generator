@@ -131,8 +131,8 @@ decide; the written library is the team's memory.**
   - organization: ADR-0042 (roles and tiers).
 - **Other places to read.**
   - `docs/design/`: the models.
-  - `docs/legacy-architecture.md`: the pre-overhaul code, retired at the
-    cutover (R-355) and kept until the legacy packages are deleted.
+  - `docs/legacy-architecture.md`: the pre-overhaul code the cutover retired;
+    kept until the legacy packages are deleted.
 - **Do not read `docs/archive/`** unless a Matter names a file in it. It holds
   superseded plans and handoffs.
 
@@ -169,36 +169,23 @@ pnpm format:fix         # oxfmt --write at root
 
 # Run the CLI from source via tsx with `--conditions=source`, so the workspace
 # packages resolve to their `src/` through the `source` exports condition. No build needed.
-# Each runs `overhaul/cli-adapter/src/bin/<name>.ts`. Agents never run them: they
-# read and write the real Journal, `consultations/` at the checkout's root
-# (ADR-0020). Verify through the tests, which spawn safely (cutover.test.ts).
-pnpm hexagram               # Home: a menu over the five below
-pnpm hexagram-random        # cast with Automatic Division
-pnpm hexagram-interactive   # cast with Virtual Division
-pnpm hexagram-manual        # cast with Physical Division
-pnpm hexagram-playground    # explore a Transformation; keeps nothing
-pnpm hexagram-history       # browse, open, delete and record Consultations
-pnpm hexagram-history -- --import-legacy [<path>...] --division-method physical|virtual|automatic
+# Each script runs the overhaul's CLI adapter (overhaul/cli-adapter/src/bin/); options follow `--`.
+# docs/manual/cli.md is the guide to every command, option and default (sections 2, 6 and 7).
+pnpm hexagram              # Home: a menu leading to the commands below
+pnpm hexagram-random       # cast with Automatic Division
+pnpm hexagram-interactive  # cast with Virtual Division
+pnpm hexagram-manual       # cast with Physical Division (full-screen only; 32 rows)
+pnpm hexagram-playground   # explore a Transformation; keeps nothing (full-screen only)
+pnpm hexagram-history      # browse, open, delete, record (full-screen only)
+pnpm hexagram-history -- --import-legacy --division-method physical|virtual|automatic  # one-off migration of legacy and version-1 files
 
-# Options follow the command, after `--` (docs/manual/cli.md, section 7). An
-# unknown option or a bad value prints the command's usage line, exit 1.
-# - hexagram-random and hexagram-interactive open full-screen; `--plain` (or
-#   `--no-ui`) gives the plain scrolling output, implied when stdout is not a TTY.
-#   The other four are full-screen only: under `CI`, or with stdout not a TTY,
-#   they print `<command> requires an interactive terminal`, exit 1.
-# - `--wrap-width <n>` (120): the casting commands and hexagram.
-# - `--numeric-input`: typed input instead of the slider, for hexagram-random,
-#   hexagram-interactive and hexagram; forced on by `NO_COLOR`, and by `CI` on
-#   the two commands with a plain mode.
-# - `--slider-sweep-ms <n>` (1800), `--cast-bounce-ms <n>` (1500),
-#   `--cast-reveal-ms <n>` (700), `--manual-reveal-ms <n>` (2500) and
-#   `--banner-interval-ms <n>` (2160), each on the commands manual section 7 names.
-# - The Reading Preference, on every command that shows a Readout or exports:
-#   `--script traditional|simplified`, `--translation <edition>`...,
-#   `--commentary <work>`..., `--yilin`.
-# - hexagram-history's maintenance: `--import-legacy`, `--rerender-bodies`,
-#   `--export <path> [--filter <text>]`, `--export-journal <file>`,
-#   `--merge-journal <file>`.
+# hexagram-random and hexagram-interactive run full-screen on a TTY and in plain
+# mode otherwise; `-- --plain` (or `-- --no-ui`) asks for plain mode. The other four
+# refuse with `<command> requires an interactive terminal`, exit 1, when stdout is
+# not a TTY or CI is set; under NO_COLOR they run without colour, with typed input.
+# An unknown option or a bad value is refused with a one-line usage message, exit 1.
+# Every command reads and writes the real Journal, consultations/ at the repository
+# root (ADR-0020); agents never run them.
 
 # Per-package operations (use --filter for a single package)
 pnpm --filter @hexagram/oracle test
