@@ -77,6 +77,10 @@ export async function playgroundFullScreenRun(
   const interrupted = (): void => {
     settle?.({ by: 'interrupt' })
   }
+  // Kept on while the screen is up, though the screen hears a SIGINT too:
+  // it covers the gaps before the screen binds its own listener and after
+  // the screen is taken down, and a SIGINT both hear still ends the run
+  // once, since the first ending settles it and both give the same outcome.
   io.signals.on('SIGINT', interrupted)
   try {
     const building = steps.readout(openingTransformation)
