@@ -1,5 +1,6 @@
 import path from 'node:path'
 
+import type { ConsultationStore } from '@hexagram/application/consultation-store'
 import { bundledScriptureCatalogue } from '@hexagram/catalogue-bundled/bundled-scripture-catalogue'
 import type { Consultation } from '@hexagram/consultation-journal/consultation'
 import {
@@ -134,6 +135,27 @@ function portsOver(
     Object.getOwnPropertyDescriptors(overrides),
   )
 }
+
+/**
+ * The ports with the Store's `keep` replaced by what `keep` makes of the
+ * Store as it was, laid over by descriptor as `portsOver`'s overrides are,
+ * so `journalFolder` stays the recording getter.
+ */
+function withKeep(
+  ports: CommandPorts,
+  keep: (store: ConsultationStore) => ConsultationStore['keep'],
+): CommandPorts {
+  const store = ports.consultationStore
+  return Object.defineProperties(
+    ports,
+    Object.getOwnPropertyDescriptors({
+      consultationStore: { ...store, keep: keep(store) },
+    }),
+  )
+}
+
+const failingKeep: ConsultationStore['keep'] = () =>
+  Promise.reject(new Error('an invented write failure'))
 
 const weirQuery = 'Will the invented weir at Fallowmere hold?'
 
@@ -359,21 +381,17 @@ describe('Record from Home: recording', () => {
 
   it('a failed keep stays on the Readout; r keeps it with a new Consultation Id', async () => {
     const journalFolder = await temporaryJournal()
-    const base = portsOver(journalFolder, [])
     const attempted: string[] = []
     const started = startRun({
-      ports: {
-        ...base,
-        consultationStore: {
-          ...base.consultationStore,
-          keep: (consultation) => {
-            attempted.push(consultation.id)
-            return attempted.length === 1
-              ? Promise.reject(new Error('an invented write failure'))
-              : base.consultationStore.keep(consultation)
-          },
+      ports: withKeep(
+        portsOver(journalFolder, []),
+        (store) => (consultation) => {
+          attempted.push(consultation.id)
+          return attempted.length === 1
+            ? Promise.reject(new Error('an invented write failure'))
+            : store.keep(consultation)
         },
-      },
+      ),
     })
     const form = await formOf(started)
     await fillWeir(form)
@@ -396,15 +414,8 @@ describe('Record from Home: recording', () => {
     '$key on a Readout whose keep failed asks discardRecorded; Y ends the run, nothing kept, nothing written',
     async ({ bytes, interrupted }) => {
       const journalFolder = await temporaryJournal()
-      const base = portsOver(journalFolder, [])
       const started = startRun({
-        ports: {
-          ...base,
-          consultationStore: {
-            ...base.consultationStore,
-            keep: () => Promise.reject(new Error('an invented write failure')),
-          },
-        },
+        ports: withKeep(portsOver(journalFolder, []), () => failingKeep),
       })
       const form = await formOf(started)
       await fillWeir(form)
@@ -466,17 +477,11 @@ describe('Record from Home: the Catalogue fails while the Readout is built', () 
 
   it('and its keep fails: the Catalogue line, then the Journal line, exit 1', async () => {
     const journalFolder = await temporaryJournal()
-    const base = portsOver(journalFolder, [], {
-      scriptureCatalogue: failingCatalogue,
-    })
     const started = startRun({
-      ports: {
-        ...base,
-        consultationStore: {
-          ...base.consultationStore,
-          keep: () => Promise.reject(new Error('an invented write failure')),
-        },
-      },
+      ports: withKeep(
+        portsOver(journalFolder, [], { scriptureCatalogue: failingCatalogue }),
+        () => failingKeep,
+      ),
     })
     const form = await formOf(started)
     await fillWeir(form)
