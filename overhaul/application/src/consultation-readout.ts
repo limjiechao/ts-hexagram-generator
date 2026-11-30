@@ -1,4 +1,5 @@
 import type { Consultation } from '@hexagram/consultation-journal/consultation'
+import type { Transformation } from '@hexagram/oracle/transformation'
 import {
   consultationReadout,
   hexagramsNamed,
@@ -7,6 +8,7 @@ import {
 import type {
   ConsultationReadout,
   NamedHexagram,
+  TransformationReadout,
 } from '@hexagram/presentation/readout'
 import type { ReadingPreference } from '@hexagram/scripture-catalogue/reading-preference'
 import type { TrigramName } from '@hexagram/scripture-catalogue/trigram-name'
@@ -61,4 +63,29 @@ export async function consultationReadoutFor(
   for (const trigram of trigramsNamed(resolved.resolution))
     trigrams.push(...(await lookUpTrigramNames(ports, trigram, preference)))
   return consultationReadout(consultation, resolved, { hexagrams, trigrams })
+}
+
+/**
+ * The Readout of a Transformation alone, as the Playground explores it:
+ * use case 3 behind a UI that sets Line Values (ADR-0037). Use case 3
+ * resolves it, use case 8 looks up the names of each Hexagram and Trigram
+ * `presentation` lists, both with the same Reading Preference, and
+ * `presentation`'s `transformationReadout` builds it. It has no Query, no
+ * Divined At and no Casting: nothing is cast and nothing is kept
+ * (ADR-0026). A Catalogue failure rejects the Promise unchanged, and the
+ * lookups run one at a time, as `consultationReadoutFor`'s do, so the
+ * first rejection stops every later one.
+ *
+ * Drafted as the part `consultationReadoutFor` shares: once built, that
+ * function adds only the Consultation's Query, Divined At and Casting tab,
+ * so the lookups are written once.
+ */
+export function transformationReadoutFor(
+  ports: { readonly scriptureCatalogue: ScriptureCatalogue },
+  transformation: Transformation,
+  preference: ReadingPreference,
+): Promise<TransformationReadout> {
+  throw new Error('not built', {
+    cause: { ports, transformation, preference },
+  })
 }
