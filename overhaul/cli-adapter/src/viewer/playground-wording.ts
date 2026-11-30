@@ -2,8 +2,11 @@
  * Every string `hexagram-playground`'s screen draws besides the Readout's
  * own sections, whose bytes are the fixtures' (ADR-0013), and besides
  * what it reuses (CLI manual, section 6.6). Today's Playground draws its
- * own Figure and passage panel with a save strip; ADR-0024 and ADR-0026
- * replace both, so all of this is new or reused.
+ * own Figure over a panel of passages, shows the Line Statements only
+ * when exactly one Line moves, and offers a save strip. The full-screen
+ * Readout, with three tabs and no Casting tab (CLI manual, section 5),
+ * replaces the panel; ADR-0024 replaces the one-Moving-Line rule, and
+ * ADR-0026 the save. So all of this is new or reused.
  *
  * Reused, not repeated:
  *
@@ -27,13 +30,14 @@ export const playgroundTitle = 'Playground · Explore a Transformation'
 
 /**
  * The dim hint under the six Lines, which the Playground draws where a
- * Consultation's Readout draws its Query: how a Line is chosen and set.
- * The keys that set a Line Value are the Record form's; the ones that
- * choose a Line are not, since `↑` and `↓` scroll here (CLI manual,
- * section 6.1).
+ * Consultation's Readout draws its Query: how a Line is set and chosen,
+ * in the order of the Record form's `transformationHint`. The keys that
+ * set a Line Value are the Record form's; a Line is chosen with
+ * `Shift+↑` and `Shift+↓` instead of the form's `↑` and `↓`, which
+ * scroll every full-screen Readout here (CLI manual, section 6.1).
  */
 export const linesHint =
-  'Shift+↑↓ choose the Line. Type 6, 7, 8 or 9, or step with ←/→.'
+  'Type 6, 7, 8 or 9, or step with ←/→. Shift+↑↓ choose the Line.'
 
 /**
  * The footer's bottom line, always: the Playground keeps nothing
