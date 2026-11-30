@@ -125,9 +125,8 @@ export const run: Command = async (argv, io, ports) => {
   if (maintenance !== undefined) {
     return endWith(io, notBuiltLine('hexagram-history', maintenance))
   }
-  const mode = fullScreenOnlyMode(io)
-  if (mode === undefined)
-    return endWith(io, terminalRefusal('hexagram-history'))
+  // The options, the Reading Preference among them, are checked before the
+  // terminal table chooses a mode, so a bad one is the usage line anywhere.
   const preference = await checkedReadingPreference(
     io,
     ports,
@@ -135,5 +134,8 @@ export const run: Command = async (argv, io, ports) => {
     given,
   )
   if (typeof preference === 'number') return preference
+  const mode = fullScreenOnlyMode(io)
+  if (mode === undefined)
+    return endWith(io, terminalRefusal('hexagram-history'))
   return historyFullScreenRun(io, ports, preference, mode)
 }
