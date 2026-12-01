@@ -571,8 +571,9 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 - Tier-A surface: menu wording; the cutover; `AGENTS.md`.
 - Free to choose: banner animation internals.
 - Acceptance: `test -f overhaul/cli-adapter/tests/viewer/playground.test.tsx && test -f overhaul/cli-adapter/tests/viewer/home.test.tsx && test -f overhaul/cli-adapter/tests/commands/cutover.test.ts && pnpm type:check && pnpm lint:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/viewer/playground.test.tsx tests/viewer/home.test.tsx tests/commands/cutover.test.ts`,
-  the last spawning each root script under `CI` and expecting M-010's
-  refusal line.
+  the last spawning each root script under `CI`: the four full-screen-only
+  commands give M-010's refusal line, and `hexagram-random` and
+  `hexagram-interactive` plain mode's no-Query line (R-607, R-608).
 - Open questions: none open; ruled in R-355.
 - Commits: slice 1 ending 95c419c; slice 2 ending c207dac
 - Notes: about 1,500 lines, three slices. The owner migrates the real Journal
