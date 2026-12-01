@@ -181,11 +181,12 @@ pnpm hexagram-history -- --import-legacy --division-method physical|virtual|auto
 
 # hexagram-random and hexagram-interactive run full-screen on a TTY and in plain
 # mode otherwise; `-- --plain` (or `-- --no-ui`) asks for plain mode. The other four
-# refuse with `<command> requires an interactive terminal`, exit 1, when stdout is
-# not a TTY or CI is set; under NO_COLOR they run without colour, with typed input.
+# (not `hexagram-history`'s maintenance options) refuse with `<command> requires an
+# interactive terminal`, exit 1, when stdout is not a TTY or CI is set; under NO_COLOR
+# they run without colour, with typed input.
 # An unknown option or a bad value is refused with a one-line usage message, exit 1.
-# Every command reads and writes the real Journal, consultations/ at the repository
-# root (ADR-0020); agents never run them.
+# Every command but the Playground reads and writes the real Journal, consultations/
+# at the repository root (ADR-0020); agents never run them.
 
 # Per-package operations (use --filter for a single package)
 pnpm --filter @hexagram/oracle test
