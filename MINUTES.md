@@ -913,3 +913,7 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Owner touches: 0; delegate rulings: 3 (R-604 to R-606) plus test approvals
 - Landed: 24 commits ending c207dac
 - Notes: the implementer and the tester each ran a read-only `git stash list` once. For the owner's digest: a SIGINT an item ignores while it holds stays latched; history's pre-mount stream gap left for a later Matter. Slice 3 (the cutover) lands in its own PR on the owner's word (R-600 Q-36).
+
+### Landing — PR #75 — 2026-12-01
+
+- The owner said "land"; `main` fast-forwarded 9369503..8f30bb4 (M-021 slices 1 and 2: the Playground and Home; manual §5; R-599 to R-608). The root scripts still run the legacy app until the cutover's own PR.
