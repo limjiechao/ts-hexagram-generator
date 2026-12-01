@@ -8245,3 +8245,21 @@ interrupted }`, mechanically under R-306; `interrupted` is true only for a
   plain mode's no-Query line.
 - Reason: ADR-0020; manual §2, §6.6, §6.7, §7; R-599, R-600, R-607.
 - Folded into: MATTERS.md M-021 Acceptance (4)
+
+### R-609: The cutover's manual and ADR edits
+
+- Date: 2026-12-01
+- Raised in: R-608 (3), the drafter's proposals
+- Ruled by: owner
+- Owner's words: "ratify 1A, 2, 3; land." then "keep both"
+- Ruling: (1A) the manual's preamble says "_Today's app_" notes describe the
+  app as it stood before the cutover (M-021), the legacy app; the fourteen
+  notes stay as written. (2) manual §2 "Launching" says each command runs
+  from a checkout by its root script, from source with no build, options
+  after `--`, and keeps "The CLI package has no binaries of its own yet."
+  (3) ADR-0020's "Where it's enforced" names
+  `overhaul/cli-adapter/src/journal-folder.ts` and `process-adapters.ts`,
+  and keeps the legacy bullet until those packages are deleted; the
+  decision text is unchanged. These ride in the cutover's PR. PR #75 lands.
+- Reason: ADR-0020; manual §2; R-355, R-608.
+- Folded into: manual preamble and §2; ADR-0020 (the cutover's PR)
