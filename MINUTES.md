@@ -917,3 +917,13 @@ ephemeral-tier material: it may be cited by people, never by source code.
 ### Landing — PR #75 — 2026-12-01
 
 - The owner said "land"; `main` fast-forwarded 9369503..8f30bb4 (M-021 slices 1 and 2: the Playground and Home; manual §5; R-599 to R-608). The root scripts still run the legacy app until the cutover's own PR.
+
+### Iteration 62 — M-021 — 2026-12-01
+
+- Attempt: 1/2 (slice 3 of 3; R-058) · Outcome: landed on matters (the cutover)
+- Tests: `cutover.test.ts` (Acceptance): six script rows, twelve spawn rows under CI that never reach a Query, a bad option's usage line, and twelve in-process guards (R-607).
+- Build: the six root scripts run `overhaul/cli-adapter/src/bin/<name>.ts`; the root `package.json` in cli-adapter's test inputs (Tier C); `AGENTS.md`'s Commands block as the owner ratified it and corrected (R-600, R-608); the legacy architecture doc retired; the README's "Since the cutover" section; the bug loop stopped (no open entry); the manual's preamble and §2 and ADR-0020 (R-609). `apps/cli` untouched. Review APPROVE.
+- Verify: Acceptance (`playground.test.tsx`, `home.test.tsx`, `cutover.test.ts`) · type:check · lint:check · format · drift:check · drift:prove · build and test forced 23/23 and 46/46 · `TURBO_FORCE=true pnpm test:stress:once` (no FULL TURBO), on matters; no `consultations/`
+- Owner touches: 3 (R-608, R-609, and "land" given ahead of CI); delegate rulings: 1 (R-607)
+- Landed: 14 commits ending 9cb0736
+- Notes: the owner migrates the real Journal after the cutover lands; no agent opens `consultations/`. Phase 4's twelve Matters are complete.
