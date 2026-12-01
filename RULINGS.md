@@ -8221,3 +8221,27 @@ interrupted }`, mechanically under R-306; `interrupted` is true only for a
   owner runs `--import-legacy` after; no agent opens `consultations/`.
 - Reason: R-355, R-377, R-521, R-599 Q-26 to Q-37, R-600.
 - Folded into: not yet
+
+### R-608: The cutover's stale texts
+
+- Date: 2026-12-01
+- Raised in: M-021 slice 3 review (dff2253e to ab00cb2a; APPROVE)
+- Ruled by: owner
+- Owner's words: "All recommended"
+- Ruling: (1 A) `AGENTS.md`'s Commands block is corrected: the refusal
+  sentence adds "(not `hexagram-history`'s maintenance options)", and the
+  Journal sentence becomes "Every command but the Playground reads and
+  writes the real Journal…". (2 A) in the cutover's PR the README gains a
+  short "Since the cutover" section at the top (running the six commands;
+  migrating with `pnpm hexagram-history -- --import-legacy --division-method
+…`; unlinking a legacy global install for every install method; a pointer
+  to the manual), and its old install section is marked legacy. (3 A) a
+  drafter proposes exact edits, for the owner's ratification, to manual §6.7
+  and §7's "_Today's app_ `--convert-legacy`" notes, manual §2's "a binary
+  of the CLI package … once built", and ADR-0020's "Where it's enforced";
+  they ride in the cutover's PR. (4 A) M-021's Acceptance prose is reworded
+  to match R-599 Q-34 C and R-607: the four full-screen-only commands give
+  the terminal refusal, and `hexagram-random` and `hexagram-interactive`
+  plain mode's no-Query line.
+- Reason: ADR-0020; manual §2, §6.6, §6.7, §7; R-599, R-600, R-607.
+- Folded into: MATTERS.md M-021 Acceptance (4)
