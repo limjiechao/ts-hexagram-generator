@@ -197,7 +197,7 @@ pnpm --filter @hexagram/cli-adapter type:check
 pnpm generate-json-files    # turbo run generate-json-files --filter=@hexagram/core
 
 # Regenerate the plain-output test fixtures after changing a section builder
-pnpm generate-fixtures      # turbo run generate-fixtures --filter=@hexagram/casting-ui
+pnpm generate-fixtures      # turbo run generate-fixtures --filter=@hexagram/casting-ui --filter=@hexagram/text-grid
 ```
 
 The statistical distribution test (the `rng distribution (slow)` block in `domain/core/tests/random-casting.test.ts`) runs 1,000,000 iterations and carries a 90-second per-test timeout — it is slow by design (~40 s) and runs on every `pnpm test` invocation. Factor this in when wiring CI. To skip it locally, use `pnpm --filter @hexagram/core test --exclude tests/random-casting.test.ts` (or `pnpm --filter @hexagram/core test -t '^(?!rng distribution \(slow\))'` to drop only the slow describe block). Do not insert a `--` before the flags: pnpm forwards it literally and vitest then ignores them. See `docs/adr/0013-test-execution-and-ci-posture.md`.
