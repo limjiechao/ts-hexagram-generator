@@ -26,7 +26,6 @@ No bin mutates `process.cwd()`.
 
 ## Where it's enforced
 
-- `apps/cli/src/workspace-root.ts` — `workspaceConsultationsDir` (deterministic for a given filesystem).
-- `apps/cli/src/{random,manual,interactive,hexagram}.ts` — compute + thread.
-- `cli/casting-ui/src/{viewer.tsx,log-and-save.ts}` — accept `dir`, pass to save.
-- `domain/consultation-file/src/file.ts` — `saveConsultationFile({ dir })`.
+- `overhaul/cli-adapter/src/journal-folder.ts` — `journalFolder`, the repository root found from the module by `pnpm-workspace.yaml`, never from the working folder.
+- `overhaul/cli-adapter/src/process-adapters.ts` — `processPorts` computes it once at the shell edge and threads it to the Markdown Consultation Store and to the commands as `journalFolder`; no bin changes `process.cwd()`.
+- The legacy app, until its packages are deleted: `apps/cli/src/workspace-root.ts` (`workspaceConsultationsDir`) and the `apps/cli` bins that thread it.
