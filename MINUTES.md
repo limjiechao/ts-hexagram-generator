@@ -927,3 +927,7 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Owner touches: 3 (R-608, R-609, and "land" given ahead of CI); delegate rulings: 1 (R-607)
 - Landed: 14 commits ending 9cb0736
 - Notes: the owner migrates the real Journal after the cutover lands; no agent opens `consultations/`. Phase 4's twelve Matters are complete.
+
+### Landing — PR #76, the cutover — 2026-12-01
+
+- The owner said "land" ahead of CI; once CI was green (check, ubuntu, windows), `main` fast-forwarded 8f30bb4..fae5658 (M-021 slice 3). The six root scripts now run the overhaul's CLI. Phase 4 is complete. Next for the owner: unlink any legacy global install, then `--import-legacy` once.
