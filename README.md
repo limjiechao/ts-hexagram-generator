@@ -2,9 +2,51 @@
 
 [![Unit Test](https://github.com/limjiechao/ts-hexagram-generator/actions/workflows/unit-test.yml/badge.svg)](https://github.com/limjiechao/ts-hexagram-generator/actions/workflows/unit-test.yml)
 
+## Since the cutover
+
+The root scripts now run the overhaul's CLI, 易筮占, from source under `overhaul/cli-adapter`; no build or global install is needed. Run each command from this checkout's root, its options after `--`:
+
+```bash
+pnpm hexagram              # Home: a menu leading to the other five
+pnpm hexagram-random       # cast with Automatic Division
+pnpm hexagram-interactive  # cast with Virtual Division
+pnpm hexagram-manual       # cast with Physical Division
+pnpm hexagram-playground   # explore a Transformation; keeps nothing
+pnpm hexagram-history      # browse, open and delete; record a Consultation
+pnpm hexagram-random -- --plain
+```
+
+Only version-2 records load, so a Journal kept by the legacy app lists as Unreadable files until it is migrated, once:
+
+```bash
+pnpm hexagram-history -- --import-legacy --division-method physical|virtual|automatic
+```
+
+Before migrating, check whether a legacy install is still on your `PATH` for any of the six names:
+
+```bash
+for name in hexagram hexagram-random hexagram-interactive hexagram-manual hexagram-playground hexagram-history; do
+  command -v "$name"
+done
+```
+
+A globally installed legacy `hexagram` would write version-1 files into the migrated Journal, so remove any that resolve to one, by whichever way it was installed (see the legacy section below):
+
+- `pnpm link --global` (Option 1): `pnpm unlink --global`, run in `apps/cli`;
+- `pnpm add -g` (Options 2 and 3): `pnpm remove -g @hexagram/cli`;
+- `npm link` or `npm install -g`: `npm uninstall -g @hexagram/cli`.
+
+Every command, option, default and ending is in the CLI manual, [`docs/manual/cli.md`](docs/manual/cli.md): the terminal each command needs (section 2), how each runs (section 6) and its options (section 7).
+
+---
+
+The rest of this README describes the legacy app, as it stood before the cutover. Its packages stay in the repository until they are deleted, but no root script runs them.
+
 A TypeScript library that implements the Yarrow Stalk Method for generating I Ching (Yijing) hexagrams. It provides a pipeline-style implementation that models the traditional Chinese divination method using 49 yarrow stalks.
 
-## Features
+## Features (legacy)
+
+The pre-cutover app's features; for the current CLI, see the manual.
 
 - Accurate simulation of the yarrow stalk method
 - Random and interactive hexagram generation in the CLI
@@ -82,17 +124,9 @@ import {
 } from '@hexagram/casting-ui'
 ```
 
-## Install globally from local source
+## Install globally from local source (legacy)
 
-> **Before migrating the Journal to the overhaul's CLI**, check whether a legacy install is still on your `PATH`, for each of the six names:
->
-> ```bash
-> for name in hexagram hexagram-random hexagram-interactive hexagram-manual hexagram-playground hexagram-history; do
->   command -v "$name"
-> done
-> ```
->
-> Unlink any that resolve to a legacy install (for Option 1 below, `pnpm --filter @hexagram/cli uninstall --global`). A globally linked legacy `hexagram` would write version-1 files into the migrated Journal. From the cutover on, run the CLI from this checkout's root scripts, `pnpm hexagram` and the others.
+> **Legacy.** This installs the pre-cutover app from `apps/cli`, and its flags and behaviour below are that app's, not the current CLI's. Do not install it alongside a migrated Journal; see "Since the cutover" above for running the current CLI and removing a legacy install.
 
 The CLI bins are exposed by the `@hexagram/cli` workspace package (under `apps/cli`). Until publishing lands you can install them globally from your local clone.
 
