@@ -5,8 +5,10 @@ what the CLI does in Phase 4; byte fixtures stay the standard for exact output
 (R-008, `docs/manual/README.md`).
 
 It follows Brooks's nine items, one section each. Where the CLI differs from
-today's app, the change is marked _Today's app_ and cites the ADR or Ruling
-that decides it. Terms are `CONTEXT.md`'s. Examples are invented.
+the app as it stood before the cutover (M-021), the legacy app, the change is
+marked _Today's app_ and cites the ADR or Ruling that decides it; since the
+cutover, every such note describes that legacy app. Terms are `CONTEXT.md`'s.
+Examples are invented.
 
 ## 1. Purpose
 
@@ -34,10 +36,9 @@ Applicable Passages and their text, and never tells the user what they mean
 - **Platform.** Node.js 24.6 or later (the root `package.json` `engines`
   field). The CLI is a Private Channel: it runs locally for the owner, with no
   sign-in (ADR-0032).
-- **Launching.** Each command is a binary of the CLI package, run by name
-  (`hexagram-random`, and so on) once built. From a checkout, `pnpm
-hexagram-random` and its siblings run the same command from source; options
-  then follow `--`.
+- **Launching.** Each command is run from a checkout by its root script,
+  `pnpm hexagram-random` and its siblings, from source with no build; options
+  then follow `--`. The CLI package has no binaries of its own yet.
 - **Terminal.** Most commands draw a full-screen Ink interface. Which run
   where depends on stdout and on `NO_COLOR` and `CI` (ADR-0010, amended by
   R-332):
