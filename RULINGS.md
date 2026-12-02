@@ -8529,3 +8529,24 @@ failed`, exit 1. Q-23 A: once the screen has gone, that is the run's
   (R-618) is drafted and ratified before its first Matter starts.
 - Reason: R-618; the parity audit; manual §6.2 to §6.8.
 - Folded into: `MATTERS.md` (Phase 4c; M-031 to M-038)
+
+### R-621: M-022 slice 3a's tests; Q-M-022-25, -26
+
+- Date: 2026-12-02
+- Raised in: M-022 slice 3a (tester's d172698c on `m/M-022-s3a`)
+- Ruled by: delegate (R-423)
+- Ruling: Q-25 A: `screen-crash.test.tsx`'s 19 rows and
+  `screen-fails-from-the-root.ts` are approved as written, with the
+  tester's three choices (Record from Home with a fixed Clock and no
+  `touched` row; idle ports naming a Journal folder never created; Q-24's
+  defect from a Readout build held until after the screen went). Q-26 A: a
+  fresh tester threads `goneByItself` through `home-handoff.test.tsx`'s
+  one-argument call to the recording mount, and any other such call, in a
+  refactor-only commit before the implementation, assertions unchanged,
+  `home-handoff.test.tsx` shown still green; the sweep is confirmed by
+  cli-adapter's `type:check` once the implementation lands. For the
+  owner's digest: row (3) feeds the run a mount that breaks its contract;
+  Q-26 is a mechanical change to an approved test under R-306.
+- Reason: manual §6.1; R-306, R-521, R-599 Q-14, R-605 (1), R-611 (3),
+  R-612 Q-1 to Q-4, Q-9, R-619; AGENTS.md §2.
+- Folded into: not yet
