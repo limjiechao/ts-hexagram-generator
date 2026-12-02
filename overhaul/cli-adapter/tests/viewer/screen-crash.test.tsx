@@ -1,0 +1,696 @@
+import type { Buffer } from 'node:buffer'
+import { spawn } from 'node:child_process'
+import path from 'node:path'
+import process from 'node:process'
+import { fileURLToPath } from 'node:url'
+
+import { bundledScriptureCatalogue } from '@hexagram/catalogue-bundled/bundled-scripture-catalogue'
+import { defaultReadingPreference } from '@hexagram/scripture-catalogue/default-reading-preference'
+import { consultationFileName } from '@hexagram/store-markdown/markdown-consultation-store'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import type {
+  CommandIo,
+  CommandPorts,
+  ExitCode,
+} from '#src/commands/entry-point.js'
+import type {
+  FullScreenOutcome,
+  MountFullScreen,
+} from '#src/commands/full-screen.js'
+import { historyFullScreenRun } from '#src/commands/history-full-screen.js'
+import {
+  homeFullScreenRun,
+  type HomeOptions,
+} from '#src/commands/home-full-screen.js'
+import { interactiveFullScreenRun } from '#src/commands/interactive-full-screen.js'
+import { manualFullScreenRun } from '#src/commands/manual-full-screen.js'
+import {
+  consultationKeptLine,
+  stdinUnreadableLine,
+} from '#src/commands/plain-casting-wording.js'
+import { playgroundFullScreenRun } from '#src/commands/playground-full-screen.js'
+import { randomFullScreenRun } from '#src/commands/random-full-screen.js'
+import { paletteFor } from '#src/readout/palette.js'
+import { homeItems, type HomeItem } from '#src/viewer/home-flow.js'
+import { homeItemLabels } from '#src/viewer/home-wording.js'
+import { keepingLine } from '#src/viewer/viewer-wording.js'
+
+import { emptyJournalStore } from '../support/empty-journal.js'
+import {
+  recordingMount,
+  type MountedScreen,
+  type RecordingMount,
+} from '../support/full-screen-mount.js'
+import {
+  deferred,
+  expectWrittenBelowTheScreen,
+  fullScreenTerminal,
+  withKeepHeld,
+  type Terminal,
+} from '../support/full-screen-terminal.js'
+import { waitFor, waitForReady, yieldMacrotask } from '../support/ink-waits.js'
+import { ARROW_DOWN, ENTER, ESCAPE, SPACE } from '../support/keystrokes.js'
+import {
+  filesIn,
+  keptIn,
+  recordingPorts,
+  removeTemporaryJournals,
+  temporaryJournal as temporaryJournalIn,
+  throwingList,
+  type PortOptions,
+} from '../support/plain-casting-ports.js'
+import { untouchedPorts } from '../support/untouched-ports.js'
+import {
+  allDraws,
+  expectedConsultation,
+  xZhiX,
+} from '../support/x-zhi-x-cast.js'
+
+// A full-screen run whose screen goes by itself (CLI manual, section 6.1;
+// R-611, R-612, R-619): Ink closes the screen on its own, and the mount
+// tells the run through `goneByItself`. In process, each run is driven on
+// a recording mount wrapped so that a row can make a screen go: its Ink
+// instance torn down, then `goneByItself` called once. The run then ends
+// with any line it already owes, such as the kept line, then
+// `<command>: the screen failed`, exit 1, never a rethrow and never a
+// hang. A Journal is a fresh temporary folder, never the repository's own;
+// every Query is invented. Every key waits for a witness (ADR-0012). The
+// last rows run `hexagram-playground` as a root script runs it, through
+// the process's own io and Ink's real mount (`screen-fails-from-the-root.ts`),
+// its Viewer wrapped in test code in an element that makes Ink close the
+// screen; no Journal is reached there either (R-521).
+
+await vi.hoisted(async () => {
+  const { env } = await import('node:process')
+  env.FORCE_COLOR = '1'
+})
+
+const line = (text: string): string => `${text}\n`
+
+/** The one line a run whose screen failed writes last (R-612 Q-1). */
+const screenFailed = (command: string): string =>
+  line(`${command}: the screen failed`)
+
+afterEach(removeTemporaryJournals)
+
+const temporaryJournal = () => temporaryJournalIn('screen-crash-')
+
+const recordingMounts: RecordingMount[] = []
+
+afterEach(() => {
+  for (const each of recordingMounts.splice(0)) each.cleanUp()
+})
+
+/** A mount over the recording one whose screens a row can make go. */
+interface GoingMount {
+  readonly mount: MountFullScreen
+  /**
+   * The `index`th screen goes by itself: its Ink instance is torn down,
+   * then the run's `goneByItself` is called, once. A screen the run has
+   * already taken down cannot go: the row would prove nothing.
+   */
+  readonly go: (index: number) => void
+}
+
+function goingMount(
+  recording: RecordingMount,
+  options: {
+    /** Each screen goes as it is mounted, before `mount` returns. */
+    readonly goneAsMounted?: boolean
+    /**
+     * Calls `goneByItself` once the run's own `unmount` has resolved,
+     * as a mount breaking its contract would: the run must not hear it.
+     */
+    readonly reportedAfterUnmount?: boolean
+  } = {},
+): GoingMount {
+  const goers: (() => void)[] = []
+  const mount: MountFullScreen = (screen, goneByItself) => {
+    const inner = recording.mount(screen, () => {})
+    let takenDownByTheRun = false
+    let reported = false
+    const report = () => {
+      if (reported) return
+      reported = true
+      goneByItself()
+    }
+    const go = () => {
+      if (takenDownByTheRun)
+        throw new Error('the run took the screen down before it could go')
+      // The recording mount takes its Ink instance down at once.
+      inner.unmount().catch(() => {})
+      report()
+    }
+    goers.push(go)
+    if (options.goneAsMounted === true) go()
+    return {
+      unmount: async () => {
+        takenDownByTheRun = true
+        await inner.unmount()
+        if (options.reportedAfterUnmount === true) report()
+      },
+    }
+  }
+  return {
+    mount,
+    go: (index) => {
+      const go = goers[index]
+      if (go === undefined) throw new Error(`no screen ${String(index)}`)
+      go()
+    },
+  }
+}
+
+interface Started<Result> {
+  readonly terminal: Terminal
+  readonly recording: RecordingMount
+  readonly going: GoingMount
+  readonly running: Promise<PromiseSettledResult<Result>>
+}
+
+/**
+ * Starts `run` on a TTY whose mount is the going mount, without waiting
+ * for a screen.
+ */
+function startRun<Result>(
+  run: (io: CommandIo) => Promise<Result>,
+  options: Parameters<typeof goingMount>[1] = {},
+): Started<Result> {
+  const log: string[] = []
+  const recording = recordingMount({ columns: 220, rows: 40 }, log)
+  recordingMounts.push(recording)
+  const going = goingMount(recording, options)
+  const terminal = fullScreenTerminal({}, recording, log)
+  const io: CommandIo = { ...terminal.io, mountFullScreen: going.mount }
+  const running = Promise.allSettled([
+    // Called on a later microtask, so a run that throws as it is called
+    // settles as a rejection too.
+    Promise.resolve().then(() => run(io)),
+  ]).then(([outcome]) => {
+    if (outcome === undefined) throw new Error('no outcome')
+    return outcome
+  })
+  return { terminal, recording, going, running }
+}
+
+/** Waits for the `index`th screen and for its key handler. */
+async function screenAt<Result>(
+  started: Started<Result>,
+  index: number,
+): Promise<MountedScreen> {
+  const screen = await Promise.race([
+    waitFor(() => {
+      const each = started.recording.screens[index]
+      if (each === undefined) throw new Error(`no screen ${String(index)}`)
+      return each
+    }),
+    started.running.then((outcome) => {
+      throw new Error(
+        `the run ended before screen ${String(index)}: ${outcome.status === 'rejected' ? String(outcome.reason) : JSON.stringify(outcome.value)} ${started.terminal.stderr()}`,
+      )
+    }),
+  ])
+  await waitForReady(screen.onReady)
+  return screen
+}
+
+/**
+ * Waits for the run to settle and checks it let go of the terminal: every
+ * listener it added removed, no stream error unheard, every screen down,
+ * each stderr line below the screen. A rejection is rethrown.
+ */
+async function ended<Result>(started: Started<Result>): Promise<Result> {
+  const outcome = await started.running
+  expect(started.terminal.listening()).toEqual({
+    stdinData: 0,
+    stdinEnd: 0,
+    stdinError: 0,
+    stdoutError: 0,
+    stdoutResize: 0,
+    stderrError: 0,
+    stderrResize: 0,
+    interrupt: 0,
+  })
+  expect(started.terminal.unheardErrors()).toBe(0)
+  expect(started.recording.screens.every((each) => each.unmounted())).toBe(true)
+  if (started.terminal.stderr() !== '')
+    expectWrittenBelowTheScreen(started.terminal)
+  expect(started.terminal.stdout()).toBe('')
+  if (outcome.status === 'rejected') throw outcome.reason
+  return outcome.value
+}
+
+/**
+ * Ports for a first screen: the bundled Catalogue, read-only and
+ * unrecorded; an empty Journal's listing, its folder named but never made;
+ * a Clock when a row gives one; every other use recorded and failing the
+ * row.
+ */
+function idlePorts(
+  touched: string[],
+  given: Pick<Parameters<typeof untouchedPorts>[1] & object, 'clock'> = {},
+): CommandPorts {
+  const untouched = untouchedPorts(touched, {
+    ...given,
+    scriptureCatalogue: bundledScriptureCatalogue,
+  })
+  return {
+    scriptureCatalogue: untouched.scriptureCatalogue,
+    randomSource: untouched.randomSource,
+    clock: untouched.clock,
+    consultationStore: emptyJournalStore(touched),
+    journalFolder: path.join(import.meta.dirname, 'no-journal'),
+    moveToLegacy: untouched.moveToLegacy,
+    rerenderBodies: untouched.rerenderBodies,
+    compilePdf: untouched.compilePdf,
+  }
+}
+
+/** The ports over the real Markdown Store, cast to X之X. */
+function portsOver(options: PortOptions, touched: string[]): CommandPorts {
+  return recordingPorts(
+    options,
+    { moment: xZhiX.divinedAt, draws: allDraws },
+    touched,
+  )
+}
+
+const randomRun =
+  (ports: CommandPorts) =>
+  (io: CommandIo): Promise<FullScreenOutcome> =>
+    randomFullScreenRun(io, ports, defaultReadingPreference, {
+      mode: 'full-screen, typed input',
+      wrapWidth: 120,
+      pace: { sliderSweepMs: 1800, castBounceMs: 1500, castRevealMs: 100_000 },
+    })
+
+/** Each command's own full-screen run, and what its first screen uses. */
+const commands: readonly {
+  readonly command: string
+  readonly run: (
+    ports: CommandPorts,
+  ) => (io: CommandIo) => Promise<FullScreenOutcome>
+  readonly touched: readonly string[]
+}[] = [
+  { command: 'hexagram-random', run: randomRun, touched: [] },
+  {
+    command: 'hexagram-interactive',
+    run: (ports) => (io) =>
+      interactiveFullScreenRun(io, ports, defaultReadingPreference, {
+        mode: 'full-screen, typed input',
+        wrapWidth: 120,
+        pace: { sliderSweepMs: 1800 },
+      }),
+    touched: [],
+  },
+  {
+    command: 'hexagram-manual',
+    run: (ports) => (io) =>
+      manualFullScreenRun(io, ports, defaultReadingPreference, {
+        mode: 'full-screen',
+        wrapWidth: 120,
+        pace: { revealMs: 0 },
+      }),
+    touched: [],
+  },
+  {
+    command: 'hexagram-history',
+    run: (ports) => (io) =>
+      historyFullScreenRun(io, ports, defaultReadingPreference, 'full-screen'),
+    touched: ['Consultation Store'],
+  },
+  {
+    command: 'hexagram-playground',
+    run: (ports) => (io) =>
+      playgroundFullScreenRun(
+        io,
+        ports,
+        defaultReadingPreference,
+        'full-screen',
+      ),
+    touched: [],
+  },
+]
+
+/** Types X之X's Query, presses Enter, and skips the playback. */
+async function castAndSkip(viewer: MountedScreen): Promise<void> {
+  viewer.stdin.write(xZhiX.query)
+  await waitFor(() => expect(viewer.plain()).toContain(xZhiX.query))
+  viewer.stdin.write(ENTER)
+  await waitForReady(viewer.onRoundReady)
+  viewer.stdin.write(SPACE)
+}
+
+/** The kept line on stderr for X之X in this Journal folder. */
+const keptLine = (journalFolder: string): string =>
+  line(
+    consultationKeptLine(
+      path.join(journalFolder, consultationFileName(expectedConsultation())),
+      paletteFor(true),
+    ),
+  )
+
+/** What a fresh Store reads back: X之X alone, under its file name. */
+async function expectKept(journalFolder: string): Promise<void> {
+  expect(await filesIn(journalFolder)).toEqual([
+    consultationFileName(expectedConsultation()),
+  ])
+  expect(await keptIn(journalFolder)).toStrictEqual({
+    consultations: [expectedConsultation()],
+    unreadable: [],
+  })
+}
+
+const homeOptions: HomeOptions = {
+  mode: 'full-screen',
+  numericInput: true,
+  wrapWidth: 120,
+  automaticPace: {
+    sliderSweepMs: 1800,
+    castBounceMs: 1500,
+    castRevealMs: 100_000,
+  },
+  virtualPace: { sliderSweepMs: 1800 },
+  physicalPace: { revealMs: 0 },
+  bannerIntervalMs: 2160,
+}
+
+const homeRun =
+  (ports: CommandPorts) =>
+  (io: CommandIo): Promise<ExitCode> =>
+    homeFullScreenRun(io, ports, defaultReadingPreference, homeOptions)
+
+/** The item whose row is marked: the one whose marker differs from the rest. */
+function focusedIn(plain: string): HomeItem | undefined {
+  const markers = homeItems.map((item) => {
+    const label = homeItemLabels[item]
+    const row = plain.split('\n').find((each) => each.includes(label)) ?? ''
+    return row.slice(0, row.indexOf(label))
+  })
+  const marked = homeItems.filter(
+    (_item, index) =>
+      markers.filter((marker) => marker === markers[index]).length === 1,
+  )
+  return marked.length === 1 ? marked[0] : undefined
+}
+
+/** Chooses `item` on Home's menu, the first screen; gives the item's screen. */
+async function open(
+  started: Started<ExitCode>,
+  item: HomeItem,
+): Promise<MountedScreen> {
+  const home = await screenAt(started, 0)
+  for (let down = homeItems.indexOf(item); down > 0; down -= 1) {
+    home.stdin.write(ARROW_DOWN)
+    await yieldMacrotask()
+  }
+  await waitFor(() => expect(focusedIn(home.plain())).toBe(item))
+  home.stdin.write(ENTER)
+  return screenAt(started, 1)
+}
+
+describe('a screen that goes by itself at the first ready screen', () => {
+  it.each(commands)(
+    '$command: the screen line alone, exit 1, not interrupted, no listener left',
+    async ({ command, run, touched: expected }) => {
+      const touched: string[] = []
+      const started = startRun(run(idlePorts(touched)))
+      await screenAt(started, 0)
+      started.going.go(0)
+
+      expect(await ended(started)).toEqual({ exitCode: 1, interrupted: false })
+      expect(started.terminal.stderr()).toBe(screenFailed(command))
+      expect(started.recording.screens).toHaveLength(1)
+      expect(touched).toEqual(expected)
+    },
+  )
+
+  it('gone before mount returns: the screen line alone, exit 1, not interrupted', async () => {
+    const touched: string[] = []
+    const started = startRun(randomRun(idlePorts(touched)), {
+      goneAsMounted: true,
+    })
+
+    expect(await ended(started)).toEqual({ exitCode: 1, interrupted: false })
+    expect(started.terminal.stderr()).toBe(screenFailed('hexagram-random'))
+    expect(touched).toEqual([])
+  })
+
+  it('a normal quit takes the screen down itself: a later report of it gone is not heard, nothing written, exit 0', async () => {
+    const touched: string[] = []
+    const started = startRun(randomRun(idlePorts(touched)), {
+      reportedAfterUnmount: true,
+    })
+    const viewer = await screenAt(started, 0)
+    viewer.stdin.write(ESCAPE)
+
+    expect(await ended(started)).toEqual({ exitCode: 0, interrupted: false })
+    await yieldMacrotask()
+    expect(started.terminal.stderr()).toBe('')
+  })
+})
+
+describe('Home', () => {
+  it('its own menu screen goes: hexagram’s screen line alone, exit 1', async () => {
+    const touched: string[] = []
+    const started = startRun(homeRun(idlePorts(touched)))
+    await screenAt(started, 0)
+    started.going.go(0)
+
+    expect(await ended(started)).toBe(1)
+    expect(started.terminal.stderr()).toBe(screenFailed('hexagram'))
+    expect(started.recording.screens).toHaveLength(1)
+    expect(touched).toEqual([])
+  })
+
+  it('an item’s screen goes: the item’s screen line alone, Home ends exit 1, not drawn again', async () => {
+    const started = startRun(homeRun(idlePorts([])))
+    await open(started, 'explore')
+    started.going.go(1)
+
+    expect(await ended(started)).toBe(1)
+    expect(started.terminal.stderr()).toBe(screenFailed('hexagram-playground'))
+    await yieldMacrotask()
+    expect(started.recording.screens).toHaveLength(2)
+  })
+
+  it('Record’s screen goes: the line names hexagram (R-619 Q-21), Home ends exit 1, not drawn again', async () => {
+    // The form reads the Clock for its Divined At.
+    const clock = { now: () => xZhiX.divinedAt }
+    const started = startRun(homeRun(idlePorts([], { clock })))
+    await open(started, 'record')
+    started.going.go(1)
+
+    expect(await ended(started)).toBe(1)
+    expect(started.terminal.stderr()).toBe(screenFailed('hexagram'))
+    await yieldMacrotask()
+    expect(started.recording.screens).toHaveLength(2)
+  })
+
+  it('a casting item’s screen goes while its keep is held, then a SIGINT: the kept line and the item’s screen line, Home ends exit 1 (R-619 Q-23)', async () => {
+    const journalFolder = await temporaryJournal()
+    const held = withKeepHeld(portsOver({ journalFolder }, []))
+    const started = startRun(homeRun(held.ports))
+    const viewer = await open(started, 'automatic')
+    await castAndSkip(viewer)
+    await held.started
+    started.going.go(1)
+    started.terminal.interrupt()
+    await yieldMacrotask()
+    expect(started.terminal.stderr()).toBe('')
+    held.release()
+
+    expect(await ended(started)).toBe(1)
+    expect(started.terminal.stderr()).toBe(
+      keptLine(journalFolder) + screenFailed('hexagram-random'),
+    )
+    expect(started.recording.screens).toHaveLength(2)
+    await expectKept(journalFolder)
+  })
+})
+
+describe('a screen that goes while a keep is owed', () => {
+  it('the screen goes while the keep runs: the keep completes, the kept line, then the screen line, exit 1', async () => {
+    const journalFolder = await temporaryJournal()
+    const held = withKeepHeld(portsOver({ journalFolder }, []))
+    const started = startRun(randomRun(held.ports))
+    const viewer = await screenAt(started, 0)
+    await castAndSkip(viewer)
+    await held.started
+    started.going.go(0)
+    await yieldMacrotask()
+    expect(started.terminal.stderr()).toBe('')
+    held.release()
+
+    expect(await ended(started)).toEqual({ exitCode: 1, interrupted: false })
+    expect(started.terminal.stderr()).toBe(
+      keptLine(journalFolder) + screenFailed('hexagram-random'),
+    )
+    await expectKept(journalFolder)
+  })
+
+  it('stdin ends during the keep, then the screen goes before the run takes it down: the kept line, the stdin line, then the screen line, exit 1 (R-619 Q-22)', async () => {
+    const journalFolder = await temporaryJournal()
+    const held = withKeepHeld(portsOver({ journalFolder }, []))
+    const started = startRun(randomRun(held.ports))
+    const viewer = await screenAt(started, 0)
+    await castAndSkip(viewer)
+    await held.started
+    started.terminal.endStdin()
+    await yieldMacrotask()
+    started.going.go(0)
+    await yieldMacrotask()
+    expect(started.terminal.stderr()).toBe('')
+    held.release()
+
+    expect(await ended(started)).toEqual({ exitCode: 1, interrupted: false })
+    expect(started.terminal.stderr()).toBe(
+      keptLine(journalFolder) +
+        line(stdinUnreadableLine('hexagram-random')) +
+        screenFailed('hexagram-random'),
+    )
+    await expectKept(journalFolder)
+  })
+
+  it.each([
+    { after: 'stdin ends', act: (terminal: Terminal) => terminal.endStdin() },
+    { after: 'a SIGINT', act: (terminal: Terminal) => terminal.interrupt() },
+  ])(
+    'the screen goes during the keep, then $after: ignored; the kept line and the screen line, exit 1, not interrupted (R-619 Q-23)',
+    async ({ act }) => {
+      const journalFolder = await temporaryJournal()
+      const held = withKeepHeld(portsOver({ journalFolder }, []))
+      const started = startRun(randomRun(held.ports))
+      const viewer = await screenAt(started, 0)
+      await castAndSkip(viewer)
+      await held.started
+      started.going.go(0)
+      act(started.terminal)
+      await yieldMacrotask()
+      expect(started.terminal.stderr()).toBe('')
+      held.release()
+
+      expect(await ended(started)).toEqual({ exitCode: 1, interrupted: false })
+      expect(started.terminal.stderr()).toBe(
+        keptLine(journalFolder) + screenFailed('hexagram-random'),
+      )
+      await expectKept(journalFolder)
+    },
+  )
+
+  it('the screen goes, then a step throws an error that is no port’s failure while the owed keep runs: the kept line and the screen line, exit 1, the error not rethrown (R-619 Q-24)', async () => {
+    const bug = new Error('an invented bug in building the Readout')
+    const names = deferred()
+    const journalFolder = await temporaryJournal()
+    const held = withKeepHeld(
+      portsOver(
+        {
+          journalFolder,
+          scriptureCatalogue: {
+            ...bundledScriptureCatalogue,
+            trigramNames: async () => {
+              await names.promise
+              return throwingList(bug)
+            },
+          },
+        },
+        [],
+      ),
+    )
+    const started = startRun(randomRun(held.ports))
+    const viewer = await screenAt(started, 0)
+    await castAndSkip(viewer)
+    await waitFor(() => expect(viewer.plain()).toContain(keepingLine))
+    started.going.go(0)
+    await yieldMacrotask()
+    names.settle()
+    await held.started
+    await yieldMacrotask()
+    expect(started.terminal.stderr()).toBe('')
+    held.release()
+
+    expect(await ended(started)).toEqual({ exitCode: 1, interrupted: false })
+    expect(started.terminal.stderr()).toBe(
+      keptLine(journalFolder) + screenFailed('hexagram-random'),
+    )
+    await expectKept(journalFolder)
+  })
+})
+
+const packageRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+)
+const repositoryRoot = path.resolve(packageRoot, '..', '..')
+const screenFails = path.join(
+  packageRoot,
+  'tests',
+  'support',
+  'screen-fails-from-the-root.ts',
+)
+
+interface Ended {
+  readonly stdout: string
+  readonly stderr: string
+  readonly code: number | null
+}
+
+/**
+ * Runs the harness from the repository root as a root script runs a bin,
+ * with tsx as a loader and the `source` condition; stdin stays open, as a
+ * terminal's does.
+ */
+function fromTheRoot(how: string): Promise<Ended> {
+  const childEnv: NodeJS.ProcessEnv = { ...process.env }
+  delete childEnv.NO_COLOR
+  delete childEnv.FORCE_COLOR
+  delete childEnv.CI
+  return new Promise((resolve, reject) => {
+    const child = spawn(
+      process.execPath,
+      ['--import', 'tsx', '--conditions=source', screenFails, how],
+      {
+        cwd: repositoryRoot,
+        env: childEnv,
+        stdio: ['pipe', 'pipe', 'pipe'],
+        timeout: 25_000,
+      },
+    )
+    let stdout = ''
+    let stderr = ''
+    child.stdout.on('data', (chunk: Buffer) => {
+      stdout += chunk.toString('utf8')
+    })
+    child.stderr.on('data', (chunk: Buffer) => {
+      stderr += chunk.toString('utf8')
+    })
+    child.on('error', reject)
+    child.on('close', (code) => {
+      resolve({ stdout, stderr, code })
+    })
+  })
+}
+
+const showCursor = '\u001B[?25h'
+
+describe('from the root, through Ink’s real mount (R-612 Q-13)', () => {
+  it.each([
+    { how: 'first', shown: 'a throw outside the Viewer as it is first drawn' },
+    { how: 'later', shown: 'a throw outside the Viewer once it is drawn' },
+    { how: 'exit', shown: 'Ink’s own exit, with no error' },
+  ])(
+    '$shown: the screen line alone on stderr, exit 1, no port touched, the process exits 0, never 13',
+    { timeout: 30_000 },
+    async ({ how }) => {
+      const exited = await fromTheRoot(how)
+      // Ink shows the cursor again on stderr too as the process exits.
+      expect(exited.stderr.replaceAll(showCursor, '')).toBe(
+        screenFailed('hexagram-playground'),
+      )
+      expect(exited.stdout.endsWith('\nexit 1\n[]\n')).toBe(true)
+      expect(exited.code).toBe(0)
+    },
+  )
+})
