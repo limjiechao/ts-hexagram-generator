@@ -964,3 +964,13 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Owner touches: 0 this slice; delegate rulings: 1 (R-617)
 - Landed: 2 commits ending 216bae8
 - Notes: the delegate wrote a build log outside the repository; the owner deleted it, and briefs now forbid output outside the job folder. For the owner's digest: each full-screen command is spawned three times, one per row group. Also recorded: R-618 (legacy UI parity; the parity audit started on `m/parity-audit`).
+
+### Iteration 65 — M-022 — 2026-12-02
+
+- Attempt: 1/2 (slice 3a of 6) · Outcome: landed on matters (code and tests; the §6.1 and `clerk.md` drafts held for their amendments)
+- Tests: `screen-crash.test.tsx` (Acceptance), 19 rows over every full-screen run, Home and its items, Record from Home, the races, and three rows from the root through Ink's real mount, red first (16 on the missing callback, 3 reproducing exit 13); four spec holes ruled R-619; approved R-621, which also licensed threading the callback through one approved Home row (refactor-only, assertions unchanged).
+- Build: the ratified `MountFullScreen` type with the five call sites in one commit; `processMount` hears Ink's exit from mount, deferred past signal-exit at process exit; every run ends with its owed lines, then `<command>: the screen failed`, exit 1, the first ending winning; Home's header reworded (R-619 Q-23); two stale comments corrected. Review APPROVE (every commit type-checks; the type byte for byte as ratified).
+- Verify: the first gate failed at `drift:check`: the approved test cited Ruling and question IDs in 16 places (R-198, R-199), missed by the delegate and the reviewer; a tester removed them, text only; the gate rerun green: Acceptance (139 rows) · type:check · lint:check · format · drift:check · drift:prove · build and test forced 23/23 and 46/46 · `TURBO_FORCE=true pnpm test:stress:once` (no FULL TURBO), in the slice worktree; drift:check rerun on matters; no `consultations/`.
+- Owner touches: 0 this slice (R-620 recorded meanwhile); delegate rulings: 2 (R-619, R-621) · Brief: 1,064 lines (implementer)
+- Landed: 6 commits ending 19f451e
+- Notes: the implementer ran a read-only `git stash list` (the third agent this session); briefs now give that rule its own line and every tester and reviewer runs `drift:check`. The slice-3a tester tried to read `full-screen.ts` against its brief (blocked). For slice 3c: `waitUntilExit()` at mount adds Ink's own `beforeExit` unmount, so a drained loop with a screen up now prints "the screen failed"; which line wins against the "stopped unexpectedly" net is a question for 3c. For the owner's digest: R-619 Q-23 and Q-24; R-621's contract-breaking mount row.
