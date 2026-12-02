@@ -24,8 +24,9 @@ import { untouchedPorts } from './untouched-ports.js'
 // written on stdout, then every port use as a JSON list, so the test can
 // see the first screen touched no port but the empty Journal's listing.
 // Should the screen go without the run hearing, nothing keeps the process
-// alive: Node ends it with exit 13. No port is real: the Catalogue is the
-// bundled one, read-only and unrecorded, and the Journal empty.
+// alive: Node ends it with exit 13. The Catalogue alone is real, the
+// bundled one, read-only and unrecorded; every other port is a stand-in,
+// the Journal an empty one.
 
 const commands: Readonly<Record<string, Command>> = {
   hexagram: homeRun,
