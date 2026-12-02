@@ -110,7 +110,7 @@ checks each one against the diff:
 4. **Glossary-clean.** A name uses glossary terms in their glossary meaning
    and no _Avoid_ term. Coining a new domain term is Tier A.
 5. **Comments add no rule.** A comment may restate or cite what the library
-   already says (ADRs and glossary terms only). A comment that states an
+   already says (ADRs, glossary terms and ratified user manuals only). A comment that states an
    invariant, rule or rationale the library does not hold is Tier A.
 6. **No new dependency** and no new import across a package boundary.
 
@@ -233,7 +233,8 @@ and implementation does not start until each hole has a Ruling (R-005).
    ADR, the ADR wins.
 3. **Ephemeral**: plans, handoffs, reviews, logs. Dated and allowed to go
    stale, archived when their Matter lands, and **never cited from source
-   code**. Source comments cite only ADRs and glossary terms. Superseded
+   code**. Source comments cite only ADRs, glossary terms and ratified user
+   manuals (amended 2026-12-03). Superseded
    ephemeral material lives in `docs/archive/`, which no agent reads unless a
    Matter names a file in it (R-007).
 
@@ -419,3 +420,11 @@ owner-touch caps (R-006).
 - Tests 1 to 6 decide most cases; the rest come as questions by the
   "when in doubt" rule, so the wider Free to choose saves less where the
   boundary is unclear.
+
+## Amendment — 2026-12-03: source comments may cite ratified user manuals
+
+Source comments may cite ratified user manuals (`docs/manual/`) as well as
+ADRs and glossary terms. A ratified manual is authoritative (the library's
+first tier), and source files already cited the CLI manual's sections. The
+bar on ephemeral material stands: no comment cites a plan, Matter, Ruling,
+Minutes or review (R-635).

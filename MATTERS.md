@@ -34,19 +34,19 @@ Two sets of figures sit side by side (ADR-0042, "Build order and budgets"):
 Phase 1 runs with no owner-touch cap and no brief-size cap. The owner sets both
 from its actual figures when it lands (R-006).
 
-| Phase | Scope                                                     | Budget (Matters / weeks)  | Estimate (clerk)            | Owner touches (cap / used)                                                                                                               | Brief cap (lines) | Entry gate                                              | Status                                         |
-| ----- | --------------------------------------------------------- | ------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------- | ---------------------------------------------- |
-| 1     | Walking skeleton and incision code                        | 3 Matters / 2 weeks       | 1 Matter / 2 days (actual)  | uncapped / 125                                                                                                                           | uncapped          | –                                                       | landed (M-001)                                 |
-| 2     | Drift-signal tooling (signals 1–4)                        | 3 Matters / 1 week        | 3 Matters / 4 days (actual) | 60 per Matter / 49 (M-002), 55 (M-003), 21 (M-004)                                                                                       | 1,500             | –                                                       | landed (M-002 to M-004)                        |
-| 3     | Oracle core                                               | 5 Matters / 3 weeks       | 5 Matters / 2 days (actual) | 60 per Matter / 7 (M-005), 6 (M-006), 5 (M-007), 6 (M-008), 13 (M-009)                                                                   | 1,500             | –                                                       | landed (M-005 to M-009)                        |
-| 4-pre | `docs/manual/cli.md` drafted and ratified (not a Matter)  | – / 2 weeks               | –                           | not set (R-138 is per Matter) / 0                                                                                                        | – (no brief)      | –                                                       | ratified (R-353)                               |
-| 4     | CLI at parity with today's app, on the new core           | 13 Matters / 8 weeks      | –                           | 60 per Matter / 33 (M-010), 4 (M-011), 2 (M-012), 4 (M-013), 4 (M-014), 3 (M-015), 6 (M-016), 2 (M-017), 0 (M-018), 1 (M-019), 1 (M-020) | 1,500             | `docs/manual/cli.md` ratified                           | M-010 to M-022 (R-385, R-613)                  |
-| 4b    | Hardening after the cutover                               | 8 Matters / weeks not set | –                           | 60 per Matter / 0                                                                                                                        | 1,500             | M-022 landed                                            | M-023 to M-030 pending (R-616)                 |
-| 4c    | Legacy parity (R-618)                                     | 8 Matters / weeks not set | –                           | 60 per Matter / 0                                                                                                                        | 1,500             | M-022 landed; the manual's list of differences ratified | M-031 to M-038 pending (R-620); runs before 4b |
-| 5-pre | `docs/manual/rest.md` drafted and ratified (not a Matter) | – / 1 week                | –                           | not set (R-138 is per Matter) / 0                                                                                                        | – (no brief)      | –                                                       | pending                                        |
-| 5     | REST engine (ADR-0038)                                    | 6 Matters / 4 weeks       | –                           | 60 per Matter / 0                                                                                                                        | 1,500             | `docs/manual/rest.md` ratified                          | not yet broken into Matters                    |
-| 6-pre | `docs/manual/pwa.md`, with its UI design (not a Matter)   | – / budget not set        | –                           | not set (R-138 is per Matter) / 0                                                                                                        | – (no brief)      | –                                                       | pending (R-419)                                |
-| 6     | PWA (ADR-0037)                                            | 10 Matters / 8 weeks      | –                           | 60 per Matter / 0                                                                                                                        | 1,500             | `docs/manual/pwa.md` ratified                           | not yet broken into Matters                    |
+| Phase | Scope                                                     | Budget (Matters / weeks)   | Estimate (clerk)            | Owner touches (cap / used)                                                                                                               | Brief cap (lines) | Entry gate                                              | Status                                                |
+| ----- | --------------------------------------------------------- | -------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------- | ----------------------------------------------------- |
+| 1     | Walking skeleton and incision code                        | 3 Matters / 2 weeks        | 1 Matter / 2 days (actual)  | uncapped / 125                                                                                                                           | uncapped          | –                                                       | landed (M-001)                                        |
+| 2     | Drift-signal tooling (signals 1–4)                        | 3 Matters / 1 week         | 3 Matters / 4 days (actual) | 60 per Matter / 49 (M-002), 55 (M-003), 21 (M-004)                                                                                       | 1,500             | –                                                       | landed (M-002 to M-004)                               |
+| 3     | Oracle core                                               | 5 Matters / 3 weeks        | 5 Matters / 2 days (actual) | 60 per Matter / 7 (M-005), 6 (M-006), 5 (M-007), 6 (M-008), 13 (M-009)                                                                   | 1,500             | –                                                       | landed (M-005 to M-009)                               |
+| 4-pre | `docs/manual/cli.md` drafted and ratified (not a Matter)  | – / 2 weeks                | –                           | not set (R-138 is per Matter) / 0                                                                                                        | – (no brief)      | –                                                       | ratified (R-353)                                      |
+| 4     | CLI at parity with today's app, on the new core           | 13 Matters / 8 weeks       | –                           | 60 per Matter / 33 (M-010), 4 (M-011), 2 (M-012), 4 (M-013), 4 (M-014), 3 (M-015), 6 (M-016), 2 (M-017), 0 (M-018), 1 (M-019), 1 (M-020) | 1,500             | `docs/manual/cli.md` ratified                           | M-010 to M-022 (R-385, R-613)                         |
+| 4b    | Hardening after the cutover                               | 11 Matters / weeks not set | –                           | 60 per Matter / 0                                                                                                                        | 1,500             | M-022 landed                                            | M-023 to M-030, M-039 to M-041 pending (R-616, R-635) |
+| 4c    | Legacy parity (R-618)                                     | 8 Matters / weeks not set  | –                           | 60 per Matter / 0                                                                                                                        | 1,500             | M-022 landed; the manual's list of differences ratified | M-031 to M-038 pending (R-620); runs before 4b        |
+| 5-pre | `docs/manual/rest.md` drafted and ratified (not a Matter) | – / 1 week                 | –                           | not set (R-138 is per Matter) / 0                                                                                                        | – (no brief)      | –                                                       | pending                                               |
+| 5     | REST engine (ADR-0038)                                    | 6 Matters / 4 weeks        | –                           | 60 per Matter / 0                                                                                                                        | 1,500             | `docs/manual/rest.md` ratified                          | not yet broken into Matters                           |
+| 6-pre | `docs/manual/pwa.md`, with its UI design (not a Matter)   | – / budget not set         | –                           | not set (R-138 is per Matter) / 0                                                                                                        | – (no brief)      | –                                                       | pending (R-419)                                       |
+| 6     | PWA (ADR-0037)                                            | 10 Matters / 8 weeks       | –                           | 60 per Matter / 0                                                                                                                        | 1,500             | `docs/manual/pwa.md` ratified                           | not yet broken into Matters                           |
 
 **Phase 4c set 2026-12-02** (R-618, R-620): M-031 to M-038, legacy parity, from `docs/reviews/2026-12-02-ui-parity-audit.md`. Build order: M-022, then M-031 to M-038, then M-023 to M-030. Before M-031 the manual's list of licensed differences is drafted and ratified (not a Matter). M-038's help needs the owner's source text for its 繫辭 quotations; agents never transcribe scripture.
 
@@ -814,8 +814,8 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-039: Direct tests of `processIo` and `journalFolder()`
 
-- Status: proposed (awaiting the owner)
-- Phase: 4b, if approved
+- Status: pending
+- Phase: 4b
 - Licensed by: R-612 Q-12; `docs/reviews/2026-12-02-m-022-launch-path-audit.md`
 - Scope: In-process tests of `processIo` over a stand-in process (`isTTY`
   only when strictly true; rows and columns unset off a TTY; env carrying
@@ -830,8 +830,8 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-040: A root-harness row over a temporary Journal: keep, then export a PDF
 
-- Status: proposed (awaiting the owner)
-- Phase: 4b, if approved
+- Status: pending
+- Phase: 4b
 - Licensed by: R-612 Q-12; `docs/reviews/2026-12-02-m-022-launch-path-audit.md`
 - Scope: A new from-the-root harness, spawned with tsx and
   `--conditions=source`, building the real Markdown Store and body
@@ -849,8 +849,8 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-041: A pseudo-terminal row for the full-screen launch
 
-- Status: proposed (awaiting the owner)
-- Phase: 4b, if approved
+- Status: pending
+- Phase: 4b
 - Licensed by: R-612 Q-12; `docs/reviews/2026-12-02-m-022-launch-path-audit.md`
 - Scope: The full-screen harness from the root on a real pseudo-terminal: a
   key quits it and a resize is seen; the ports stay stand-ins. Real raw

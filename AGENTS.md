@@ -120,7 +120,8 @@ decide; the written library is the team's memory.**
   - **Derivative:** `docs/design/`.
   - **Ephemeral:** plans, handoffs, reviews, logs, `docs/legacy-architecture.md`.
 
-  Source comments cite only ADRs and glossary terms, never ephemeral material.
+  Source comments cite only ADRs, glossary terms and ratified user manuals,
+  never ephemeral material.
 
 - **The key documents** (ADR-0042). Read these first:
   - objectives: ADR-0014;

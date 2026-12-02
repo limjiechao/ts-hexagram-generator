@@ -220,7 +220,8 @@ Its rules:
 - Work only inside the Matter's module, behind its port.
 - Make the acceptance tests pass without editing them.
 - Commit small, single-intent changes with WHY messages.
-- Source comments cite only ADRs and glossary terms, never plans, Matters,
+- Source comments cite only ADRs, glossary terms and ratified user manuals,
+  never plans, Matters,
   Minutes or reviews.
 - **Stop and report a question instead of proceeding** if the work would:
   - touch any Tier-A element not already licensed;
