@@ -2,8 +2,8 @@
 
 Status: **ratified** by the owner on 2026-11-26 (R-353). It is the standard for
 what the CLI does in Phase 4; byte fixtures stay the standard for exact output
-(R-008, `docs/manual/README.md`). Its list of differences from the legacy app was
-ratified on 2026-12-03 (R-636).
+(R-008, `docs/manual/README.md`). Its list of differences from the legacy
+app was ratified on 2026-12-03 (R-636).
 
 It follows Brooks's nine items, one section each. Where the CLI differs from
 the app as it stood before the cutover (M-021), the legacy app, the change is
