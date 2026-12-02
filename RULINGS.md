@@ -8389,3 +8389,17 @@ unexpectedly`, tested by spawning a support script that touches no
 - Reason: ADR-0013; AGENTS.md (Commands; Legible Change §4, §6); R-607
   Q-59, R-612 Q-7, Q-8.
 - Folded into: not yet
+
+### R-615: M-022 slice 1's test; Q-M-022-18
+
+- Date: 2026-12-02
+- Raised in: M-022 slice 1 (tester's b3dc449d on `m/M-022-s1`)
+- Ruled by: delegate (R-423)
+- Ruling: Q-18 A: `overhaul/cli-adapter/tests/compiler-settings.test.ts`
+  is approved as written, its twenty rows red only at `emits nothing`. The
+  reviewer checks the two work items no row covers: `typescript` `^6.0.3`
+  in `@hexagram/cli-adapter`'s devDependencies (R-612 Q-7) and the turbo
+  `inputs` array (R-614 Q-15). Slice 1 runs on `m/M-022-s1`, cut from
+  `matters`, so the drafted mount type stays with slice 3a (R-612).
+- Reason: ADR-0013; AGENTS.md; R-612 Q-7, Q-8; R-614.
+- Folded into: not yet
