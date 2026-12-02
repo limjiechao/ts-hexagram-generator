@@ -1014,3 +1014,7 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Owner touches: 0; delegate rulings: 0 · Brief: about 60 lines (auditor)
 - Landed: 1 commit, 811e2ae
 - Notes: the gaps needing work entered as proposed Matters M-039 (direct tests of `processIo` and `journalFolder()`), M-040 (a root-harness row over a temporary Journal, keep then export a PDF; R-521's reach is the owner's), M-041 (a pseudo-terminal row; a new dependency, or the owner rules the landing step enough). Other gaps recorded only: no real terminal; `NO_COLOR` untested through the real `processIo`; no spawned bin past an early ending (R-521); the `.bin/tsx` launcher never run by a test.
+
+### Landing — M-022 — 2026-12-03
+
+- The owner said "Land" on PR #78 (a launch-path PR; R-611's landing step taken as done). CI `check` and the Ubuntu and Windows test jobs green on 49624fb9; `main` fast-forwarded 59944b78..49624fb9 (the push bypassed the required-review rule, as the owner knows). M-022 done. Pending with the owner: the proposed Matters M-039 to M-041; whether AGENTS.md's source-comment rule allows citing ratified manuals.

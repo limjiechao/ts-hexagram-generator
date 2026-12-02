@@ -587,7 +587,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-022: Launch-path hardening
 
-- Status: in-progress
+- Status: done (landed on main 2026-12-03, PR #78)
 - Phase: 4 (a follow-up after the cutover; the budget raised to 13 Matters,
   R-613)
 - Licensed by: ADR-0020; manual sections 2, 6.1 ("Exit codes"); R-350,
