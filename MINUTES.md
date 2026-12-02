@@ -938,3 +938,7 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Verify: the new and cutover tests · type:check · lint:check · format · drift:check · drift:prove · build and test forced 23/23 and 46/46 · `TURBO_FORCE=true pnpm test:stress:once` (no FULL TURBO), on matters; no `consultations/`
 - Landed: 3 commits ending 10515f1. Follow-ups: the run's blindness to Ink exiting by itself (a Matter, R-610 (2)); optional: root tsconfig files in cli-adapter's turbo test inputs, `noEmit` at the root, the test asserting what is drawn.
 - Notes: the debugging agent ran a read-only `git stash list`, amended its own unpushed commit once, and briefly overwrote `tsconfig.json` from the shell to prove the test red.
+
+### Landing — PR #77, the exit-13 fix — 2026-12-02
+
+- The owner said "land" (R-610); CI green (check, ubuntu, windows); `main` fast-forwarded fae5658..59944b7. Proposed next: M-022, launch-path hardening, awaiting the owner's approval.
