@@ -118,7 +118,8 @@ export function endingWith(
  * happened, and know when no write is running or owed: a Readout being
  * built for a Record always leads to a keep, whatever its outcome. Once
  * the screens have ended, they run no more steps, and once the screen has
- * gone, no keep starts, so nothing is owed.
+ * gone, by itself or failing as it was drawn, no keep starts, so nothing
+ * is owed.
  */
 export function stepsWatcher(
   command: RecordingCommand,
@@ -134,9 +135,9 @@ export function stepsWatcher(
   readonly discarded: () => void
   readonly record: () => StepsRecord
   /**
-   * The screen has gone by itself: an error met from now on is not
-   * remembered, since the screen's failure came first, and no keep is
-   * owed, since none starts.
+   * The screen has gone, by itself or failing as it was drawn: an error
+   * met from now on is not remembered, since the screen's failure came
+   * first, and no keep starts, so none is owed.
    */
   readonly screenGone: () => void
 } {
@@ -199,6 +200,14 @@ export function stepsWatcher(
         }
       },
       record: (entry) => {
+        // However the screen went, by itself or failing as it was drawn,
+        // no keep starts once it has: refused before any write is
+        // counted, so nothing is named or remembered. The screens' step
+        // catches the refusal.
+        if (screenGone)
+          return Promise.reject(
+            new Error('the screen has gone; no keep starts'),
+          )
         owed = false
         keepFailed = false
         return written(async () => {
