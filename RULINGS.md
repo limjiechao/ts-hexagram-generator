@@ -8582,3 +8582,24 @@ failed`, exit 1. Q-23 A: once the screen has gone, that is the run's
 - Reason: ADR-0042; manual §6.1; R-521, R-599 Q-14, R-611 (3), R-612
   Q-2, Q-3, R-619, R-621.
 - Folded into: not yet
+
+### R-623: M-022's manual §6.1 and landing step, ratified
+
+- Date: 2026-12-02
+- Raised in: the clerk's batch of M-022's doc text (the drafts of R-612
+  with its amendment, R-616 (1), and R-619 Q-21)
+- Ruled by: owner
+- Owner's words: "ratify 1–4"
+- Ruling: (1) manual §6.1's screen-failure paragraph as drafted, with
+  "; Record names `hexagram`" after "and Home ends too". (2) its own
+  paragraph: "Any command, in plain mode too, that stops with nothing left
+  to wait on before reaching an ending prints `<command>: stopped
+unexpectedly` and exits 1. No command ever exits 13."; slice 3c's
+  question on a drained loop may bring a one-line edit back. (3) at the
+  end of "Exit codes": "A defect in the command itself, an error that is
+  no failure of the Journal, the Catalogue, the Clock or the Random
+  Source, prints its stack to stderr and exits 1; a screen failure never
+  does." (4) `clerk.md` §0's launch-path landing step as drafted, its long
+  line rewrapped.
+- Reason: R-611, R-612, R-616 (1), R-619 Q-21.
+- Folded into: manual §6.1; `docs/agents/clerk.md` §0
