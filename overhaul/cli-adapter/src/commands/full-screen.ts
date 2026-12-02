@@ -1,3 +1,5 @@
+import { setImmediate } from 'node:timers'
+
 import { render } from 'ink'
 import type { ReactElement } from 'react'
 
@@ -84,11 +86,15 @@ export interface FullScreenOutcome {
  * (ADR-0010). Ink sets raw mode while a key handler is bound and follows
  * the terminal's resizes itself.
  *
- * No test mounts it, since no test runs a bin on a real terminal: it is
- * verified by reading Ink 7.0.3's `render`, `unmount` and `waitUntilExit`.
+ * The screen has gone by itself when Ink's exit promise settles, resolved
+ * or rejected, before the run calls `unmount`: Ink's own error boundary
+ * caught a throw, as the screen was first drawn or later, or something
+ * called Ink's `exit`. A test mounts it in a spawned process, as a root
+ * script runs a command; the rest is verified by reading Ink 7.0.3's
+ * `render`, `unmount` and `waitUntilExit`.
  */
 export function processMount(process: NodeJS.Process): MountFullScreen {
-  return ({ viewer }) => {
+  return ({ viewer }, goneByItself) => {
     const instance = render(viewer, {
       stdin: process.stdin,
       stdout: process.stdout,
@@ -98,14 +104,26 @@ export function processMount(process: NodeJS.Process): MountFullScreen {
       exitOnCtrlC: false,
       patchConsole: false,
     })
+    let takenDown = false
+    // One promise per instance: it settles once Ink has written its last
+    // frame and left the alternate screen, however it came to exit.
+    const exited = instance.waitUntilExit()
+    const settled = (): void => {
+      // Heard a turn later: as the process exits, signal-exit has Ink
+      // settle the promise at once, and no later turn comes, so that exit
+      // is never reported.
+      setImmediate(() => {
+        if (!takenDown) goneByItself()
+      })
+    }
+    exited.then(settled, settled)
     return {
       unmount: async () => {
-        // Taken before unmounting, so it is the promise of this exit: it
-        // settles once Ink has written its last frame and left the
-        // alternate screen.
-        const exited = instance.waitUntilExit()
+        takenDown = true
         instance.unmount()
-        await exited
+        // Once the screen has gone, the promise may have rejected with
+        // what Ink caught; the run has already heard it gone.
+        await exited.catch(() => {})
       },
     }
   }
