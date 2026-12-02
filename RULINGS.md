@@ -8263,3 +8263,22 @@ interrupted }`, mechanically under R-306; `interrupted` is true only for a
   decision text is unchanged. These ride in the cutover's PR. PR #75 lands.
 - Reason: ADR-0020; manual §2; R-355, R-608.
 - Folded into: manual preamble and §2; ADR-0020 (the cutover's PR)
+
+### R-610: The full-screen commands' exit 13 at the cutover
+
+- Date: 2026-12-02
+- Raised in: the owner's report that every full-screen command exited 13 after
+  the cutover (PR #76); a debugging agent's root cause on `m/fix-home-exit13`
+- Ruled by: owner
+- Owner's words: "A, A, land"
+- Ruling: (1 A) the fix is the root `tsconfig.json`'s `"include":
+["overhaul/*/src"]`, so `tsx` run from the repository root gives the
+  overhaul's sources their compiler settings (`jsx: react-jsx`); the root
+  scripts and `cutover.test.ts` stay as ratified; a new test draws each of
+  the six commands' first screen from the repository root through the real
+  Ink mount (Tier C, on the owner's request). (2 A) the run's blindness to
+  Ink exiting by itself (which turned the crash into a silent exit 13) is a
+  small follow-up Matter: a change to the mount type or the error and exit
+  policy (Tier A). The fix lands after a fresh review and green CI.
+- Reason: R-355, R-521, R-607.
+- Folded into: not yet
