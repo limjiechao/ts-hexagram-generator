@@ -942,3 +942,15 @@ ephemeral-tier material: it may be cited by people, never by source code.
 ### Landing — PR #77, the exit-13 fix — 2026-12-02
 
 - The owner said "land" (R-610); CI green (check, ubuntu, windows); `main` fast-forwarded fae5658..59944b7. Proposed next: M-022, launch-path hardening, awaiting the owner's approval.
+
+### Iteration 63 — M-022 — 2026-12-02
+
+- Attempt: 1/2 (slice 1 of 6; R-612 Q-13) · Outcome: landed on matters
+- Approved and entered: the owner approved M-022, all A (R-611), and raised Phase 4's budget to 13 Matters (R-613).
+- Draft: the crash and "stopped" lines in manual §6.1, the clerk's launch-path landing step, and the `MountFullScreen` type; ruled R-612 (delegate), nothing referred. The type commit stays on `m/M-022-a1` for slice 3a, so slice 1 ran on `m/M-022-s1`, cut from matters (R-615).
+- Tests: `compiler-settings.test.ts` (Acceptance), twenty rows, red only at the root's `noEmit`; three spec holes ruled R-614; approved R-615.
+- Build: `noEmit: true` at the root; `@hexagram/cli-adapter#test`'s inputs gain the root and package tsconfigs; `typescript` declared in cli-adapter's devDependencies. Review APPROVE: nothing reads the root tsconfig but tsx, which ignores `noEmit`.
+- Verify: Acceptance (`compiler-settings.test.ts`, `root-script-full-screen.test.ts`, `cutover.test.ts`) · type:check · lint:check · format · drift:check · drift:prove · build and test forced 23/23 and 46/46, in the slice worktree before landing; no `consultations/`. No Ink change, so no stress run.
+- Owner touches: 2 (R-611, R-613); delegate rulings: 3 (R-612, R-614, R-615) · Brief: 372 lines (implementer)
+- Landed: 4 commits ending 25b8be4
+- Notes: the drafter ran a read-only `git stash list` once (R-612). For the owner's digest: R-614 Q-15 leaves turbo's inputs without an automated check. Also recorded: R-616 (manual §6.1 to say a defect prints its stack; the stale worktrees checked, all 11 safe, commands given to the owner; Phase 4b, M-023 to M-030).
