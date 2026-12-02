@@ -1,5 +1,10 @@
 {
+  // The root scripts run the overhaul's bins with tsx from the repository
+  // root, and tsx applies this file's compilerOptions only to the files it
+  // includes; left out, a `.tsx` Viewer gets esbuild's classic JSX and
+  // throws "React is not defined". Each package's own tsconfig.json still
+  // governs type-checking and editors.
   "extends": "./tsconfig.base.json",
   "files": [],
-  "include": []
+  "include": ["overhaul/*/src"]
 }
