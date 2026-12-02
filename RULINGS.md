@@ -8428,3 +8428,25 @@ unexpectedly`, tested by spawning a support script that touches no
 - Reason: manual §6.1; R-350, R-355, R-574, R-575, R-588, R-593, R-597,
   R-604, R-606, R-608.
 - Folded into: `MATTERS.md` (Phase 4b; M-023 to M-030)
+
+### R-617: M-022 slice 2's tests and process; Q-M-022-19, -20
+
+- Date: 2026-12-02
+- Raised in: M-022 slice 2 (tester's cf1c9acc on `m/M-022-s2`)
+- Ruled by: delegate (R-423)
+- Ruling: Q-19 A: the slice-2 tests are approved as written: the 21 rows
+  of `root-script-full-screen.test.ts`, the `touched` JSON in
+  `first-frame-from-the-root.ts`, and the new `plain-from-the-root.ts`;
+  Home's three `homeIdentity` lines stand in for its title (manual §6.2).
+  Noted only: no row checks that the plain path keeps exactly once; both
+  harnesses' "No port is real" is corrected in slice 3a (R-612). Q-20 A,
+  with conditions: slice 2 has no implementer; its tests are its
+  deliverable and the tester's mutations stand in for red-first; a fresh
+  reviewer, given the M-022 entry, R-521, R-610, R-611, R-612 and the
+  diff, reads "tests untouched" as "tests match the approved rows" and
+  confirms the rows can fail; then the landing gate. This is a one-off
+  reading of `clerk.md` §4 for a slice whose behaviour R-610 delivered,
+  not a standing rule. The launch-path landing step applies to the PR.
+- Reason: ADR-0013; manual §6.2; `clerk.md` §4; R-521, R-610, R-611,
+  R-612 Q-9, Q-11, Q-13.
+- Folded into: not yet
