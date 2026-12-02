@@ -8,10 +8,12 @@ import type { ExitCode } from '#src/commands/entry-point.js'
  * pending, nothing left to wait on before it reached an ending, does it
  * write `<command>: stopped unexpectedly` to stderr and exit 1, never 13.
  *
- * It never writes while a full-screen run's screen is up: as the loop
+ * A full-screen run whose loop drains is never the net's: as the loop
  * drains, Ink closes the screen on its own, which is that run's ending
  * (`<command>: the screen failed`), and the run settling then removes the
- * net's listeners before the process can end.
+ * net's listeners before the process can end. A process forced to exit
+ * while a screen is up, by `process.exit` or an error thrown outside the
+ * run, is beyond the net: its line may then land on that screen.
  */
 export async function stoppedUnexpectedly(
   command: string,
