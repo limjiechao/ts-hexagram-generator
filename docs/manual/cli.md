@@ -283,8 +283,7 @@ screen failed` to stderr and exits 1 (R-611). Opened from Home, the line
 names the item's own command, and Home ends too. The line never carries the
 failure's cause, so no Query or other text of a Consultation can reach it.
 A command that stops with nothing left to wait on before reaching an ending
-prints `<command>: stopped unexpectedly` and exits 1. No command ever exits
-13.
+prints `<command>: stopped unexpectedly` and exits 1. No command ever exits 13.
 
 ### 6.2 `hexagram`: Home
 
