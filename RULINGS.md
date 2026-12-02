@@ -8478,3 +8478,29 @@ unexpectedly`, tested by spawning a support script that touches no
 - Reason: ADR-0014; manual §6.2 to §6.8; R-602 Q-46 (to be revisited by
   the Playground's Matter).
 - Folded into: not yet (the manual's preamble, once drafted and ratified)
+
+### R-619: M-022 slice 3a's spec holes; Q-M-022-21 to -24
+
+- Date: 2026-12-02
+- Raised in: M-022 slice 3a, the tester's spec audit (no tests written)
+- Ruled by: delegate (R-423)
+- Ruling: one rule throughout: the first ending wins, after any line
+  already owed; a stream ending never swallows a later failure; between
+  two errors the first met wins (R-612 Q-3). Q-21 A: Record opened from
+  Home prints `hexagram: the screen failed`, as its other lines (R-599
+  Q-14). Q-22 A: a stream ends, then the screen goes before the run's
+  `unmount`: the kept line, the stream's line, then `<command>: the screen
+failed`, exit 1. Q-23 A: once the screen has gone, that is the run's
+  ending; a later stream ending or SIGINT is ignored: the kept line and
+  the screen line, exit 1, `interrupted: false`; opened from Home, Home
+  ends exit 1. R-604's "Home quits, exit 0" covers items ending exit 0;
+  the implementer rewords Home's header to say so (Tier B). Q-24 A: the
+  screen goes, then a step throws a defect while the owed keep runs: the
+  kept line and the screen line, exit 1, the defect not rethrown. The
+  tester's settled cases agree with the library. The tester's blocked
+  attempt to read `full-screen.ts` is recorded. For the owner's digest:
+  Q-23's reading of R-604; Q-24 dropping a defect met after a screen
+  failure.
+- Reason: manual §6.1, §6.8; R-350, R-599 Q-14, R-604, R-605 (1), R-612
+  Q-3, Q-5.
+- Folded into: not yet
