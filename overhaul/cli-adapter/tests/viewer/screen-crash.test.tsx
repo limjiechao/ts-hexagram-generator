@@ -67,9 +67,9 @@ import {
   xZhiX,
 } from '../support/x-zhi-x-cast.js'
 
-// A full-screen run whose screen goes by itself (CLI manual, section 6.1;
-// R-611, R-612, R-619): Ink closes the screen on its own, and the mount
-// tells the run through `goneByItself`. In process, each run is driven on
+// A full-screen run whose screen goes by itself (CLI manual, section 6.1):
+// Ink closes the screen on its own, and the mount tells the run through
+// `goneByItself`. In process, each run is driven on
 // a recording mount wrapped so that a row can make a screen go: its Ink
 // instance torn down, then `goneByItself` called once. The run then ends
 // with any line it already owes, such as the kept line, then
@@ -79,7 +79,7 @@ import {
 // last rows run `hexagram-playground` as a root script runs it, through
 // the process's own io and Ink's real mount (`screen-fails-from-the-root.ts`),
 // its Viewer wrapped in test code in an element that makes Ink close the
-// screen; no Journal is reached there either (R-521).
+// screen; no Journal is reached there either.
 
 await vi.hoisted(async () => {
   const { env } = await import('node:process')
@@ -88,7 +88,7 @@ await vi.hoisted(async () => {
 
 const line = (text: string): string => `${text}\n`
 
-/** The one line a run whose screen failed writes last (R-612 Q-1). */
+/** The one line a run whose screen failed writes last. */
 const screenFailed = (command: string): string =>
   line(`${command}: the screen failed`)
 
@@ -475,7 +475,7 @@ describe('Home', () => {
     expect(started.recording.screens).toHaveLength(2)
   })
 
-  it('Record’s screen goes: the line names hexagram (R-619 Q-21), Home ends exit 1, not drawn again', async () => {
+  it('Record’s screen goes: the line names hexagram, Home ends exit 1, not drawn again', async () => {
     // The form reads the Clock for its Divined At.
     const clock = { now: () => xZhiX.divinedAt }
     const started = startRun(homeRun(idlePorts([], { clock })))
@@ -488,7 +488,7 @@ describe('Home', () => {
     expect(started.recording.screens).toHaveLength(2)
   })
 
-  it('a casting item’s screen goes while its keep is held, then a SIGINT: the kept line and the item’s screen line, Home ends exit 1 (R-619 Q-23)', async () => {
+  it('a casting item’s screen goes while its keep is held, then a SIGINT: the kept line and the item’s screen line, Home ends exit 1', async () => {
     const journalFolder = await temporaryJournal()
     const held = withKeepHeld(portsOver({ journalFolder }, []))
     const started = startRun(homeRun(held.ports))
@@ -530,7 +530,7 @@ describe('a screen that goes while a keep is owed', () => {
     await expectKept(journalFolder)
   })
 
-  it('stdin ends during the keep, then the screen goes before the run takes it down: the kept line, the stdin line, then the screen line, exit 1 (R-619 Q-22)', async () => {
+  it('stdin ends during the keep, then the screen goes before the run takes it down: the kept line, the stdin line, then the screen line, exit 1', async () => {
     const journalFolder = await temporaryJournal()
     const held = withKeepHeld(portsOver({ journalFolder }, []))
     const started = startRun(randomRun(held.ports))
@@ -557,7 +557,7 @@ describe('a screen that goes while a keep is owed', () => {
     { after: 'stdin ends', act: (terminal: Terminal) => terminal.endStdin() },
     { after: 'a SIGINT', act: (terminal: Terminal) => terminal.interrupt() },
   ])(
-    'the screen goes during the keep, then $after: ignored; the kept line and the screen line, exit 1, not interrupted (R-619 Q-23)',
+    'the screen goes during the keep, then $after: ignored; the kept line and the screen line, exit 1, not interrupted',
     async ({ act }) => {
       const journalFolder = await temporaryJournal()
       const held = withKeepHeld(portsOver({ journalFolder }, []))
@@ -579,7 +579,7 @@ describe('a screen that goes while a keep is owed', () => {
     },
   )
 
-  it('the screen goes, then a step throws an error that is no port’s failure while the owed keep runs: the kept line and the screen line, exit 1, the error not rethrown (R-619 Q-24)', async () => {
+  it('the screen goes, then a step throws an error that is no port’s failure while the owed keep runs: the kept line and the screen line, exit 1, the error not rethrown', async () => {
     const bug = new Error('an invented bug in building the Readout')
     const names = deferred()
     const journalFolder = await temporaryJournal()
@@ -675,7 +675,7 @@ function fromTheRoot(how: string): Promise<Ended> {
 
 const showCursor = '\u001B[?25h'
 
-describe('from the root, through Ink’s real mount (R-612 Q-13)', () => {
+describe('from the root, through Ink’s real mount', () => {
   it.each([
     { how: 'first', shown: 'a throw outside the Viewer as it is first drawn' },
     { how: 'later', shown: 'a throw outside the Viewer once it is drawn' },
