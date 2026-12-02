@@ -8770,3 +8770,21 @@ unexpectedly` and exits 1. No command ever exits 13."; slice 3c's
 - Reason: manual §6.1 (R-623); AGENTS.md §4; R-611 (3), R-619 Q-24,
   R-627 Q-37, R-628.
 - Folded into: not yet
+
+### R-630: M-022 slice 3b's no-keep-after-Ink-exit rows approved; Q-M-022-41
+
+- Date: 2026-12-02
+- Raised in: M-022 slice 3b, the tester's commit a53134bc (R-629 Q-39's
+  rows)
+- Ruled by: delegate (R-423)
+- Ruling: A, approved as written: R-628's probe with the build throwing an
+  error no port gave, for Record and for hexagram-history's Record; the
+  screen line alone, exit 1, not interrupted, nothing rethrown (`ended()`
+  rethrows a rejection), no file, every keep settled before the Journal is
+  read. Rerun by the delegate: 2 failed (the Journal check), 39 passed.
+  The rows stand under Q-40's options A and C; under B they would be
+  rewritten with R-628's probe. For the owner's digest: the 5 s bound now
+  wraps this probe family too, not to spread further; optional tidy-ups
+  (`clearTimeout` in a `finally`; one table with R-628's probe).
+- Reason: R-306, R-628, R-629.
+- Folded into: not yet
