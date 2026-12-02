@@ -5,6 +5,9 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
 import { bundledScriptureCatalogue } from '@hexagram/catalogue-bundled/bundled-scripture-catalogue'
+import type { Consultation } from '@hexagram/consultation-journal/consultation'
+import { isQuery } from '@hexagram/consultation-journal/query'
+import type { RecordedConsultation } from '@hexagram/consultation-journal/recorded-consultation'
 import { defaultReadingPreference } from '@hexagram/scripture-catalogue/default-reading-preference'
 import { consultationFileName } from '@hexagram/store-markdown/markdown-consultation-store'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -31,9 +34,14 @@ import {
 } from '#src/commands/plain-casting-wording.js'
 import { playgroundFullScreenRun } from '#src/commands/playground-full-screen.js'
 import { randomFullScreenRun } from '#src/commands/random-full-screen.js'
+import { recordFullScreenRun } from '#src/commands/record-full-screen.js'
 import { paletteFor } from '#src/readout/palette.js'
 import { homeItems, type HomeItem } from '#src/viewer/home-flow.js'
 import { homeItemLabels } from '#src/viewer/home-wording.js'
+import {
+  deleteConsultationWording,
+  recordTitle,
+} from '#src/viewer/journal-wording.js'
 import { keepingLine } from '#src/viewer/viewer-wording.js'
 
 import { emptyJournalStore } from '../support/empty-journal.js'
@@ -48,12 +56,22 @@ import {
   expectWrittenBelowTheScreen,
   fullScreenTerminal,
   withKeepHeld,
+  withRemoveHeld,
   type Terminal,
 } from '../support/full-screen-terminal.js'
 import { waitFor, waitForReady, yieldMacrotask } from '../support/ink-waits.js'
-import { ARROW_DOWN, ENTER, ESCAPE, SPACE } from '../support/keystrokes.js'
+import {
+  ARROW_DOWN,
+  ARROW_UP,
+  ENTER,
+  ESCAPE,
+  SPACE,
+  TAB,
+} from '../support/keystrokes.js'
 import {
   filesIn,
+  idDraws,
+  keptConsultations,
   keptIn,
   recordingPorts,
   removeTemporaryJournals,
@@ -77,7 +95,8 @@ import {
 // `<command>: the screen failed`, exit 1, never a rethrow and never a
 // hang. A Viewer that fails as it is drawn, its own boundary catching the
 // error, ends the same way: some rows draw a Viewer again with a SIGINT
-// source that throws. A Journal is a fresh temporary folder, never the
+// source that throws, some while a keep or deletion the test holds runs
+// and stdin ends. A Journal is a fresh temporary folder, never the
 // repository's own;
 // every Query is invented. Every key waits for a witness (ADR-0012). The
 // last rows run `hexagram-playground` as a root script runs it, through
@@ -289,6 +308,11 @@ const randomRun =
       pace: { sliderSweepMs: 1800, castBounceMs: 1500, castRevealMs: 100_000 },
     })
 
+const historyRun =
+  (ports: CommandPorts) =>
+  (io: CommandIo): Promise<FullScreenOutcome> =>
+    historyFullScreenRun(io, ports, defaultReadingPreference, 'full-screen')
+
 /** Each command's own full-screen run, and what its first screen uses. */
 const commands: readonly {
   readonly command: string
@@ -320,8 +344,7 @@ const commands: readonly {
   },
   {
     command: 'hexagram-history',
-    run: (ports) => (io) =>
-      historyFullScreenRun(io, ports, defaultReadingPreference, 'full-screen'),
+    run: historyRun,
     touched: ['Consultation Store'],
   },
   {
@@ -346,14 +369,21 @@ async function castAndSkip(viewer: MountedScreen): Promise<void> {
   viewer.stdin.write(SPACE)
 }
 
-/** The kept line on stderr for X之X in this Journal folder. */
-const keptLine = (journalFolder: string): string =>
+/** The kept line on stderr for `consultation` in this Journal folder. */
+const keptLineOf = (
+  journalFolder: string,
+  consultation: Consultation,
+): string =>
   line(
     consultationKeptLine(
-      path.join(journalFolder, consultationFileName(expectedConsultation())),
+      path.join(journalFolder, consultationFileName(consultation)),
       paletteFor(true),
     ),
   )
+
+/** The kept line on stderr for X之X in this Journal folder. */
+const keptLine = (journalFolder: string): string =>
+  keptLineOf(journalFolder, expectedConsultation())
 
 /** What a fresh Store reads back: X之X alone, under its file name. */
 async function expectKept(journalFolder: string): Promise<void> {
@@ -412,6 +442,63 @@ async function open(
   await waitFor(() => expect(focusedIn(home.plain())).toBe(item))
   home.stdin.write(ENTER)
   return screenAt(started, 1)
+}
+
+const recordRun =
+  (ports: CommandPorts) =>
+  (io: CommandIo): Promise<FullScreenOutcome> =>
+    recordFullScreenRun(io, ports, defaultReadingPreference, 'full-screen')
+
+/** Waits for the `index`th screen to show the Record form, its keys bound. */
+async function recordFormAt<Result>(
+  started: Started<Result>,
+  index: number,
+): Promise<MountedScreen> {
+  const form = await screenAt(started, index)
+  await waitFor(() => expect(form.plain()).toContain(recordTitle))
+  await yieldMacrotask()
+  return form
+}
+
+const CTRL_D = '\u0004'
+
+const weirQuery = 'Will the invented weir at Fallowmere hold?'
+
+/**
+ * Fills the Record form from its opening, the Query focused, field by
+ * field in Tab order: the weir's Query, 2026-11-02 21:14 at the offset the
+ * form opened with, X之X's own, Line 1 at 9 and the rest at 7.
+ */
+async function fillWeir(form: MountedScreen): Promise<void> {
+  for (const key of [
+    ...weirQuery,
+    TAB,
+    ...'2026-11-02',
+    TAB,
+    ...'21:14',
+    TAB,
+    TAB,
+    '9',
+    ...Array.from({ length: 5 }, () => [ARROW_UP, '7']).flat(),
+  ]) {
+    form.stdin.write(key)
+    await yieldMacrotask()
+  }
+}
+
+/**
+ * The weir as recorded: its Id read at X之X's moment, the Clock `portsOver`
+ * gives, with the Id's draws alone.
+ */
+function weirRecorded(): RecordedConsultation {
+  if (!isQuery(weirQuery)) throw new Error('a blank Query')
+  return {
+    origin: 'recorded',
+    id: expectedConsultation().id,
+    query: weirQuery,
+    divinedAt: xZhiX.divinedAt,
+    transformation: [9, 7, 7, 7, 7, 7],
+  }
 }
 
 describe('a screen that goes by itself at the first ready screen', () => {
@@ -569,6 +656,159 @@ describe('a Viewer that fails as it is drawn, caught by its own boundary', () =>
     expect(started.terminal.stderr()).toBe(screenFailed('hexagram'))
     await yieldMacrotask()
     expect(started.recording.screens).toHaveLength(2)
+  })
+
+  describe('while a write is held, stdin ending too', () => {
+    // The boundary's report waits for the write to settle, so in either
+    // order the run hears stdin's end first; the screen line still comes
+    // last.
+    const orders = [
+      {
+        order: 'the throw, then stdin ends',
+        act: (viewer: MountedScreen, terminal: Terminal) => {
+          crashViewer(viewer, crash)
+          terminal.endStdin()
+        },
+      },
+      {
+        order: 'stdin ends, then the throw',
+        act: (viewer: MountedScreen, terminal: Terminal) => {
+          terminal.endStdin()
+          crashViewer(viewer, crash)
+        },
+      },
+    ]
+
+    it.each(orders)(
+      'Record from Home, its keep held; $order: the kept line, the stdin line, then hexagram’s screen line, exit 1',
+      async ({ act }) => {
+        const journalFolder = await temporaryJournal()
+        const held = withKeepHeld(
+          portsOver({ journalFolder, draws: idDraws }, []),
+        )
+        const started = startRun(recordRun(held.ports))
+        const form = await recordFormAt(started, 0)
+        await fillWeir(form)
+        form.stdin.write(ENTER)
+        await held.started
+        act(form, started.terminal)
+        await yieldMacrotask()
+        expect(started.terminal.stderr()).toBe('')
+        held.release()
+
+        expect(await ended(started)).toEqual({
+          exitCode: 1,
+          interrupted: false,
+        })
+        expect(started.terminal.stderr()).toBe(
+          keptLineOf(journalFolder, weirRecorded()) +
+            line(stdinUnreadableLine('hexagram')) +
+            screenFailed('hexagram'),
+        )
+        expect(await keptConsultations(journalFolder)).toStrictEqual([
+          weirRecorded(),
+        ])
+      },
+    )
+
+    it.each(orders)(
+      'hexagram-history, a Recorded Consultation’s keep held; $order: the kept line, the stdin line, then the screen line, exit 1',
+      async ({ act }) => {
+        const journalFolder = await temporaryJournal()
+        const held = withKeepHeld(
+          portsOver({ journalFolder, draws: idDraws }, []),
+        )
+        const started = startRun(historyRun(held.ports))
+        const list = await screenAt(started, 0)
+        list.stdin.write('r')
+        await waitFor(() => expect(list.plain()).toContain(recordTitle))
+        await yieldMacrotask()
+        await fillWeir(list)
+        list.stdin.write(ENTER)
+        await held.started
+        act(list, started.terminal)
+        await yieldMacrotask()
+        expect(started.terminal.stderr()).toBe('')
+        held.release()
+
+        expect(await ended(started)).toEqual({
+          exitCode: 1,
+          interrupted: false,
+        })
+        expect(started.terminal.stderr()).toBe(
+          keptLineOf(journalFolder, weirRecorded()) +
+            line(stdinUnreadableLine('hexagram-history')) +
+            screenFailed('hexagram-history'),
+        )
+        expect(await keptConsultations(journalFolder)).toStrictEqual([
+          weirRecorded(),
+        ])
+      },
+    )
+
+    it.each(orders)(
+      'hexagram-history, a deletion held that succeeds; $order: the stdin line, then the screen line, exit 1, the file gone',
+      async ({ act }) => {
+        const journalFolder = await temporaryJournal()
+        const ports = portsOver({ journalFolder }, [])
+        await ports.consultationStore.keep(expectedConsultation())
+        const held = withRemoveHeld(ports)
+        const started = startRun(historyRun(held.ports))
+        const list = await screenAt(started, 0)
+        list.stdin.write(CTRL_D)
+        await waitFor(() => {
+          expect(list.plain()).toContain(deleteConsultationWording.title)
+          expect(list.plain()).toContain(deleteConsultationWording.prompt)
+        })
+        await waitForReady(list.onConfirmationReady)
+        list.stdin.write('y')
+        await held.started
+        act(list, started.terminal)
+        await yieldMacrotask()
+        expect(started.terminal.stderr()).toBe('')
+        held.release()
+
+        expect(await ended(started)).toEqual({
+          exitCode: 1,
+          interrupted: false,
+        })
+        expect(started.terminal.stderr()).toBe(
+          line(stdinUnreadableLine('hexagram-history')) +
+            screenFailed('hexagram-history'),
+        )
+        expect(await filesIn(journalFolder)).not.toContain(
+          consultationFileName(expectedConsultation()),
+        )
+        expect(await keptConsultations(journalFolder)).toEqual([])
+      },
+    )
+
+    it.each(orders)(
+      'hexagram-random, its keep held; $order: the kept line, the stdin line, then the screen line, exit 1',
+      async ({ act }) => {
+        const journalFolder = await temporaryJournal()
+        const held = withKeepHeld(portsOver({ journalFolder }, []))
+        const started = startRun(randomRun(held.ports))
+        const viewer = await screenAt(started, 0)
+        await castAndSkip(viewer)
+        await held.started
+        act(viewer, started.terminal)
+        await yieldMacrotask()
+        expect(started.terminal.stderr()).toBe('')
+        held.release()
+
+        expect(await ended(started)).toEqual({
+          exitCode: 1,
+          interrupted: false,
+        })
+        expect(started.terminal.stderr()).toBe(
+          keptLine(journalFolder) +
+            line(stdinUnreadableLine('hexagram-random')) +
+            screenFailed('hexagram-random'),
+        )
+        await expectKept(journalFolder)
+      },
+    )
   })
 })
 

@@ -11,7 +11,8 @@ import { waitFor, waitForReady } from './ink-waits.js'
 import { emit, type Listener } from './scripted-terminal.js'
 
 // What the casting commands' full-screen run tests share: a TTY whose
-// streams a test drives, the Store's keep held until a row releases it,
+// streams a test drives, the Store's keep or remove held until a row
+// releases it,
 // the checks on what the run writes once its Viewer is taken down, and a
 // way to make the drawn Viewer fail.
 
@@ -48,6 +49,30 @@ export function withKeepHeld(ports: CommandPorts): {
   }
   return {
     ports: { ...ports, consultationStore: { ...store, keep } },
+    started: started.promise,
+    release: released.settle,
+  }
+}
+
+/**
+ * The ports with the Store's remove held: `started` settles as a deletion
+ * begins, and it goes on to the real Store once `release` is called.
+ */
+export function withRemoveHeld(ports: CommandPorts): {
+  readonly ports: CommandPorts
+  readonly started: Promise<void>
+  readonly release: () => void
+} {
+  const started = deferred()
+  const released = deferred()
+  const store = ports.consultationStore
+  const remove: ConsultationStore['remove'] = async (record) => {
+    started.settle()
+    await released.promise
+    return store.remove(record)
+  }
+  return {
+    ports: { ...ports, consultationStore: { ...store, remove } },
     started: started.promise,
     release: released.settle,
   }
