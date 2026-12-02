@@ -674,6 +674,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 - Phase: 4b
 - Licensed by: R-597; R-616
 - Scope: The Record form gets a too-short notice, as the other full-screen commands have.
+- Height: the form needs 20 rows with a one-row Query (R-637 Q-7); below that, until this Matter lands, it is cut from its end.
 - Tier-A surface: the notice's wording and height.
 - Free to choose: to be drafted.
 - Acceptance: to be drafted and ratified before it starts.
@@ -723,9 +724,9 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 - Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
 - Scope: The key line and a bottom line on the last two rows, the "Leave without recording?" box above them, as every other screen; the frame corrupted at 80×24 with the box open is fixed (a defect).
 - Tier-A surface: footer and box placement.
-- Free to choose: to be drafted.
-- Acceptance: to be drafted and ratified before it starts.
-- Open questions: none yet.
+- Free to choose: whether to reuse `Footer` and how the cut line reaches it; how the form is clipped; where the refusal and key line are drawn; comments, private names, test helpers (R-637 Q-10).
+- Acceptance: `test -f overhaul/cli-adapter/tests/viewer/record-footer.test.tsx && pnpm type:check && pnpm lint:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/viewer/record-footer.test.tsx tests/viewer/record-form.test.tsx tests/viewer/record-run.test.tsx` (R-637 Q-9). One slice (Q-11).
+- Open questions: Q-M-031-8 (the §6.8 line-edit), referred to the owner.
 - Commits: none yet
 
 ### M-032: The Query block and the Divined At
