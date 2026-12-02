@@ -607,9 +607,10 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
   drafter proposes each for a ruling before any test is written.
 - Free to choose: how the run races its screen against Ink's exit; the
   test helpers' structure; the audit's layout.
-- Acceptance: drafts, fixed in the tester's approved list:
-  `test -f overhaul/cli-adapter/tests/commands/compiler-settings.test.ts && test -f overhaul/cli-adapter/tests/commands/root-script-full-screen.test.ts && test -f overhaul/cli-adapter/tests/viewer/screen-crash.test.tsx && pnpm type:check && pnpm lint:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/commands/compiler-settings.test.ts tests/commands/root-script-full-screen.test.ts tests/viewer/screen-crash.test.tsx`
-- Open questions: Q-M-022-0 (the phase budget) is with the owner.
+- Acceptance: `test -f overhaul/cli-adapter/tests/compiler-settings.test.ts && test -f overhaul/cli-adapter/tests/commands/root-script-full-screen.test.ts && test -f overhaul/cli-adapter/tests/viewer/screen-crash.test.tsx && test -f overhaul/cli-adapter/tests/commands/stopped-unexpectedly.test.ts && pnpm type:check && pnpm lint:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/compiler-settings.test.ts tests/commands/root-script-full-screen.test.ts tests/viewer/screen-crash.test.tsx tests/commands/stopped-unexpectedly.test.ts`
+  (R-612 Q-14). Slices 1, 2, 3a, 3b, 3c, 4 (R-612 Q-13).
+- Open questions: Q-M-022-0 (the phase budget) is with the owner; ruled
+  in R-611, R-612.
 - Commits: none yet
 - Notes: agents never run a bin (R-521); every spawned row runs under `CI`
   or with a temporary Journal and never reaches `consultations/`.

@@ -8302,3 +8302,54 @@ interrupted }`, mechanically under R-306; `interrupted` is true only for a
   PR the owner runs the six commands once before saying "land" (A).
 - Reason: R-521, R-610.
 - Folded into: not yet
+
+### R-612: M-022's drafted surface; Q-M-022-1 to -14
+
+- Date: 2026-12-02
+- Raised in: M-022 draft (b5c05508, 2149dd85, 8e28473f, 00f2f448, 14cf3bb9)
+- Ruled by: delegate (R-423)
+- Ruling: the drafts: manual §6.1 ratified with its last sentences replaced
+  by "Any command, in plain mode too, that stops with nothing left to wait
+  on before reaching an ending prints `<command>: stopped unexpectedly` and
+  exits 1. No command ever exits 13."; the `clerk.md` landing step ratified,
+  its long line rewrapped and `format:check` green before landing; the
+  `MountFullScreen` type's shape and doc comment ratified, the commit folded
+  into slice 3a's with the five call sites so every commit type-checks, and
+  slice 3a also corrects `processMount`'s stale "No test mounts it" and the
+  harness's "No port is real". Q-1 A (`<command>: the screen failed`; not
+  "Viewer"). Q-2 A (no cause on the line; `goneByItself` takes no
+  argument). Q-3 new: the one line, exit 1, applies to every screen
+  failure, caught by our `DrawingBoundary` or by Ink exiting by itself; a
+  step error that is no port's failure is not a screen failure and keeps
+  its rethrow in full-screen as in plain mode; where a step error came
+  first, the first error met still wins and is rethrown. Q-4 A (a required
+  second parameter). Q-5 A (Ink's exit promise settling, resolved or
+  rejected, before the run's own `unmount`; signal-exit not reported). Q-6
+  A (one shared cli-adapter function each bin wraps its run in,
+  `process.once('beforeExit')`, its own line `<command>: stopped
+  unexpectedly`, tested by spawning a support script that touches no
+  Journal). Q-7 A (TypeScript's `readConfigFile` and
+  `parseJsonConfigFileContent`; `typescript` `^6.0.3` declared in
+  `@hexagram/cli-adapter`'s devDependencies). Q-8 A amended (the root's
+  whole effective `compilerOptions` against each `overhaul/*/tsconfig.json`
+  but `noEmit` and `configFilePath`; the root's `fileNames` include every
+  bin's source; `$TURBO_ROOT$/overhaul/*/tsconfig.json` joins the root
+  `tsconfig.json` and `tsconfig.base.json` in `@hexagram/cli-adapter#test`'s
+  inputs). Q-9 A+B (the harness writes `touched` as JSON after `exit N`:
+  `[]` for five commands, `["Consultation Store"]` for hexagram-history;
+  the harness never names `processPorts`; each title and `\u001B[?1049h`
+  on stdout; no `no-journal` folder afterwards; the bundled Catalogue is
+  read-only and expected). Q-10 A (the path list as drafted, with
+  `pnpm-lock.yaml`). Q-11 A (the plain path from the root through the
+  harness, to the Readout's heading, the kept line and exit 0). Q-12 A
+  (`docs/reviews/`, columns and rows as proposed; a gap needing work
+  becomes a proposed Matter). Q-13 A (slices 1, 2, 3a, 3b, 3c, 4; 3b the
+  draw-failure rows only). Q-14 A (`tests/compiler-settings.test.ts`,
+  `tests/commands/root-script-full-screen.test.ts`,
+  `tests/viewer/screen-crash.test.tsx`,
+  `tests/commands/stopped-unexpectedly.test.ts`). The drafter's read-only
+  `git stash list` is recorded. For the owner's digest: Q-3's scope, Q-7's
+  devDependency, Q-9's reading of "no port touched", Q-10's path list.
+- Reason: ADR-0015, ADR-0020; manual §2, §6.1; CONTEXT.md (Viewer); R-350,
+  R-521, R-610, R-611; AGENTS.md §2.
+- Folded into: not yet
