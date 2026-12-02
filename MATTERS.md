@@ -578,3 +578,38 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 - Commits: slice 1 ending 95c419c; slice 2 ending c207dac; slice 3 (the cutover) ending 9cb0736
 - Notes: about 1,500 lines, three slices. The owner migrates the real Journal
   after it lands; no agent opens `consultations/`.
+
+### M-022: Launch-path hardening
+
+- Status: in-progress
+- Phase: 4 (a follow-up after the cutover; Phase 4's budget of 12 Matters is
+  spent, the overrun is with the owner)
+- Licensed by: ADR-0020; manual sections 2, 6.1 ("Exit codes"); R-350,
+  R-521, R-607, R-610, R-611
+- Scope: four slices (R-611). (1) One source of truth for the compiler
+  settings the root scripts run under: a test that the root and
+  `cli-adapter` tsconfigs agree on `jsx`, module, target and strictness and
+  that the root includes every bin's source; `noEmit: true` in the root
+  `tsconfig.json`; the root `tsconfig.json` and `tsconfig.base.json` in
+  `@hexagram/cli-adapter#test`'s turbo inputs. (2) The root-script
+  full-screen test asserts the alternate screen and each command's title
+  were drawn and that no port was touched, and adds the plain path for
+  `hexagram-random` and `hexagram-interactive` from the root; R-521 holds.
+  (3) A full-screen run whose screen crashes, or whose Ink instance exits by
+  itself, ends with one stderr line and exit 1, never a silent exit 13; a
+  bin-level safety net for a run still pending at process exit. (4) An audit
+  of which adapters have a test using the real implementation from the real
+  entry; the landing step in `docs/agents/clerk.md`: on any launch-path PR
+  the owner runs the six commands once before saying "land".
+- Tier-A surface: the crash line's wording and its place in manual §6.1;
+  the mount type, if the run must hear Ink's own exit; the error and exit
+  policy (R-350) as it applies to a crash; the clerk's landing step. The
+  drafter proposes each for a ruling before any test is written.
+- Free to choose: how the run races its screen against Ink's exit; the
+  test helpers' structure; the audit's layout.
+- Acceptance: drafts, fixed in the tester's approved list:
+  `test -f overhaul/cli-adapter/tests/commands/compiler-settings.test.ts && test -f overhaul/cli-adapter/tests/commands/root-script-full-screen.test.ts && test -f overhaul/cli-adapter/tests/viewer/screen-crash.test.tsx && pnpm type:check && pnpm lint:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/commands/compiler-settings.test.ts tests/commands/root-script-full-screen.test.ts tests/viewer/screen-crash.test.tsx`
+- Open questions: Q-M-022-0 (the phase budget) is with the owner.
+- Commits: none yet
+- Notes: agents never run a bin (R-521); every spawned row runs under `CI`
+  or with a temporary Journal and never reaches `consultations/`.

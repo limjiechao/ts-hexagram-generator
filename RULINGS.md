@@ -8282,3 +8282,23 @@ interrupted }`, mechanically under R-306; `interrupted` is true only for a
   policy (Tier A). The fix lands after a fresh review and green CI.
 - Reason: R-355, R-521, R-607.
 - Folded into: not yet
+
+### R-611: M-022, launch-path hardening, approved
+
+- Date: 2026-12-02
+- Raised in: the clerk's proposal of M-022 after the exit-13 fix (R-610)
+- Ruled by: owner
+- Owner's words: "My decision on M-022: approve, all A. That means noEmit at
+  the root (yes), a screen crash ends with one stderr line and exit 1, and I
+  run the six commands once before saying "land" on any launch-path PR."
+- Ruling: M-022 is approved with its four slices: (1) one source of truth
+  for the compiler settings the root scripts run under, with `noEmit: true`
+  in the root `tsconfig.json` (A); (2) the root-script full-screen test
+  asserts what is drawn and that no port is touched, and adds the plain path
+  from the root, R-521 holding; (3) a full-screen run whose screen crashes
+  ends with one stderr line and exit 1 (A, not a rethrow), the follow-up
+  R-610 (2) named; (4) an audit of which adapters are tested with the real
+  implementation from the real entry, and a landing step: on any launch-path
+  PR the owner runs the six commands once before saying "land" (A).
+- Reason: R-521, R-610.
+- Folded into: not yet
