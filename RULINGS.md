@@ -8450,3 +8450,31 @@ unexpectedly`, tested by spawning a support script that touches no
 - Reason: ADR-0013; manual §6.2; `clerk.md` §4; R-521, R-610, R-611,
   R-612 Q-9, Q-11, Q-13.
 - Folded into: not yet
+
+### R-618: Legacy UI parity, Divined At, and the Playground's keys
+
+- Date: 2026-12-02
+- Raised in: the owner's walk-through of the overhaul's CLI after the
+  cutover (Home, the casting screens' date-time, the Record form's footer,
+  the Playground), and the clerk's proposal
+- Ruled by: owner
+- Owner's words: "Ratify parity rule, start the audit, Q1 A, Q2 A"
+- Ruling: (1) the parity rule, as drafted: "The overhaul's screens
+  reproduce the legacy app's layout, keys and wording. A difference needs
+  a reason: a new feature, or a defect in the legacy app. Each difference
+  is listed in the manual." (2) the clerk starts a read-only parity audit
+  of every full-screen command against the legacy app, drawn through the
+  test renderer with fake ports, never a bin. (3, Q1 A) the Divined At
+  date-time goes where the legacy app put it, as the audit finds it. (4,
+  Q2 A) the Playground's Line keys work as the legacy app's did, as the
+  audit finds them. The owner's walk-through also asks for: Home at close
+  parity with the legacy menu; no layout shift on any casting screen when
+  the last Line completes; the Record form's key line at the very bottom
+  with the "Leave without recording?" box above it; the Playground in two
+  panes, one active at a time and bordered, the Line inputs active by
+  default, `E` to the Line inputs and `V` to the Readout's three tabs, ↑↓
+  in both panes, no Shift+↑↓. Open: Phase 4b's budget for the parity
+  Matters.
+- Reason: ADR-0014; manual §6.2 to §6.8; R-602 Q-46 (to be revisited by
+  the Playground's Matter).
+- Folded into: not yet (the manual's preamble, once drafted and ratified)
