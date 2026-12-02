@@ -718,7 +718,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-031: The Record form's footer
 
-- Status: pending
+- Status: in-progress
 - Phase: 4c
 - Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
 - Scope: The key line and a bottom line on the last two rows, the "Leave without recording?" box above them, as every other screen; the frame corrupted at 80×24 with the box open is fixed (a defect).
