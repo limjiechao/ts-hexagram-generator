@@ -309,6 +309,7 @@ const catalogueFailed = line(
 const journalFailed = line(journalFailureLine(command, 'written'))
 const stdinLine = line(stdinUnreadableLine(command))
 const stdoutLine = line(stdoutUnwritableLine(command))
+const screenFailed = line(`${command}: the screen failed`)
 
 /**
  * What a fresh Store reads back: the all-moving case alone, Division
@@ -1150,7 +1151,7 @@ describe('an error that is no port’s failure', () => {
 
 describe('a Viewer that fails as it is drawn', () => {
   it(
-    'while the user divides: taken down, every listener released, the error thrown, nothing written or kept',
+    'while the user divides: taken down, every listener released, the screen line alone, exit 1, nothing kept',
     slow,
     async () => {
       const crash = new Error('an invented failure drawing a Round')
@@ -1169,9 +1170,8 @@ describe('a Viewer that fails as it is drawn', () => {
       await begin(run.viewer)
       await typePicks(run.viewer, 0, 2)
 
-      const outcome = await run.ended()
-      expect(outcome.status === 'rejected' && outcome.reason).toBe(crash)
-      expect(run.terminal.stderr()).toBe('')
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
+      expect(run.terminal.stderr()).toBe(screenFailed)
       expect(run.terminal.stdout()).toBe('')
       expect(touched).toEqual([])
       expect(await filesIn(journalFolder)).toEqual([])
@@ -1179,7 +1179,7 @@ describe('a Viewer that fails as it is drawn', () => {
   )
 
   it(
-    'stdin ends while the keep runs, then the Viewer fails: the keep completes, the kept line and the stdin line, then the drawing error thrown',
+    'stdin ends while the keep runs, then the Viewer fails: the keep completes, the kept line and the stdin line, then the screen line, exit 1',
     slow,
     async () => {
       const crash = new Error('an invented failure drawing the Viewer')
@@ -1197,9 +1197,13 @@ describe('a Viewer that fails as it is drawn', () => {
         expect(run.terminal.stderr()).toBe('')
         held.release()
 
-        const outcome = await run.ended()
-        expect(outcome.status === 'rejected' && outcome.reason).toBe(crash)
-        expect(run.terminal.stderr()).toBe(keptLine(journalFolder) + stdinLine)
+        expect(await run.exitCode()).toEqual({
+          exitCode: 1,
+          interrupted: false,
+        })
+        expect(run.terminal.stderr()).toBe(
+          keptLine(journalFolder) + stdinLine + screenFailed,
+        )
         await expectKept(journalFolder)
       } finally {
         quiet.mockRestore()

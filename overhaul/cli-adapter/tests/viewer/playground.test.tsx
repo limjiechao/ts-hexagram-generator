@@ -1430,14 +1430,16 @@ describe('the run: a stream that ends or fails', () => {
   })
 })
 
-describe('the run: an error that is no port’s failure', () => {
-  it('the screen failing as it is drawn: taken down, then the error thrown', async () => {
+describe('the run: a Viewer that fails as it is drawn', () => {
+  it('taken down, then the screen line alone, exit 1, not interrupted', async () => {
     const started = startRun()
     const playground = await playgroundOf(started)
     const error = new Error('an invented drawing failure')
     crashViewer(playground, error)
-    await expect(ended(started)).rejects.toBe(error)
-    expect(started.terminal.stderr()).toBe('')
+    expect(await ended(started)).toEqual({ exitCode: 1, interrupted: false })
+    expect(started.terminal.stderr()).toBe(
+      line(`${command}: the screen failed`),
+    )
   })
 })
 

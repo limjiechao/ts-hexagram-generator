@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { bundledScriptureCatalogue } from '@hexagram/catalogue-bundled/bundled-scripture-catalogue'
 import { defaultReadingPreference } from '@hexagram/scripture-catalogue/default-reading-preference'
 import { consultationFileName } from '@hexagram/store-markdown/markdown-consultation-store'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type {
   CommandIo,
@@ -43,6 +43,7 @@ import {
   type RecordingMount,
 } from '../support/full-screen-mount.js'
 import {
+  crashViewer,
   deferred,
   expectWrittenBelowTheScreen,
   fullScreenTerminal,
@@ -74,12 +75,15 @@ import {
 // instance torn down, then `goneByItself` called once. The run then ends
 // with any line it already owes, such as the kept line, then
 // `<command>: the screen failed`, exit 1, never a rethrow and never a
-// hang. A Journal is a fresh temporary folder, never the repository's own;
+// hang. A Viewer that fails as it is drawn, its own boundary catching the
+// error, ends the same way: some rows draw a Viewer again with a SIGINT
+// source that throws. A Journal is a fresh temporary folder, never the
+// repository's own;
 // every Query is invented. Every key waits for a witness (ADR-0012). The
 // last rows run `hexagram-playground` as a root script runs it, through
 // the process's own io and Ink's real mount (`screen-fails-from-the-root.ts`),
-// its Viewer wrapped in test code in an element that makes Ink close the
-// screen; no Journal is reached there either.
+// its Viewer changed in test code so that Ink closes the screen or the
+// Viewer's own boundary catches a throw; no Journal is reached there either.
 
 await vi.hoisted(async () => {
   const { env } = await import('node:process')
@@ -510,6 +514,64 @@ describe('Home', () => {
   })
 })
 
+describe('a Viewer that fails as it is drawn, caught by its own boundary', () => {
+  const crash = new Error('an invented failure drawing the Viewer')
+
+  // React reports the error the boundary catches on the console.
+  beforeEach(() => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    return () => {
+      quiet.mockRestore()
+    }
+  })
+
+  it('hexagram-history’s first screen: the screen line alone, exit 1, not interrupted', async () => {
+    const touched: string[] = []
+    const run = commands.find((each) => each.command === 'hexagram-history')
+    if (run === undefined) throw new Error('no hexagram-history')
+    const started = startRun(run.run(idlePorts(touched)))
+    crashViewer(await screenAt(started, 0), crash)
+
+    expect(await ended(started)).toEqual({ exitCode: 1, interrupted: false })
+    expect(started.terminal.stderr()).toBe(screenFailed('hexagram-history'))
+    expect(started.recording.screens).toHaveLength(1)
+    expect(touched).toEqual(['Consultation Store'])
+  })
+
+  it('Home’s menu: hexagram’s screen line alone, exit 1', async () => {
+    const touched: string[] = []
+    const started = startRun(homeRun(idlePorts(touched)))
+    crashViewer(await screenAt(started, 0), crash)
+
+    expect(await ended(started)).toBe(1)
+    expect(started.terminal.stderr()).toBe(screenFailed('hexagram'))
+    expect(started.recording.screens).toHaveLength(1)
+    expect(touched).toEqual([])
+  })
+
+  it('an item opened from Home: the item’s screen line alone, Home ends exit 1, not drawn again', async () => {
+    const started = startRun(homeRun(idlePorts([])))
+    crashViewer(await open(started, 'explore'), crash)
+
+    expect(await ended(started)).toBe(1)
+    expect(started.terminal.stderr()).toBe(screenFailed('hexagram-playground'))
+    await yieldMacrotask()
+    expect(started.recording.screens).toHaveLength(2)
+  })
+
+  it('Record opened from Home: the line names hexagram, Home ends exit 1, not drawn again', async () => {
+    // The form reads the Clock for its Divined At.
+    const clock = { now: () => xZhiX.divinedAt }
+    const started = startRun(homeRun(idlePorts([], { clock })))
+    crashViewer(await open(started, 'record'), crash)
+
+    expect(await ended(started)).toBe(1)
+    expect(started.terminal.stderr()).toBe(screenFailed('hexagram'))
+    await yieldMacrotask()
+    expect(started.recording.screens).toHaveLength(2)
+  })
+})
+
 describe('a screen that goes while a keep is owed', () => {
   it('the screen goes while the keep runs: the keep completes, the kept line, then the screen line, exit 1', async () => {
     const journalFolder = await temporaryJournal()
@@ -680,6 +742,10 @@ describe('from the root, through Ink’s real mount', () => {
     { how: 'first', shown: 'a throw outside the Viewer as it is first drawn' },
     { how: 'later', shown: 'a throw outside the Viewer once it is drawn' },
     { how: 'exit', shown: 'Ink’s own exit, with no error' },
+    {
+      how: 'inside',
+      shown: 'a throw inside the Viewer that its own boundary catches',
+    },
   ])(
     '$shown: the screen line alone on stderr, exit 1, no port touched, the process exits 0, never 13',
     { timeout: 30_000 },

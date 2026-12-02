@@ -623,7 +623,7 @@ describe('once the Viewer has failed as it was drawn', () => {
   ]
 
   it.each(finishes)(
-    'while the Readout is built, and $shown: it ends once with threw, and no keep starts',
+    'while the Readout is built, and $shown: it ends once with screen failed, carrying no error, and no keep starts',
     async ({ finish }) => {
       // React reports the error the boundary catches on the console.
       const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -645,7 +645,9 @@ describe('once the Viewer has failed as it was drawn', () => {
         }
         screen.rerender(<AutomaticViewer {...screen.props} signals={failing} />)
         await waitFor(() => expect(screen.onEnd).toHaveBeenCalledTimes(1))
-        expect(screen.onEnd.mock.calls[0]?.[0]?.ending).toBe('threw')
+        expect(screen.onEnd.mock.calls[0]?.[0]).toEqual({
+          ending: 'screen failed',
+        })
 
         finish(readout)
         await yieldMacrotask(200)

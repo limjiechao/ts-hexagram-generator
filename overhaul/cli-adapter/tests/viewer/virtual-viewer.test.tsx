@@ -822,7 +822,7 @@ describe('once the Viewer has failed as it was drawn', () => {
     off: () => {},
   }
 
-  it('while the user divides: ends once with threw, and nothing is built or kept', async () => {
+  it('while the user divides: ends once with screen failed, carrying no error, and nothing is built or kept', async () => {
     // React reports the error the boundary catches on the console.
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
     try {
@@ -830,7 +830,9 @@ describe('once the Viewer has failed as it was drawn', () => {
       await beginCasting(screen)
       screen.rerenderWith({ signals: failing })
       await waitFor(() => expect(screen.onEnd).toHaveBeenCalledTimes(1))
-      expect(screen.onEnd.mock.calls[0]?.[0]?.ending).toBe('threw')
+      expect(screen.onEnd.mock.calls[0]?.[0]).toEqual({
+        ending: 'screen failed',
+      })
       await yieldMacrotask(200)
       expect(screen.steps.build).not.toHaveBeenCalled()
       expect(screen.steps.keep).not.toHaveBeenCalled()
@@ -840,7 +842,7 @@ describe('once the Viewer has failed as it was drawn', () => {
     }
   })
 
-  it('while the keep runs: the keep completes first, and the ending carries it', async () => {
+  it('while the keep runs: the keep completes first, and the screen failed ending carries it, with no error', async () => {
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
     try {
       const keep = deferred<{
@@ -856,8 +858,8 @@ describe('once the Viewer has failed as it was drawn', () => {
       expect(screen.onEnd).not.toHaveBeenCalled()
       keep.settle({ outcome: 'kept', file: 'journal/a.md' })
       await waitFor(() => expect(screen.onEnd).toHaveBeenCalledTimes(1))
-      expect(screen.onEnd.mock.calls[0]?.[0]).toMatchObject({
-        ending: 'threw',
+      expect(screen.onEnd.mock.calls[0]?.[0]).toEqual({
+        ending: 'screen failed',
         keep: { outcome: 'kept', file: 'journal/a.md' },
       })
     } finally {

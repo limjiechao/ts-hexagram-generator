@@ -226,7 +226,7 @@ export function expectWrittenBelowTheScreen(terminal: Terminal): void {
 /**
  * Makes the run's Viewer fail as it is drawn: drawn again with a SIGINT
  * source whose `on` throws, an effect error its boundary reports as
- * `threw`.
+ * `screen failed`.
  */
 export function crashViewer(viewer: MountedScreen, error: Error): void {
   viewer.rerenderWith({

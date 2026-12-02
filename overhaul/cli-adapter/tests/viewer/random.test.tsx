@@ -290,6 +290,7 @@ const catalogueFailed = line(
 const journalFailed = line(journalFailureLine('hexagram-random', 'written'))
 const stdinLine = line(stdinUnreadableLine('hexagram-random'))
 const stdoutLine = line(stdoutUnwritableLine('hexagram-random'))
+const screenFailed = line('hexagram-random: the screen failed')
 
 /** What a fresh Store reads back: X之X alone, under its file name. */
 async function expectKept(journalFolder: string): Promise<void> {
@@ -1186,7 +1187,7 @@ describe('a pace past any timer Node keeps', () => {
 
 describe('a Viewer that fails as it is drawn', () => {
   it(
-    'while the Casting plays back: taken down, every listener released, the error thrown, nothing written',
+    'while the Casting plays back: taken down, every listener released, the screen line alone, exit 1, nothing kept',
     { timeout: 15_000 },
     async () => {
       const crash = new Error('an invented failure drawing a Round')
@@ -1201,16 +1202,16 @@ describe('a Viewer that fails as it is drawn', () => {
       })
       await cast(run.viewer)
 
-      const outcome = await run.ended()
-      expect(outcome.status === 'rejected' && outcome.reason).toBe(crash)
-      expect(run.terminal.stderr()).toBe('')
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
+      expect(run.terminal.stderr()).toBe(screenFailed)
       expect(run.terminal.stdout()).toBe('')
+      expectWrittenBelowTheScreen(run.terminal)
       expect(await filesIn(journalFolder)).toEqual([])
     },
   )
 
   it(
-    'once a keep settled: its line below the screen, then the error thrown',
+    'once a keep settled: its line below the screen, then the screen line, exit 1',
     { timeout: 15_000 },
     async () => {
       const crash = new Error('an invented failure drawing a confirmation')
@@ -1227,9 +1228,8 @@ describe('a Viewer that fails as it is drawn', () => {
       await waitFor(() => expect(run.viewer.plain()).toContain(keepFailedLine))
       run.viewer.stdin.write(ESCAPE)
 
-      const outcome = await run.ended()
-      expect(outcome.status === 'rejected' && outcome.reason).toBe(crash)
-      expect(run.terminal.stderr()).toBe(journalFailed)
+      expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
+      expect(run.terminal.stderr()).toBe(journalFailed + screenFailed)
       expectWrittenBelowTheScreen(run.terminal)
     },
   )
@@ -1241,7 +1241,7 @@ describe('a Viewer that fails after a stream ended the run', () => {
   )
 
   it.each(ending)(
-    '$stream while the keep runs, then the Viewer fails: the keep completes, the kept line and its line, then the drawing error thrown',
+    '$stream while the keep runs, then the Viewer fails: the keep completes, the kept line and its line, then the screen line, exit 1',
     { timeout: 15_000 },
     async ({ act, expected }) => {
       const crash = new Error('an invented failure drawing the Viewer')
@@ -1259,9 +1259,13 @@ describe('a Viewer that fails after a stream ended the run', () => {
         expect(run.terminal.stderr()).toBe('')
         held.release()
 
-        const outcome = await run.ended()
-        expect(outcome.status === 'rejected' && outcome.reason).toBe(crash)
-        expect(run.terminal.stderr()).toBe(keptLine(journalFolder) + expected)
+        expect(await run.exitCode()).toEqual({
+          exitCode: 1,
+          interrupted: false,
+        })
+        expect(run.terminal.stderr()).toBe(
+          keptLine(journalFolder) + expected + screenFailed,
+        )
         expectWrittenBelowTheScreen(run.terminal)
         await expectKept(journalFolder)
       } finally {
@@ -1271,7 +1275,7 @@ describe('a Viewer that fails after a stream ended the run', () => {
   )
 
   it.each(ending)(
-    'the Catalogue failed, $stream during the keep, then the Viewer fails: the Catalogue line, the kept line, its line, then the drawing error thrown',
+    'the Catalogue failed, $stream during the keep, then the Viewer fails: the Catalogue line, the kept line, its line, then the screen line, exit 1',
     { timeout: 15_000 },
     async ({ act, expected }) => {
       const crash = new Error('an invented failure drawing the Viewer')
@@ -1300,10 +1304,12 @@ describe('a Viewer that fails after a stream ended the run', () => {
         await yieldMacrotask()
         held.release()
 
-        const outcome = await run.ended()
-        expect(outcome.status === 'rejected' && outcome.reason).toBe(crash)
+        expect(await run.exitCode()).toEqual({
+          exitCode: 1,
+          interrupted: false,
+        })
         expect(run.terminal.stderr()).toBe(
-          catalogueFailed + keptLine(journalFolder) + expected,
+          catalogueFailed + keptLine(journalFolder) + expected + screenFailed,
         )
         expectWrittenBelowTheScreen(run.terminal)
         await expectKept(journalFolder)
