@@ -25,6 +25,7 @@ export function writesInHand(): {
   readonly stop: () => void
   /** The screen has gone, by itself or failing as it was drawn. */
   readonly screenGone: () => void
+  /** Whether the screen has gone, by itself or failing as it was drawn. */
   readonly hasGone: () => boolean
 } {
   let owed = false

@@ -118,8 +118,9 @@ export function endingWith(
 /**
  * Watches the steps, so the run can name what they met in the order it
  * happened, and know, by `writesInHand`, when no write is running or
- * owed: a Readout being built for a Record always leads to a keep,
- * whatever its outcome, unless the screen has gone.
+ * owed: a Readout being built for a Record leads to a keep, built or
+ * not, unless it fails for want of the Journal, the Clock or the Random
+ * Source, or the screen has gone.
  */
 export function stepsWatcher(
   command: RecordingCommand,
@@ -151,22 +152,22 @@ export function stepsWatcher(
     lines.push(failureLine(command, failure))
     failed = failure.failure
   }
-  // Once the screen has gone, nothing is remembered: a keep's refusal
-  // then passes through untouched.
+  // Once the screen has gone, nothing is remembered.
   const remembered = (error: unknown): unknown => {
     if (!inHand.hasGone()) threw ??= { error }
     return error
   }
-  const rememberingAs = async <Result>(
-    write: (run: () => Promise<Result>) => Promise<Result>,
-    run: () => Promise<Result>,
-  ): Promise<Result> => {
-    try {
-      return await write(run)
-    } catch (error) {
-      throw remembered(error)
+  // A write's error is remembered inside the write, before its count
+  // falls and wakes the run.
+  const remembering =
+    <Result>(run: () => Promise<Result>) =>
+    async (): Promise<Result> => {
+      try {
+        return await run()
+      } catch (error) {
+        throw remembered(error)
+      }
     }
-  }
   return {
     recording: (steps) => ({
       recordReadout: async (entry) => {
@@ -186,26 +187,30 @@ export function stepsWatcher(
       },
       // Refused once the screen has gone; the screens catch the refusal.
       record: (entry) =>
-        rememberingAs(inHand.keep, async () => {
-          keepFailed = false
-          const kept = await steps.record(entry)
-          if (kept.outcome === 'kept')
-            lines.push(consultationKeptLine(kept.file, palette))
-          else if (kept.outcome === 'failed') named(kept)
-          // With no Readout left to retry on, a failed keep is named now.
-          else if (afterCatalogue)
-            lines.push(journalFailureLine(command, 'written'))
-          else keepFailed = true
-          afterCatalogue = false
-          return kept
-        }),
+        inHand.keep(
+          remembering(async () => {
+            keepFailed = false
+            const kept = await steps.record(entry)
+            if (kept.outcome === 'kept')
+              lines.push(consultationKeptLine(kept.file, palette))
+            else if (kept.outcome === 'failed') named(kept)
+            // With no Readout left to retry on, a failed keep is named now.
+            else if (afterCatalogue)
+              lines.push(journalFailureLine(command, 'written'))
+            else keepFailed = true
+            afterCatalogue = false
+            return kept
+          }),
+        ),
     }),
     removing: (remove) => (id) =>
-      rememberingAs(inHand.write, async () => {
-        const removed = await remove(id)
-        if (removed.outcome === 'failed') named(removed)
-        return removed
-      }),
+      inHand.write(
+        remembering(async () => {
+          const removed = await remove(id)
+          if (removed.outcome === 'failed') named(removed)
+          return removed
+        }),
+      ),
     idle: inHand.idle,
     stop: inHand.stop,
     discarded: () => {

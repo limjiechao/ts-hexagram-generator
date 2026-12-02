@@ -242,8 +242,7 @@ export function watchedSteps(steps: ShellSteps): {
   const inHand = writesInHand()
   // Each step's error that is no port's failure is remembered, the first
   // kept, for an ending the Viewer did not choose, then passed on. Once
-  // the screen has gone, nothing is: a keep's refusal passes through
-  // untouched.
+  // the screen has gone, nothing is.
   const remembered = (error: unknown): unknown => {
     if (!inHand.hasGone()) threw ??= { error }
     return error
@@ -262,16 +261,17 @@ export function watchedSteps(steps: ShellSteps): {
         return readout
       },
       // Refused once the screen has gone; the Viewer catches the refusal.
-      keep: async (consultation) => {
-        try {
-          return await inHand.keep(async () => {
+      // The keep's error is remembered inside the write, before its count
+      // falls and wakes the run.
+      keep: (consultation) =>
+        inHand.keep(async () => {
+          try {
             lastKeep = await steps.keep(consultation)
             return lastKeep
-          })
-        } catch (error) {
-          throw remembered(error)
-        }
-      },
+          } catch (error) {
+            throw remembered(error)
+          }
+        }),
     },
     remembering:
       (step) =>
