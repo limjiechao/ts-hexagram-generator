@@ -8327,7 +8327,7 @@ interrupted }`, mechanically under R-306; `interrupted` is true only for a
   rejected, before the run's own `unmount`; signal-exit not reported). Q-6
   A (one shared cli-adapter function each bin wraps its run in,
   `process.once('beforeExit')`, its own line `<command>: stopped
-  unexpectedly`, tested by spawning a support script that touches no
+unexpectedly`, tested by spawning a support script that touches no
   Journal). Q-7 A (TypeScript's `readConfigFile` and
   `parseJsonConfigFileContent`; `typescript` `^6.0.3` declared in
   `@hexagram/cli-adapter`'s devDependencies). Q-8 A amended (the root's
@@ -8353,3 +8353,14 @@ interrupted }`, mechanically under R-306; `interrupted` is true only for a
 - Reason: ADR-0015, ADR-0020; manual §2, §6.1; CONTEXT.md (Viewer); R-350,
   R-521, R-610, R-611; AGENTS.md §2.
 - Folded into: not yet
+
+### R-613: Phase 4's budget for M-022; Q-M-022-0
+
+- Date: 2026-12-02
+- Raised in: M-022's entry (Phase 4's 12 Matters spent, M-010 to M-021)
+- Ruled by: owner
+- Owner's words: "Q-M-022-0: A."
+- Ruling: Phase 4's budget is raised to 13 Matters, for M-022; the week
+  budget is unchanged.
+- Reason: R-385, R-611.
+- Folded into: `MATTERS.md` (Phase 4's row; M-022)
