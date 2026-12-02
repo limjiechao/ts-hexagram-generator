@@ -8870,3 +8870,28 @@ unexpectedly`, exit 1); every full-screen drain row expects
   R-377, R-521, R-610, R-611 (4), R-612 Q-3, Q-5, Q-6, Q-9, Q-14, R-616,
   R-619.
 - Folded into: not yet
+
+### R-634: M-022 slice 3c's rows approved; Q-M-022-47
+
+- Date: 2026-12-02
+- Raised in: M-022 slice 3c, the tester's commit dca1a89d
+- Ruled by: delegate (R-423)
+- Ruling: A, approved as written: `tests/commands/stopped-unexpectedly.test.ts`
+  and `tests/support/drained-from-the-root.ts`, with the tester's Tier-B
+  signature `stoppedUnexpectedly(command, running, process):
+Promise<ExitCode>` in `#src/commands/stopped-unexpectedly.ts`, each bin
+  `process.exitCode = await stoppedUnexpectedly('<command>', run(…),
+process)`. Home and hexagram-history are left out of the full-screen
+  drain rows (Home's banner keeps the loop alive; history's first screen
+  reads the Store) and covered by stand-ins; the plain rows accept the
+  net's line with or without a newline after the prompt (§6.1 fixes the
+  words, not the newline); the commit fails lint and `type:check` until
+  the net lands (R-621 Q-26, R-530), the implementer's commit turning both
+  green, folded at landing if every landed commit must type-check; the
+  source-text pattern does not over-constrain. Rerun by the delegate: 15
+  of 15 red. For the owner's digest: the full-screen drain rows cover
+  random, interactive, manual and playground only; Home and history by
+  stand-ins; the newline tolerance; lint and `type:check` red until the
+  net lands.
+- Reason: R-306, R-521, R-530, R-612 Q-6, Q-9, R-621 Q-26, R-633.
+- Folded into: not yet
