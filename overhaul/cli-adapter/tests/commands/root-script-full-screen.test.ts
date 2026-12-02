@@ -67,7 +67,7 @@ function drawnFromTheRoot(name: string): Promise<Ended> {
   })
 }
 
-const showCursor = '\u001b[?25h'
+const showCursor = '\u001B[?25h'
 
 const names = [
   'hexagram',
