@@ -8623,3 +8623,37 @@ unexpectedly` and exits 1. No command ever exits 13."; slice 3c's
   implementer confirms the RED rows first.
 - Reason: R-306, R-599 Q-14, R-612 Q-3, Q-13, R-619, R-622, R-623.
 - Folded into: not yet
+
+### R-625: M-022 slice 3b's review findings; Q-M-022-30 to -33
+
+- Date: 2026-12-02
+- Raised in: M-022 slice 3b, the fresh review of fd4e56d5 (REQUEST_CHANGES)
+- Ruled by: delegate (R-423)
+- Ruling: Q-30 new (B amended): the race is real. In Record and
+  hexagram-history the write's `finally` wakes the run's `idle()` one job
+  before the screens report `screen failed`, so with a stream ended the run
+  takes the screen down first and the screen line is dropped. A tester adds
+  eight rows to `screen-crash.test.tsx`, a write held by the test port, a
+  draw throw caught by the screens' own boundary and stdin's end both
+  before release, in either order (a, b); stderr `''` before release; after
+  it `{ exitCode: 1, interrupted: false }`, nothing rethrown: (1) Record
+  from Home, the keep held: the kept line, `stdinUnreadableLine('hexagram')`,
+  `hexagram: the screen failed`, kept on disk; (2) hexagram-history, a
+  Recorded Consultation's keep held: the kept line, the stdin line, the
+  screen line, kept; (3) hexagram-history, a deletion held and succeeding:
+  the stdin line, the screen line, the file gone; (4) hexagram-random, the
+  keep held: the kept line, the stdin line, the screen line, kept. Rows 1
+  to 3 fail against fd4e56d5, rows 4 pass. The fix is Tier B (M-022's Free
+  to choose): share the casting run's `setImmediate` wait or have the run
+  hear the failure before the watcher wakes `idle`; the wait has one
+  representation and its comment says why. Q-31 A: the inlined `Exclude`
+  types stay. Q-32 A: the `setImmediate` comment in `full-screen-endings.ts`
+  is reworded with Q-30's fix (or goes with the wait). Q-33 A:
+  `random-full-screen.ts`'s header stays. For the owner's digest: the
+  delegate's reading of R-619 Q-23 (a stream ending before the screens
+  report a draw failure caught during a write is the run's first ending;
+  the screen line still comes last); rows 4a and 4b added beyond the
+  reviewer's list.
+- Reason: manual §6.1 (R-623); AGENTS.md §2, §3, §5; R-612 Q-13, R-619
+  Q-22, Q-23, R-622 Q-27.
+- Folded into: not yet
