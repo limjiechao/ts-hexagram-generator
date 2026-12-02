@@ -1,3 +1,5 @@
+import { setImmediate } from 'node:timers'
+
 /**
  * How a full-screen run hears its screen go by itself (CLI manual, section
  * 6.1): `goneByItself`, handed to the mount, calls `gone` once, and only
@@ -25,4 +27,24 @@ export function hearingTheScreen(gone: () => void): {
     },
     hasGone: () => hasGone,
   }
+}
+
+/**
+ * Waits, once a stream has ended the run and no write is running or
+ * owed, for the screens to report a failure they caught as they were
+ * drawn meanwhile, so the run hears it before taking the screen down: the
+ * screen line then still comes last, after the stream's line (CLI manual,
+ * section 6.1). The screens report such a failure only as the write
+ * settles, a few promise turns after the run's wait for it resolves. One
+ * turn of the event loop is enough because Ink 7.0.3 renders in React's
+ * legacy root, where the error boundary's `componentDidCatch` runs
+ * synchronously in the commit, so the report is a chain of microtasks,
+ * all drained before the next macrotask. Were the report ever delayed by
+ * a macrotask, as under concurrent rendering, this wait would no longer
+ * be enough.
+ */
+export async function failureCaughtMeanwhile(): Promise<void> {
+  await new Promise((resolve) => {
+    setImmediate(resolve)
+  })
 }

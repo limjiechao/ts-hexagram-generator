@@ -12,7 +12,10 @@ import {
 } from '#src/commands/journal-run-endings.js'
 import { portFailureLine } from '#src/commands/plain-casting-wording.js'
 import { recordSteps } from '#src/commands/record-steps.js'
-import { hearingTheScreen } from '#src/commands/screen-gone.js'
+import {
+  failureCaughtMeanwhile,
+  hearingTheScreen,
+} from '#src/commands/screen-gone.js'
 import { watchingStreams } from '#src/commands/watching-streams.js'
 import { paletteFor } from '#src/readout/palette.js'
 import { Recording } from '#src/viewer/recording.js'
@@ -116,6 +119,7 @@ export async function recordFullScreenRun(
     // A Readout being built or a keep already running is never cut short
     // by a stream's ending or the screen going.
     if (ending.by !== 'screens') await watched.idle()
+    if (ending.by === 'stream') await failureCaughtMeanwhile()
     screen.takenDown()
     await mounted.unmount()
     return {

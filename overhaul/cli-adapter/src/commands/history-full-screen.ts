@@ -25,7 +25,10 @@ import {
 import { keptFile } from '#src/commands/plain-casting.js'
 import { namingRandomSourceFailure } from '#src/commands/random-source-failure.js'
 import { recordSteps } from '#src/commands/record-steps.js'
-import { hearingTheScreen } from '#src/commands/screen-gone.js'
+import {
+  failureCaughtMeanwhile,
+  hearingTheScreen,
+} from '#src/commands/screen-gone.js'
 import { watchingStreams } from '#src/commands/watching-streams.js'
 import { inkSections } from '#src/readout/ink-sections.js'
 import { paletteFor } from '#src/readout/palette.js'
@@ -157,6 +160,7 @@ export async function historyFullScreenRun(
     // running is never cut short by a stream's ending or the screen going;
     // opening and listing only read, so nothing else is waited for.
     if (ending.by !== 'screens') await watched.idle()
+    if (ending.by === 'stream') await failureCaughtMeanwhile()
     screen.takenDown()
     await mounted.unmount()
     return {

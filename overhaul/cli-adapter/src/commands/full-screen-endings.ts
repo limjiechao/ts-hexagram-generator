@@ -1,5 +1,3 @@
-import { setImmediate } from 'node:timers'
-
 import type { ReactElement } from 'react'
 
 import type { CommandIo, ExitCode } from '#src/commands/entry-point.js'
@@ -14,7 +12,10 @@ import {
   screenFailedLine,
   type FullScreenCastingCommand,
 } from '#src/commands/plain-casting-wording.js'
-import { hearingTheScreen } from '#src/commands/screen-gone.js'
+import {
+  failureCaughtMeanwhile,
+  hearingTheScreen,
+} from '#src/commands/screen-gone.js'
 import { watchingStreams } from '#src/commands/watching-streams.js'
 import { paletteFor, type Palette } from '#src/readout/palette.js'
 import type {
@@ -93,17 +94,7 @@ export async function fullScreenRun(
     if (ending.by === 'gone') await watched.idle()
     if (ending.by === 'stream') {
       await watched.idle()
-      // The Viewer reports a failure it caught meanwhile only as the keep
-      // settles, a few promise turns after `idle` resolves. One turn of the
-      // event loop is enough because Ink 7.0.3 renders in React's legacy
-      // root, where the error boundary's `componentDidCatch` runs
-      // synchronously in the commit, so the report is a chain of
-      // microtasks, all drained before the next macrotask. Were the report
-      // ever delayed by a macrotask, as under concurrent rendering, this
-      // wait would no longer be enough.
-      await new Promise((resolve) => {
-        setImmediate(resolve)
-      })
+      await failureCaughtMeanwhile()
     }
     screen.takenDown()
     await mounted.unmount()
