@@ -23,11 +23,18 @@
       "dependsOn": ["^build"],
       "env": ["FORCE_COLOR"]
     },
-    // cutover.test.ts reads the root scripts, so a change to them reruns it.
+    // cutover.test.ts reads the root scripts, and compiler-settings.test.ts
+    // reads the root and package tsconfigs, so a change to any reruns them.
     "@hexagram/cli-adapter#test": {
       "dependsOn": ["^build"],
       "env": ["FORCE_COLOR"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/package.json"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/tsconfig.json",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/overhaul/*/tsconfig.json"
+      ]
     },
     "type:check": {
       "dependsOn": ["^build"]
