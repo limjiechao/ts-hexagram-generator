@@ -8657,3 +8657,21 @@ unexpectedly` and exits 1. No command ever exits 13."; slice 3c's
 - Reason: manual §6.1 (R-623); AGENTS.md §2, §3, §5; R-612 Q-13, R-619
   Q-22, Q-23, R-622 Q-27.
 - Folded into: not yet
+
+### R-626: M-022 slice 3b's race rows approved; Q-M-022-34
+
+- Date: 2026-12-02
+- Raised in: M-022 slice 3b, the tester's commit eda22315 (R-625 Q-30's rows)
+- Ruled by: delegate (R-423)
+- Ruling: A, approved as written. Rows 1a and 1b drive
+  `recordFullScreenRun` directly, the run Home returns for Record
+  unwrapped, so the row checks the full outcome; `withRemoveHeld` joins the
+  support file as `withKeepHeld`'s twin, `browse.test.tsx`'s local copy
+  left for a later refactor-only fold; the two `fillWeir` helpers encode
+  different offsets and stay. Rerun by the delegate: 6 failed, 26 passed;
+  drift:check 0. If rows 1 and 2's on-disk check fails once the fix lands,
+  it comes back as a question. For the owner's digest: Record from Home
+  driven directly; `withRemoveHeld` added, `browse.test.tsx`'s copy kept
+  for now; near-duplicate `fillWeir` upheld.
+- Reason: AGENTS.md §2, §5; R-306, R-624, R-625.
+- Folded into: not yet
