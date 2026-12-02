@@ -8675,3 +8675,47 @@ unexpectedly` and exits 1. No command ever exits 13."; slice 3c's
   for now; near-duplicate `fillWeir` upheld.
 - Reason: AGENTS.md §2, §5; R-306, R-624, R-625.
 - Folded into: not yet
+
+### R-627: M-022 slice 3b's re-review items; Q-M-022-35 to -37
+
+- Date: 2026-12-02
+- Raised in: M-022 slice 3b, the fresh review of 83ae612c (APPROVE, three
+  items left)
+- Ruled by: delegate (R-423)
+- Ruling: Q-35 A: the implementer rewords `failureCaughtMeanwhile`'s
+  comment in 3b: a failure caught before the write settles is reported by
+  a chain of microtasks on the write's own promise; a throw rendering the
+  screens' next update is caught synchronously, Ink 7.0.3 rendering in
+  React's legacy root; the report comes one job after the run's wait
+  resolves; concurrent rendering would break this (wording Tier B). Q-36
+  A: a tester adds three rows to `screen-crash.test.tsx`, the write held,
+  a draw throw caught by the screens' boundary, then SIGINT, then release;
+  stderr `''` before; after, `{ exitCode: 1, interrupted: false }`,
+  nothing rethrown: (1) Record (`recordFullScreenRun` directly), keep
+  held: the kept line, `hexagram: the screen failed`, kept; (2)
+  hexagram-history, a Recorded Consultation's keep held: the kept line,
+  the screen line, kept; (3) hexagram-history, a deletion held and
+  succeeding: the screen line alone, the file gone. Expected to pass; a
+  failure comes back as a question. Q-37 A amended: verified; in Record
+  and hexagram-history, a screen failure while a Readout is built ends the
+  run at once, and a non-port error from the build then reaches
+  `steps.record`, starting a keep after the ending (a file written with no
+  kept line, its failure unprinted). In 3b a tester pins, the build held
+  and a draw throw caught, then release: (a) Record and (b)
+  hexagram-history, the build throwing a non-port error: the screen line
+  alone, exit 1, not interrupted, nothing rethrown, no file; (c) Record,
+  the build succeeding: the screen line alone, exit 1, no file; and a
+  probe row: Record, Ink exiting by itself while the build is held, then
+  release: the screen line alone, exit 1, no file (it may hang today; the
+  fix is Tier B, a question only if it needs more). The implementer adds
+  a guard matching the casting shell's: Recording's and JournalBrowser's
+  watched `record` rejects once crashed; and corrects the two run headers
+  (`record-full-screen.ts`, `history-full-screen.ts`): a keep already
+  running completes first; a Readout still being built when the screen
+  fails is never kept. Not Tier A: the casting shell has started no keep
+  once crashed since M-017. For the owner's digest: a Readout being built
+  when the screen fails is never kept, in Record and history as in the
+  casting Viewers; the probe row; three rows added to an approved file.
+- Reason: manual §6.1 (R-623); AGENTS.md §3; R-612 Q-3, Q-13, R-619 Q-23,
+  Q-24, R-622, R-625 Q-30, R-626.
+- Folded into: not yet
