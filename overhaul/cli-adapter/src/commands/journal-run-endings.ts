@@ -5,6 +5,7 @@ import {
   portFailureLine,
   screenFailedLine,
 } from '#src/commands/plain-casting-wording.js'
+import { writesInHand } from '#src/commands/writes-in-hand.js'
 import type { Palette } from '#src/readout/palette.js'
 import type {
   JournalEnding,
@@ -116,11 +117,9 @@ export function endingWith(
 
 /**
  * Watches the steps, so the run can name what they met in the order it
- * happened, and know when no write is running or owed: a Readout being
- * built for a Record always leads to a keep, whatever its outcome. Once
- * the screens have ended, they run no more steps, and once the screen has
- * gone, by itself or failing as it was drawn, no keep starts, so nothing
- * is owed.
+ * happened, and know, by `writesInHand`, when no write is running or
+ * owed: a Readout being built for a Record always leads to a keep,
+ * whatever its outcome, unless the screen has gone.
  */
 export function stepsWatcher(
   command: RecordingCommand,
@@ -147,71 +146,48 @@ export function stepsWatcher(
   let keepFailed = false
   let afterCatalogue = false
   let threw: { readonly error: unknown } | undefined
-  let screenGone = false
-  let owed = false
-  let writing = 0
-  let stopped = false
-  let waiting: (() => void)[] = []
-  const isIdle = (): boolean =>
-    stopped || ((!owed || screenGone) && writing === 0)
-  const wake = (): void => {
-    if (!isIdle()) return
-    const woken = waiting
-    waiting = []
-    for (const settleWaiting of woken) settleWaiting()
-  }
+  const inHand = writesInHand()
   const named = (failure: JournalFailure): void => {
     lines.push(failureLine(command, failure))
     failed = failure.failure
   }
+  // Once the screen has gone, nothing is remembered: a keep's refusal
+  // then passes through untouched.
   const remembered = (error: unknown): unknown => {
-    if (!screenGone) threw ??= { error }
+    if (!inHand.hasGone()) threw ??= { error }
     return error
   }
-  const written = async <Result>(
-    write: () => Promise<Result>,
+  const rememberingAs = async <Result>(
+    write: (run: () => Promise<Result>) => Promise<Result>,
+    run: () => Promise<Result>,
   ): Promise<Result> => {
-    writing += 1
     try {
-      return await write()
+      return await write(run)
     } catch (error) {
       throw remembered(error)
-    } finally {
-      writing -= 1
-      wake()
     }
   }
   return {
     recording: (steps) => ({
       recordReadout: async (entry) => {
-        owed = true
+        inHand.owe()
         try {
           const built = await steps.recordReadout(entry)
           if (built.outcome === 'failed') {
             named(built)
             // Only a Catalogue failure keeps it all the same.
             afterCatalogue = built.failure === 'catalogue'
-            if (!afterCatalogue) owed = false
+            if (!afterCatalogue) inHand.owedNoMore()
           }
           return built
         } catch (error) {
           throw remembered(error)
-        } finally {
-          wake()
         }
       },
-      record: (entry) => {
-        // However the screen went, by itself or failing as it was drawn,
-        // no keep starts once it has: refused before any write is
-        // counted, so nothing is named or remembered. The screens catch
-        // the refusal.
-        if (screenGone)
-          return Promise.reject(
-            new Error('the screen has gone; no keep starts'),
-          )
-        owed = false
-        keepFailed = false
-        return written(async () => {
+      // Refused once the screen has gone; the screens catch the refusal.
+      record: (entry) =>
+        rememberingAs(inHand.keep, async () => {
+          keepFailed = false
           const kept = await steps.record(entry)
           if (kept.outcome === 'kept')
             lines.push(consultationKeptLine(kept.file, palette))
@@ -222,33 +198,21 @@ export function stepsWatcher(
           else keepFailed = true
           afterCatalogue = false
           return kept
-        })
-      },
+        }),
     }),
     removing: (remove) => (id) =>
-      written(async () => {
+      rememberingAs(inHand.write, async () => {
         const removed = await remove(id)
         if (removed.outcome === 'failed') named(removed)
         return removed
       }),
-    idle: () =>
-      isIdle()
-        ? Promise.resolve()
-        : new Promise((settleWaiting) => {
-            waiting.push(settleWaiting)
-          }),
-    stop: () => {
-      stopped = true
-      wake()
-    },
+    idle: inHand.idle,
+    stop: inHand.stop,
     discarded: () => {
       keepFailed = false
     },
     record: () => ({ lines: [...lines], failed, keepFailed, threw }),
-    screenGone: () => {
-      screenGone = true
-      wake()
-    },
+    screenGone: inHand.screenGone,
   }
 }
 

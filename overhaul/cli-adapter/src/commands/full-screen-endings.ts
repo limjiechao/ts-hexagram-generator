@@ -17,6 +17,7 @@ import {
   hearingTheScreen,
 } from '#src/commands/screen-gone.js'
 import { watchingStreams } from '#src/commands/watching-streams.js'
+import { writesInHand } from '#src/commands/writes-in-hand.js'
 import { paletteFor, type Palette } from '#src/readout/palette.js'
 import type {
   AutomaticEnding,
@@ -38,11 +39,12 @@ import type { ShellSteps } from '#src/viewer/casting-viewer-shell.js'
  * A casting command's full-screen run: it mounts the Viewer `viewer`
  * draws, its steps watched by `watched`, and waits for the first ending,
  * the Viewer's own, a stream's, or the screen gone by itself, the Viewer
- * failing as it is drawn among them; after either of the last two, a keep
- * running or owed completes first. Then it takes the Viewer down, writes
- * the ending's lines below the restored screen, and gives the exit code
- * and whether the user quit by `Ctrl+C` or a `SIGINT`, every listener it
- * added removed.
+ * failing as it is drawn among them. After a stream's ending, a keep
+ * running or owed completes first; after the screen has gone, a keep
+ * already running does, and none starts. Then it takes the Viewer down,
+ * writes the ending's lines below the restored screen, and gives the exit
+ * code and whether the user quit by `Ctrl+C` or a `SIGINT`, every
+ * listener it added removed.
  */
 export async function fullScreenRun(
   io: CommandIo,
@@ -89,8 +91,9 @@ export async function fullScreenRun(
       screen.goneByItself,
     )
     const ending = await ended
-    // A keep that runs, or that a Readout being built owes, is never cut
-    // short by a stream's ending or by the screen going.
+    // A keep already running is never cut short by a stream's ending or
+    // by the screen going, nor, after a stream's ending, one a Readout
+    // being built owes; once the screen has gone, no keep starts.
     if (ending.by === 'gone') await watched.idle()
     if (ending.by === 'stream') {
       await watched.idle()
@@ -207,9 +210,9 @@ function endingWith(
 }
 
 /**
- * The steps, watched so the run knows when no keep is running or owed: a
- * Readout being built always leads to a keep, whatever its outcome. Once
- * the Viewer has ended, it runs no more steps, so nothing is owed.
+ * The steps, watched so the run knows, by `writesInHand`, when no keep is
+ * running or owed: a Readout being built always leads to a keep, whatever
+ * its outcome, unless the screen has gone.
  */
 export function watchedSteps(steps: ShellSteps): {
   readonly steps: ShellSteps
@@ -227,36 +230,28 @@ export function watchedSteps(steps: ShellSteps): {
   /** Remembers an error that is no port's failure, unless one already is. */
   readonly remember: (error: unknown) => void
   /**
-   * The screen has gone by itself: an error met from now on is not
-   * remembered, since the screen's failure came first.
+   * The screen has gone, by itself or failing as it was drawn: an error
+   * met from now on is not remembered, since the screen's failure came
+   * first, and no keep starts, so none is owed.
    */
   readonly screenGone: () => void
 } {
-  let owed = false
-  let keeping = 0
-  let stopped = false
   let catalogueFailed = false
   let lastKeep: KeepOutcome | undefined
   let threw: { readonly error: unknown } | undefined
-  let screenGone = false
+  const inHand = writesInHand()
   // Each step's error that is no port's failure is remembered, the first
-  // kept, for an ending the Viewer did not choose, then passed on.
+  // kept, for an ending the Viewer did not choose, then passed on. Once
+  // the screen has gone, nothing is: a keep's refusal passes through
+  // untouched.
   const remembered = (error: unknown): unknown => {
-    if (!screenGone) threw ??= { error }
+    if (!inHand.hasGone()) threw ??= { error }
     return error
-  }
-  let waiting: (() => void)[] = []
-  const isIdle = (): boolean => stopped || (!owed && keeping === 0)
-  const wake = (): void => {
-    if (!isIdle()) return
-    const woken = waiting
-    waiting = []
-    for (const resolve of woken) resolve()
   }
   return {
     steps: {
       readout: async (consultation) => {
-        owed = true
+        inHand.owe()
         let readout: Awaited<ReturnType<ShellSteps['readout']>>
         try {
           readout = await steps.readout(consultation)
@@ -266,17 +261,15 @@ export function watchedSteps(steps: ShellSteps): {
         if (readout.outcome === 'failed') catalogueFailed = true
         return readout
       },
+      // Refused once the screen has gone; the Viewer catches the refusal.
       keep: async (consultation) => {
-        owed = false
-        keeping += 1
         try {
-          lastKeep = await steps.keep(consultation)
-          return lastKeep
+          return await inHand.keep(async () => {
+            lastKeep = await steps.keep(consultation)
+            return lastKeep
+          })
         } catch (error) {
           throw remembered(error)
-        } finally {
-          keeping -= 1
-          wake()
         }
       },
     },
@@ -289,22 +282,12 @@ export function watchedSteps(steps: ShellSteps): {
           throw remembered(error)
         }
       },
-    idle: () =>
-      isIdle()
-        ? Promise.resolve()
-        : new Promise((resolve) => {
-            waiting.push(resolve)
-          }),
-    stop: () => {
-      stopped = true
-      wake()
-    },
+    idle: inHand.idle,
+    stop: inHand.stop,
     record: () => ({ catalogueFailed, keep: lastKeep, threw }),
     remember: (error) => {
       remembered(error)
     },
-    screenGone: () => {
-      screenGone = true
-    },
+    screenGone: inHand.screenGone,
   }
 }
