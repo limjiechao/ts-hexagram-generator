@@ -276,6 +276,16 @@ option value is refused with a one-line usage message on stderr, exit 1
 (R-351). _Today's app_ prints the full error with its stack, and silently
 ignores bad options.
 
+A full-screen command whose screen fails, by throwing as it is drawn or by
+Ink closing it on its own, restores the terminal, writes any line its
+ending already owes, such as the kept line, then prints `<command>: the
+screen failed` to stderr and exits 1 (R-611). Opened from Home, the line
+names the item's own command, and Home ends too. The line never carries the
+failure's cause, so no Query or other text of a Consultation can reach it.
+A command that stops with nothing left to wait on before reaching an ending
+prints `<command>: stopped unexpectedly` and exits 1. No command ever exits
+13.
+
 ### 6.2 `hexagram`: Home
 
 Opens a banner and a menu leading to the other commands: casting with each
