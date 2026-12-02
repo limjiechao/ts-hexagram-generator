@@ -34,18 +34,21 @@ Two sets of figures sit side by side (ADR-0042, "Build order and budgets"):
 Phase 1 runs with no owner-touch cap and no brief-size cap. The owner sets both
 from its actual figures when it lands (R-006).
 
-| Phase | Scope                                                     | Budget (Matters / weeks)  | Estimate (clerk)            | Owner touches (cap / used)                                                                                                               | Brief cap (lines) | Entry gate                     | Status                         |
-| ----- | --------------------------------------------------------- | ------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------ | ------------------------------ |
-| 1     | Walking skeleton and incision code                        | 3 Matters / 2 weeks       | 1 Matter / 2 days (actual)  | uncapped / 125                                                                                                                           | uncapped          | –                              | landed (M-001)                 |
-| 2     | Drift-signal tooling (signals 1–4)                        | 3 Matters / 1 week        | 3 Matters / 4 days (actual) | 60 per Matter / 49 (M-002), 55 (M-003), 21 (M-004)                                                                                       | 1,500             | –                              | landed (M-002 to M-004)        |
-| 3     | Oracle core                                               | 5 Matters / 3 weeks       | 5 Matters / 2 days (actual) | 60 per Matter / 7 (M-005), 6 (M-006), 5 (M-007), 6 (M-008), 13 (M-009)                                                                   | 1,500             | –                              | landed (M-005 to M-009)        |
-| 4-pre | `docs/manual/cli.md` drafted and ratified (not a Matter)  | – / 2 weeks               | –                           | not set (R-138 is per Matter) / 0                                                                                                        | – (no brief)      | –                              | ratified (R-353)               |
-| 4     | CLI at parity with today's app, on the new core           | 13 Matters / 8 weeks      | –                           | 60 per Matter / 33 (M-010), 4 (M-011), 2 (M-012), 4 (M-013), 4 (M-014), 3 (M-015), 6 (M-016), 2 (M-017), 0 (M-018), 1 (M-019), 1 (M-020) | 1,500             | `docs/manual/cli.md` ratified  | M-010 to M-022 (R-385, R-613)  |
-| 4b    | Hardening after the cutover                               | 8 Matters / weeks not set | –                           | 60 per Matter / 0                                                                                                                        | 1,500             | M-022 landed                   | M-023 to M-030 pending (R-616) |
-| 5-pre | `docs/manual/rest.md` drafted and ratified (not a Matter) | – / 1 week                | –                           | not set (R-138 is per Matter) / 0                                                                                                        | – (no brief)      | –                              | pending                        |
-| 5     | REST engine (ADR-0038)                                    | 6 Matters / 4 weeks       | –                           | 60 per Matter / 0                                                                                                                        | 1,500             | `docs/manual/rest.md` ratified | not yet broken into Matters    |
-| 6-pre | `docs/manual/pwa.md`, with its UI design (not a Matter)   | – / budget not set        | –                           | not set (R-138 is per Matter) / 0                                                                                                        | – (no brief)      | –                              | pending (R-419)                |
-| 6     | PWA (ADR-0037)                                            | 10 Matters / 8 weeks      | –                           | 60 per Matter / 0                                                                                                                        | 1,500             | `docs/manual/pwa.md` ratified  | not yet broken into Matters    |
+| Phase | Scope                                                     | Budget (Matters / weeks)  | Estimate (clerk)            | Owner touches (cap / used)                                                                                                               | Brief cap (lines) | Entry gate                                              | Status                                         |
+| ----- | --------------------------------------------------------- | ------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------- | ---------------------------------------------- |
+| 1     | Walking skeleton and incision code                        | 3 Matters / 2 weeks       | 1 Matter / 2 days (actual)  | uncapped / 125                                                                                                                           | uncapped          | –                                                       | landed (M-001)                                 |
+| 2     | Drift-signal tooling (signals 1–4)                        | 3 Matters / 1 week        | 3 Matters / 4 days (actual) | 60 per Matter / 49 (M-002), 55 (M-003), 21 (M-004)                                                                                       | 1,500             | –                                                       | landed (M-002 to M-004)                        |
+| 3     | Oracle core                                               | 5 Matters / 3 weeks       | 5 Matters / 2 days (actual) | 60 per Matter / 7 (M-005), 6 (M-006), 5 (M-007), 6 (M-008), 13 (M-009)                                                                   | 1,500             | –                                                       | landed (M-005 to M-009)                        |
+| 4-pre | `docs/manual/cli.md` drafted and ratified (not a Matter)  | – / 2 weeks               | –                           | not set (R-138 is per Matter) / 0                                                                                                        | – (no brief)      | –                                                       | ratified (R-353)                               |
+| 4     | CLI at parity with today's app, on the new core           | 13 Matters / 8 weeks      | –                           | 60 per Matter / 33 (M-010), 4 (M-011), 2 (M-012), 4 (M-013), 4 (M-014), 3 (M-015), 6 (M-016), 2 (M-017), 0 (M-018), 1 (M-019), 1 (M-020) | 1,500             | `docs/manual/cli.md` ratified                           | M-010 to M-022 (R-385, R-613)                  |
+| 4b    | Hardening after the cutover                               | 8 Matters / weeks not set | –                           | 60 per Matter / 0                                                                                                                        | 1,500             | M-022 landed                                            | M-023 to M-030 pending (R-616)                 |
+| 4c    | Legacy parity (R-618)                                     | 8 Matters / weeks not set | –                           | 60 per Matter / 0                                                                                                                        | 1,500             | M-022 landed; the manual's list of differences ratified | M-031 to M-038 pending (R-620); runs before 4b |
+| 5-pre | `docs/manual/rest.md` drafted and ratified (not a Matter) | – / 1 week                | –                           | not set (R-138 is per Matter) / 0                                                                                                        | – (no brief)      | –                                                       | pending                                        |
+| 5     | REST engine (ADR-0038)                                    | 6 Matters / 4 weeks       | –                           | 60 per Matter / 0                                                                                                                        | 1,500             | `docs/manual/rest.md` ratified                          | not yet broken into Matters                    |
+| 6-pre | `docs/manual/pwa.md`, with its UI design (not a Matter)   | – / budget not set        | –                           | not set (R-138 is per Matter) / 0                                                                                                        | – (no brief)      | –                                                       | pending (R-419)                                |
+| 6     | PWA (ADR-0037)                                            | 10 Matters / 8 weeks      | –                           | 60 per Matter / 0                                                                                                                        | 1,500             | `docs/manual/pwa.md` ratified                           | not yet broken into Matters                    |
+
+**Phase 4c set 2026-12-02** (R-618, R-620): M-031 to M-038, legacy parity, from `docs/reviews/2026-12-02-ui-parity-audit.md`. Build order: M-022, then M-031 to M-038, then M-023 to M-030. Before M-031 the manual's list of licensed differences is drafted and ratified (not a Matter). M-038's help needs the owner's source text for its 繫辭 quotations; agents never transcribe scripture.
 
 **Phase 4b set 2026-12-02** (R-616): M-023 to M-030, hardening after the cutover, in this order. The ADR-0042 and ADR-0047 consolidation is a gate before Phase 5, not a Matter. Each entry's Acceptance and Tier-A surface are drafted and ratified before it starts.
 
@@ -708,6 +711,102 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 - Licensed by: R-355; R-616
 - Scope: Delete the legacy packages, `apps/cli` included, with their scripts and docs (Tier C on the owner's word).
 - Tier-A surface: the packages and docs removed.
+- Free to choose: to be drafted.
+- Acceptance: to be drafted and ratified before it starts.
+- Open questions: none yet.
+- Commits: none yet
+
+### M-031: The Record form's footer
+
+- Status: pending
+- Phase: 4c
+- Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
+- Scope: The key line and a bottom line on the last two rows, the "Leave without recording?" box above them, as every other screen; the frame corrupted at 80×24 with the box open is fixed (a defect).
+- Tier-A surface: footer and box placement.
+- Free to choose: to be drafted.
+- Acceptance: to be drafted and ratified before it starts.
+- Open questions: none yet.
+- Commits: none yet
+
+### M-032: The Query block and the Divined At
+
+- Status: pending
+- Phase: 4c
+- Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
+- Scope: The casting screens draw the legacy four-row Query block from the first frame, so nothing shifts when the last Line completes; the Divined At moves to the title line.
+- Tier-A surface: the title line's wording; manual §6.3 to §6.5.
+- Free to choose: to be drafted.
+- Acceptance: to be drafted and ratified before it starts.
+- Open questions: none yet.
+- Commits: none yet
+
+### M-033: The Playground in two panes, with the legacy keys
+
+- Status: pending
+- Phase: 4c
+- Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
+- Scope: The legacy side-by-side Figures as the input, with arrows to changed Lines and pulsing Moving Lines; two bordered panes, `E` and `V`; the Line keys of R-620 (2); the Record form's Line input follows. About 300 to 450 lines, in slices.
+- Tier-A surface: manual §6.6; the key line.
+- Free to choose: to be drafted.
+- Acceptance: to be drafted and ratified before it starts.
+- Open questions: none yet.
+- Commits: none yet
+
+### M-034: Home at parity with the legacy menu
+
+- Status: pending
+- Phase: 4c
+- Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
+- Scope: The legacy title, centring, a random Hexagram each cycle with value digits, names and red pulsing Moving Lines, the inverse focus bar, and the legacy key words.
+- Tier-A surface: manual §6.2; the banner.
+- Free to choose: to be drafted.
+- Acceptance: to be drafted and ratified before it starts.
+- Open questions: none yet.
+- Commits: none yet
+
+### M-035: `Esc` named by its destination
+
+- Status: pending
+- Phase: 4c
+- Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
+- Scope: Every screen opened from Home names `Esc` as Home, the abandon box included.
+- Tier-A surface: key-line wording.
+- Free to choose: to be drafted.
+- Acceptance: to be drafted and ratified before it starts.
+- Open questions: none yet.
+- Commits: none yet
+
+### M-036: The casting screens' details
+
+- Status: pending
+- Phase: 4c
+- Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
+- Scope: The audit's casting rows: placeholder, the leave-Query box, initial scroll, `+ 1 suspended`, spinners, progress count, the typed box, the key line while keeping, abandon wording.
+- Tier-A surface: wording.
+- Free to choose: to be drafted.
+- Acceptance: to be drafted and ratified before it starts.
+- Open questions: none yet.
+- Commits: none yet
+
+### M-037: The Journal browser's details
+
+- Status: pending
+- Phase: 4c
+- Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
+- Scope: The audit's browse rows: blank row, inverse focus bar and colours, scroll status, the filter row and two-step `Esc`, hint words, `Esc back to history`, the centred empty state.
+- Tier-A surface: wording.
+- Free to choose: to be drafted.
+- Acceptance: to be drafted and ratified before it starts.
+- Open questions: none yet.
+- Commits: none yet
+
+### M-038: Physical Division's form and help
+
+- Status: pending
+- Phase: 4c
+- Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
+- Scope: The legacy form's wording and layout, and a full-screen help.
+- Tier-A surface: wording; the help's 繫辭 quotations from the owner's source.
 - Free to choose: to be drafted.
 - Acceptance: to be drafted and ratified before it starts.
 - Open questions: none yet.

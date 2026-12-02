@@ -8504,3 +8504,28 @@ failed`, exit 1. Q-23 A: once the screen has gone, that is the run's
 - Reason: manual §6.1, §6.8; R-350, R-599 Q-14, R-604, R-605 (1), R-612
   Q-3, Q-5.
 - Folded into: not yet
+
+### R-620: The parity audit's conflicts, the Playground's keys, Phase 4c
+
+- Date: 2026-12-02
+- Raised in: the parity audit (`docs/reviews/2026-12-02-ui-parity-audit.md`;
+  87 differences, 32 licensed, 55 not) and the clerk's three questions
+- Ruled by: owner
+- Owner's words: "1 A, 2 A with legacy order, 3 A"
+- Ruling: (1 A) the three licensed differences that conflict with R-618
+  give way to the legacy app: Home's banner (R-600 Q-20) becomes the
+  legacy Home's; the Playground's Shift+↑↓ (R-600 Q-1, R-602 Q-46) goes;
+  the Divined At leaves the Query section on the casting screens (R-520),
+  the Query block is the legacy four rows from the first frame, and the
+  Divined At goes in the title line, as the legacy app showed it for an
+  opened Consultation. (2 A, legacy order) the Playground has two
+  bordered panes, one active at a time, the Line inputs active by
+  default, `E` to the Line inputs and `V` to the Readout's tabs; in the
+  Line pane ↑↓ choose the Line, → steps its value 7→9→8→6 and ← the
+  reverse, both wrapping, Space flips 7↔8 and 9↔6, and typing 6 to 9 sets
+  it; in the Readout pane ↑↓ scroll and 1, 2, 3 choose the tab. (3 A) a
+  Phase 4c, legacy parity, budgeted at 8 Matters, runs after M-022 and
+  before Phase 4b's Matters; the manual's list of licensed differences
+  (R-618) is drafted and ratified before its first Matter starts.
+- Reason: R-618; the parity audit; manual §6.2 to §6.8.
+- Folded into: `MATTERS.md` (Phase 4c; M-031 to M-038)
