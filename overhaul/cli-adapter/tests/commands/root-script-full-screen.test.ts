@@ -41,9 +41,9 @@ import {
 // error, the run never hears, and Node exits 13 on the unsettled wait.
 // No port is real, so no row reaches a Journal: the harness writes every
 // port use after the exit code, and the first screen may use none but the
-// empty Journal's listing (R-612, Q-9). The plain path of the two casting
+// empty Journal's listing. The plain path of the two casting
 // commands runs from the root too, through `plain-from-the-root.ts`, with
-// stdout a pipe and the Query and Picks piped to stdin (Q-11).
+// stdout a pipe and the Query and Picks piped to stdin.
 
 const packageRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
