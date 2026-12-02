@@ -8364,3 +8364,28 @@ unexpectedly`, tested by spawning a support script that touches no
   budget is unchanged.
 - Reason: R-385, R-611.
 - Folded into: `MATTERS.md` (Phase 4's row; M-022)
+
+### R-614: M-022 slice 1's spec holes; Q-M-022-15 to -17
+
+- Date: 2026-12-02
+- Raised in: M-022 slice 1, the tester's spec audit (no tests written)
+- Ruled by: delegate (R-423)
+- Ruling: Q-15 B: `compiler-settings.test.ts` has no row for turbo's
+  inputs; the turbo change is a reviewer-checked work item, and slice 1's
+  only red row is `noEmit`. The implementer sets
+  `@hexagram/cli-adapter#test`'s `inputs` to exactly `["$TURBO_DEFAULT$",
+"$TURBO_ROOT$/package.json", "$TURBO_ROOT$/tsconfig.json",
+"$TURBO_ROOT$/tsconfig.base.json", "$TURBO_ROOT$/overhaul/*/tsconfig.json"]`,
+  and the comment above the task names `compiler-settings.test.ts`. Q-16 A:
+  the test lists `overhaul/cli-adapter/src/bin/` when it runs and requires
+  exactly the six root scripts' names (`hexagram`, `hexagram-history`,
+  `hexagram-random`, `hexagram-interactive`, `hexagram-manual`,
+  `hexagram-playground`, each `.ts`), each in the root's parsed
+  `fileNames`, paths normalised to `/` before comparing. Q-17 A: every
+  config read has no read error and `errors` equal to `[]`. The tester's
+  settled cases agree with R-612 Q-7 and Q-8. For the owner's digest:
+  Q-15 B leaves turbo's inputs without an automated check (R-607 Q-59
+  continued); the owner may prefer a row.
+- Reason: ADR-0013; AGENTS.md (Commands; Legible Change §4, §6); R-607
+  Q-59, R-612 Q-7, Q-8.
+- Folded into: not yet
