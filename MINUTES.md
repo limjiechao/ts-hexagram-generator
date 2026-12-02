@@ -931,3 +931,10 @@ ephemeral-tier material: it may be cited by people, never by source code.
 ### Landing — PR #76, the cutover — 2026-12-01
 
 - The owner said "land" ahead of CI; once CI was green (check, ubuntu, windows), `main` fast-forwarded 8f30bb4..fae5658 (M-021 slice 3). The six root scripts now run the overhaul's CLI. Phase 4 is complete. Next for the owner: unlink any legacy global install, then `--import-legacy` once.
+
+### Fix — the full-screen commands' exit 13 — 2026-12-02
+
+- After the cutover every full-screen command exited 13 before drawing. Root cause: tsx run from the repository root applied no compiler options (the root `tsconfig.json` included nothing), so JSX compiled to `React.createElement` and the first Viewer threw; Ink exited by itself and the run, waiting on its screen, let Node exit 13. Fixed under R-610 by `"include": ["overhaul/*/src"]` in the root `tsconfig.json`, with a test drawing each command's first screen from the repository root through the real Ink mount (red before, green after). Fresh review APPROVE.
+- Verify: the new and cutover tests · type:check · lint:check · format · drift:check · drift:prove · build and test forced 23/23 and 46/46 · `TURBO_FORCE=true pnpm test:stress:once` (no FULL TURBO), on matters; no `consultations/`
+- Landed: 3 commits ending 10515f1. Follow-ups: the run's blindness to Ink exiting by itself (a Matter, R-610 (2)); optional: root tsconfig files in cli-adapter's turbo test inputs, `noEmit` at the root, the test asserting what is drawn.
+- Notes: the debugging agent ran a read-only `git stash list`, amended its own unpushed commit once, and briefly overwrote `tsconfig.json` from the shell to prove the test red.
