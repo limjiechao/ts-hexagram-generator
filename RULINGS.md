@@ -8788,3 +8788,22 @@ unexpectedly` and exits 1. No command ever exits 13."; slice 3c's
   (`clearTimeout` in a `finally`; one table with R-628's probe).
 - Reason: R-306, R-628, R-629.
 - Folded into: not yet
+
+### R-631: a Readout being built when the screen goes by itself is never kept, in every command; Q-M-022-40
+
+- Date: 2026-12-02
+- Raised in: M-022 slice 3b, the fresh review of a3255cfc; referred by the
+  delegate (R-629)
+- Ruled by: owner
+- Owner's words: "Q-M-022-40: C"
+- Ruling: C. One rule for every full-screen command and both ways a
+  screen fails: once the screen has gone, by itself or failing as it is
+  drawn, no keep starts; a keep already running completes and its kept
+  line is written, then the screen line. The casting runs therefore drop a
+  Consultation whose Readout is still being built when Ink closes the
+  screen by itself, as Record and hexagram-history do (R-627, R-628,
+  R-629). R-619 Q-24's casting rows that expect such a keep change
+  accordingly, reusing Q-39's watcher refusal.
+- Reason: a single rule across commands and screen failures; the window
+  is the few milliseconds of a Readout's build.
+- Folded into: not yet
