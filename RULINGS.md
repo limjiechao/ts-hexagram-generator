@@ -8831,3 +8831,42 @@ unexpectedly` and exits 1. No command ever exits 13."; slice 3c's
   manual rows' timeouts raised.
 - Reason: R-306, R-599 Q-14, R-627, R-628, R-630, R-631.
 - Folded into: not yet
+
+### R-633: M-022 slice 3c's spec holes; Q-M-022-43 to -46
+
+- Date: 2026-12-02
+- Raised in: M-022 slice 3c, the tester's spec audit (no tests written)
+- Ruled by: delegate (R-423)
+- Ruling: Q-43 B: a full-screen run whose loop drains with the screen up
+  prints only `<command>: the screen failed`, exit 1, with no §6.1 edit:
+  Ink's `beforeExit` unmount is Ink closing the screen on its own (§6.1;
+  R-612 Q-5), which under R-619 is the run's ending, so the net's
+  paragraph (R-623 (2)) does not apply. The net steps aside whenever the
+  run reaches an ending and writes its line only if the process is ending
+  with the run still pending, so never while the alternate screen is up
+  (how, Tier B; suggested: `process.exitCode = 1` in `beforeExit`, the
+  line written from `exit` if the run is still unsettled). Q-44 B: the
+  net's name, module, parameters and return are Tier B (private through
+  `#src`; R-145, ADR-0042), the tester fixing them in the tests and the
+  implementer matching, leaving the bin's `exitCode` assignment intact.
+  Q-45 A amended: rows drive real runs made to drain where R-521 allows:
+  plain `hexagram-random` and `hexagram-interactive --plain` with a Query
+  read that never settles and holds no handle (`<command>: stopped
+unexpectedly`, exit 1); every full-screen drain row expects
+  `<command>: the screen failed`, exit 1; maintenance and Home by
+  stand-ins; one row where a real run ends normally then drains (silent,
+  exit code unchanged); a source-text check in the same file that each of
+  the six `src/bin/*.ts` wraps its run in the net with its own name; every
+  row through a support script, no Journal, `touched` `[]`. Q-46 A: the
+  net's line names the bin's own command, `hexagram` for Home and anything
+  opened from it. The tester's settled cases agree with the library. For
+  the owner's digest: Q-43 keeps a drained full-screen loop a screen
+  failure and declines R-623 (2)'s optional edit; the owner may still
+  choose to add to §6.1's screen-failure paragraph "A full-screen command
+  whose loop drains with the screen up has not failed its screen; it
+  prints `<command>: stopped unexpectedly` instead."; Q-44's signature
+  Tier B; Q-45's source-text check of the six bins.
+- Reason: manual §6.1 (R-623); AGENTS.md §6; ADR-0042; R-145, R-350,
+  R-377, R-521, R-610, R-611 (4), R-612 Q-3, Q-5, Q-6, Q-9, Q-14, R-616,
+  R-619.
+- Folded into: not yet
