@@ -43,7 +43,11 @@ import {
   deleteConsultationWording,
   recordTitle,
 } from '#src/viewer/journal-wording.js'
-import { keepingLine } from '#src/viewer/viewer-wording.js'
+import {
+  keepingLine,
+  stripText,
+  transcriptionTitle,
+} from '#src/viewer/viewer-wording.js'
 
 import { emptyJournalStore } from '../support/empty-journal.js'
 import {
@@ -69,6 +73,7 @@ import {
   SPACE,
   TAB,
 } from '../support/keystrokes.js'
+import { xZhiXCounts } from '../support/physical-casting.js'
 import {
   filesIn,
   idDraws,
@@ -81,6 +86,7 @@ import {
   type PortOptions,
 } from '../support/plain-casting-ports.js'
 import { untouchedPorts } from '../support/untouched-ports.js'
+import { xZhiXPicks } from '../support/virtual-casting.js'
 import {
   allDraws,
   expectedConsultation,
@@ -370,6 +376,61 @@ async function castAndSkip(viewer: MountedScreen): Promise<void> {
   viewer.stdin.write(SPACE)
 }
 
+/** Types X之X's Query, presses Enter, and types its eighteen Picks. */
+async function divideXZhiX(viewer: MountedScreen): Promise<void> {
+  viewer.stdin.write(xZhiX.query)
+  await waitFor(() => expect(viewer.plain()).toContain(xZhiX.query))
+  viewer.stdin.write(ENTER)
+  for (const [index, pick] of xZhiXPicks.entries()) {
+    await waitFor(() =>
+      expect(viewer.onRoundReady.mock.calls.length).toBeGreaterThan(index),
+    )
+    viewer.stdin.write(String(pick))
+    await yieldMacrotask()
+    viewer.stdin.write(ENTER)
+  }
+}
+
+/**
+ * Types X之X's Query, presses Enter, and transcribes its eighteen Rounds,
+ * each committed once its strip passes.
+ */
+async function transcribeXZhiX(viewer: MountedScreen): Promise<void> {
+  viewer.stdin.write(xZhiX.query)
+  await waitFor(() => expect(viewer.plain()).toContain(xZhiX.query))
+  viewer.stdin.write(ENTER)
+  const linePositions = [1, 2, 3, 4, 5, 6] as const
+  const roundNumbers = [1, 2, 3] as const
+  for (let index = 0; index < 18; index += 1) {
+    const lineAt = linePositions[Math.floor(index / 3)] ?? 6
+    const roundAt = roundNumbers[index % 3] ?? 3
+    await waitFor(() => {
+      expect(viewer.plain()).toContain(transcriptionTitle(lineAt, roundAt))
+      expect(viewer.plain()).toContain(stripText({ strip: 'complete' }))
+    })
+    // Ink binds the newly drawn form's keys in a passive effect.
+    await yieldMacrotask()
+    const counts = xZhiXCounts(index + 1)
+    for (const [at, count] of [
+      counts.pilesLeft,
+      counts.remainderLeft,
+      counts.pilesRight,
+      counts.remainderRight,
+    ].entries()) {
+      if (at > 0) {
+        viewer.stdin.write(TAB)
+        await yieldMacrotask()
+      }
+      viewer.stdin.write(count)
+      await yieldMacrotask()
+    }
+    await waitFor(() =>
+      expect(viewer.plain()).toContain(stripText({ strip: 'passes' })),
+    )
+    viewer.stdin.write(ENTER)
+  }
+}
+
 /** The kept line on stderr for `consultation` in this Journal folder. */
 const keptLineOf = (
   journalFolder: string,
@@ -499,6 +560,89 @@ function weirRecorded(): RecordedConsultation {
     query: weirQuery,
     divinedAt: xZhiX.divinedAt,
     transformation: [9, 7, 7, 7, 7, 7],
+  }
+}
+
+const buildBug = new Error('an invented bug in building the Readout')
+
+/**
+ * The ports with the Catalogue's passages held, so the Readout, a
+ * Record's or a Casting's, is held as it is built: `started` settles as they are asked
+ * for, and they are answered once `release` is called, by the bundled
+ * Catalogue or, `build: 'throws'`, by a list that throws at its first
+ * use, an error that is no port's failure. Every keep the Store starts
+ * is in `keeps`, so a row can wait for any of them to settle. The Random
+ * Source gives `draws`, the Id's alone unless a row names others.
+ */
+function withBuildHeld(
+  journalFolder: string,
+  build: 'succeeds' | 'throws',
+  draws: readonly number[] = idDraws,
+) {
+  const started = deferred()
+  const released = deferred()
+  const keeps: Promise<unknown>[] = []
+  const ports = portsOver(
+    {
+      journalFolder,
+      draws,
+      scriptureCatalogue: {
+        ...bundledScriptureCatalogue,
+        passageTexts: async (
+          ...args: Parameters<typeof bundledScriptureCatalogue.passageTexts>
+        ) => {
+          started.settle()
+          await released.promise
+          return build === 'throws'
+            ? throwingList(buildBug)
+            : bundledScriptureCatalogue.passageTexts(...args)
+        },
+      },
+    },
+    [],
+  )
+  const store = ports.consultationStore
+  return {
+    ports: {
+      ...ports,
+      consultationStore: {
+        ...store,
+        keep: (consultation: Parameters<typeof store.keep>[0]) => {
+          const keeping = store.keep(consultation)
+          keeps.push(keeping)
+          return keeping
+        },
+      },
+    },
+    started: started.promise,
+    release: released.settle,
+    keeps,
+  }
+}
+
+/** Released: any step the build's answer starts has run, and any keep settled. */
+async function releasedAndSettled(held: ReturnType<typeof withBuildHeld>) {
+  held.release()
+  await yieldMacrotask()
+  await Promise.allSettled(held.keeps)
+}
+
+/**
+ * As `ended`, failing with its reason if the run has not ended within 5 s:
+ * for a row where a run waiting for a keep it never starts would hang.
+ */
+async function endedWithin5s<Result>(
+  started: Started<Result>,
+): Promise<Result | string> {
+  const hung = deferred()
+  const timer = setTimeout(hung.settle, 5000)
+  try {
+    return await Promise.race([
+      ended(started),
+      hung.promise.then(() => 'the run did not end within 5 s'),
+    ])
+  } finally {
+    clearTimeout(timer)
   }
 }
 
@@ -898,68 +1042,6 @@ describe('a Viewer that fails as it is drawn, caught by its own boundary', () =>
   })
 
   describe('while the Readout is built, held', () => {
-    const bug = new Error('an invented bug in building the Readout')
-
-    /**
-     * The ports with the Catalogue's passages held, so the Record's
-     * Readout is held as it is built: `started` settles as they are asked
-     * for, and they are answered once `release` is called, by the bundled
-     * Catalogue or, `build: 'throws'`, by a list that throws at its first
-     * use, an error that is no port's failure. Every keep the Store starts
-     * is in `keeps`, so a row can wait for any of them to settle.
-     */
-    function withBuildHeld(
-      journalFolder: string,
-      build: 'succeeds' | 'throws',
-    ) {
-      const started = deferred()
-      const released = deferred()
-      const keeps: Promise<unknown>[] = []
-      const ports = portsOver(
-        {
-          journalFolder,
-          draws: idDraws,
-          scriptureCatalogue: {
-            ...bundledScriptureCatalogue,
-            passageTexts: async (
-              ...args: Parameters<typeof bundledScriptureCatalogue.passageTexts>
-            ) => {
-              started.settle()
-              await released.promise
-              return build === 'throws'
-                ? throwingList(bug)
-                : bundledScriptureCatalogue.passageTexts(...args)
-            },
-          },
-        },
-        [],
-      )
-      const store = ports.consultationStore
-      return {
-        ports: {
-          ...ports,
-          consultationStore: {
-            ...store,
-            keep: (consultation: Parameters<typeof store.keep>[0]) => {
-              const keeping = store.keep(consultation)
-              keeps.push(keeping)
-              return keeping
-            },
-          },
-        },
-        started: started.promise,
-        release: released.settle,
-        keeps,
-      }
-    }
-
-    /** Released: any step the build's answer starts has run, and any keep settled. */
-    async function releasedAndSettled(held: ReturnType<typeof withBuildHeld>) {
-      held.release()
-      await yieldMacrotask()
-      await Promise.allSettled(held.keeps)
-    }
-
     it.each([
       {
         build: 'throws' as const,
@@ -1157,43 +1239,98 @@ describe('a screen that goes while a keep is owed', () => {
     },
   )
 
-  it('the screen goes, then a step throws an error that is no port’s failure while the owed keep runs: the kept line and the screen line, exit 1, the error not rethrown', async () => {
+  it('the screen goes while the Readout is built, then a step throws an error that is no port’s failure, the keep it owes not yet started: the screen line alone, exit 1, the error not rethrown, nothing kept', async () => {
     const bug = new Error('an invented bug in building the Readout')
     const names = deferred()
+    const keeps: Promise<unknown>[] = []
     const journalFolder = await temporaryJournal()
-    const held = withKeepHeld(
-      portsOver(
-        {
-          journalFolder,
-          scriptureCatalogue: {
-            ...bundledScriptureCatalogue,
-            trigramNames: async () => {
-              await names.promise
-              return throwingList(bug)
-            },
+    const ports = portsOver(
+      {
+        journalFolder,
+        scriptureCatalogue: {
+          ...bundledScriptureCatalogue,
+          trigramNames: async () => {
+            await names.promise
+            return throwingList(bug)
           },
         },
-        [],
-      ),
+      },
+      [],
     )
-    const started = startRun(randomRun(held.ports))
+    const store = ports.consultationStore
+    const started = startRun(
+      randomRun({
+        ...ports,
+        consultationStore: {
+          ...store,
+          keep: (consultation) => {
+            const keeping = store.keep(consultation)
+            keeps.push(keeping)
+            return keeping
+          },
+        },
+      }),
+    )
     const viewer = await screenAt(started, 0)
     await castAndSkip(viewer)
     await waitFor(() => expect(viewer.plain()).toContain(keepingLine))
     started.going.go(0)
     await yieldMacrotask()
     names.settle()
-    await held.started
     await yieldMacrotask()
-    expect(started.terminal.stderr()).toBe('')
-    held.release()
+    // A stray keep, if any, settled before the Journal is read.
+    await Promise.allSettled(keeps)
 
-    expect(await ended(started)).toEqual({ exitCode: 1, interrupted: false })
-    expect(started.terminal.stderr()).toBe(
-      keptLine(journalFolder) + screenFailed('hexagram-random'),
-    )
-    await expectKept(journalFolder)
+    expect(await endedWithin5s(started)).toEqual({
+      exitCode: 1,
+      interrupted: false,
+    })
+    expect(started.terminal.stderr()).toBe(screenFailed('hexagram-random'))
+    expect(await filesIn(journalFolder)).toEqual([])
   })
+})
+
+describe('a screen that goes by itself while a Casting’s Readout is built, held', () => {
+  const runOf = (command: string) => {
+    const found = commands.find((each) => each.command === command)
+    if (found === undefined) throw new Error(`no ${command}`)
+    return found.run
+  }
+
+  const castings = [
+    { command: 'hexagram-random', draws: allDraws, cast: castAndSkip },
+    { command: 'hexagram-interactive', draws: idDraws, cast: divideXZhiX },
+    { command: 'hexagram-manual', draws: idDraws, cast: transcribeXZhiX },
+  ].flatMap((casting) =>
+    [
+      { build: 'succeeds' as const, shown: 'succeeds' },
+      { build: 'throws' as const, shown: 'throws an error no port gave' },
+    ].map((each) => ({ ...casting, ...each })),
+  )
+
+  it.each(castings)(
+    '$command, the build then $shown: the screen line alone, exit 1, not interrupted, nothing rethrown, nothing kept',
+    { timeout: 30_000 },
+    async ({ command, draws, cast, build }) => {
+      const journalFolder = await temporaryJournal()
+      const held = withBuildHeld(journalFolder, build, draws)
+      const started = startRun(runOf(command)(held.ports))
+      await cast(await screenAt(started, 0))
+      await held.started
+      started.going.go(0)
+      await yieldMacrotask()
+      // A stray keep, if any, starts after the run has ended: settled
+      // here, before the Journal is read.
+      await releasedAndSettled(held)
+
+      expect(await endedWithin5s(started)).toEqual({
+        exitCode: 1,
+        interrupted: false,
+      })
+      expect(started.terminal.stderr()).toBe(screenFailed(command))
+      expect(await filesIn(journalFolder)).toEqual([])
+    },
+  )
 })
 
 const packageRoot = path.resolve(
