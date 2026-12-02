@@ -8719,3 +8719,22 @@ unexpectedly` and exits 1. No command ever exits 13."; slice 3c's
 - Reason: manual §6.1 (R-623); AGENTS.md §3; R-612 Q-3, Q-13, R-619 Q-23,
   Q-24, R-622, R-625 Q-30, R-626.
 - Folded into: not yet
+
+### R-628: M-022 slice 3b's SIGINT and Readout-build rows approved; Q-M-022-38
+
+- Date: 2026-12-02
+- Raised in: M-022 slice 3b, the tester's commit 9f08f492 (R-627's rows)
+- Ruled by: delegate (R-423)
+- Ruling: A, approved as written. The rows match R-627 Q-36 and Q-37;
+  holding the Catalogue's `passageTexts` holds the Readout build both
+  Record and hexagram-history use; `throwingList` gives an error no port
+  gave; keeps are settled before the Journal is read. The probe (Record,
+  the screen gone by itself while the build is held, the build then
+  succeeding) expects the screen line alone, exit 1, no file, and is
+  bounded at 5 s after release, the slow form-filling outside the bound;
+  sound on a 2-CPU runner. Rerun by the delegate: 3 failed ((a), (b): a
+  file written; the probe: a hang), 36 passed. For the owner's digest: the
+  first timer-based hang bound in cli-adapter's tests, not to become a
+  pattern; optional tidy-up, `clearTimeout` in a `finally`.
+- Reason: manual §6.1 (R-623); R-306, R-611, R-619 Q-23, R-621, R-627.
+- Folded into: not yet
