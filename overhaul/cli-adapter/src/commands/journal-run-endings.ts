@@ -117,7 +117,8 @@ export function endingWith(
  * Watches the steps, so the run can name what they met in the order it
  * happened, and know when no write is running or owed: a Readout being
  * built for a Record always leads to a keep, whatever its outcome. Once
- * the screens have ended, they run no more steps, so nothing is owed.
+ * the screens have ended, they run no more steps, and once the screen has
+ * gone, no keep starts, so nothing is owed.
  */
 export function stepsWatcher(
   command: RecordingCommand,
@@ -134,7 +135,8 @@ export function stepsWatcher(
   readonly record: () => StepsRecord
   /**
    * The screen has gone by itself: an error met from now on is not
-   * remembered, since the screen's failure came first.
+   * remembered, since the screen's failure came first, and no keep is
+   * owed, since none starts.
    */
   readonly screenGone: () => void
 } {
@@ -148,7 +150,8 @@ export function stepsWatcher(
   let writing = 0
   let stopped = false
   let waiting: (() => void)[] = []
-  const isIdle = (): boolean => stopped || (!owed && writing === 0)
+  const isIdle = (): boolean =>
+    stopped || ((!owed || screenGone) && writing === 0)
   const wake = (): void => {
     if (!isIdle()) return
     const woken = waiting
@@ -234,6 +237,7 @@ export function stepsWatcher(
     record: () => ({ lines: [...lines], failed, keepFailed, threw }),
     screenGone: () => {
       screenGone = true
+      wake()
     },
   }
 }

@@ -69,7 +69,7 @@ export interface RecordingProps {
  *
  * They are not a Viewer: no casting runs here (CONTEXT.md, Viewer).
  * Should drawing them throw, they end with `screen failed`, a keep
- * already running completing first.
+ * already running completing first; a keep not yet started is not run.
  */
 export function Recording(props: RecordingProps): ReactElement {
   const ended = useRef(false)
@@ -82,8 +82,8 @@ export function Recording(props: RecordingProps): ReactElement {
     },
     [onEnd],
   )
-  // Set once the boundary has caught a throw: from then on the drawn
-  // screens' own endings, gone with them, are not heard.
+  // Set once the boundary has caught a throw: from then on no keep starts,
+  // and the drawn screens' own endings, gone with them, are not heard.
   const crashed = useRef(false)
   const bodyEnded = useCallback(
     (ending: JournalEnding): void => {
@@ -99,6 +99,10 @@ export function Recording(props: RecordingProps): ReactElement {
     (): RecordSteps => ({
       ...steps,
       record: (entry) => {
+        if (crashed.current)
+          return Promise.reject(
+            new Error('the screens failed as they were drawn; no keep starts'),
+          )
         const keeping = steps.record(entry)
         writing.current = keeping
         return keeping

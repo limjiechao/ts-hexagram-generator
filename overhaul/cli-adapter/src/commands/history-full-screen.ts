@@ -88,9 +88,10 @@ import type { RowHexagram } from '#src/viewer/journal-wording.js'
  *   lines of what completed, each in the order it settled, then the
  *   stream's line; exit 1;
  * - the screen goes by itself, or fails as it is drawn, before or after
- *   a stream's ending: what completes first as above, the kept lines,
- *   the stream's line, if any, then `hexagram-history: the screen
- *   failed`, exit 1;
+ *   a stream's ending: a deletion or keep already running completes
+ *   first, but a Recorded Consultation's Readout still being built is
+ *   never kept; the kept lines, the stream's line, if any, then
+ *   `hexagram-history: the screen failed`, exit 1;
  * - an error that is no port's failure: the kept lines, then it is thrown,
  *   the first one met, unless the screen went by itself before it.
  *
@@ -156,9 +157,10 @@ export async function historyFullScreenRun(
       screen.goneByItself,
     )
     const ending = await ended
-    // A Readout being built for a Record, a deletion or a keep already
-    // running is never cut short by a stream's ending or the screen going;
-    // opening and listing only read, so nothing else is waited for.
+    // A deletion or a keep already running is never cut short by a
+    // stream's ending or the screen going, nor, after a stream's ending, a
+    // Readout being built for a Record; once the screen has gone, no keep
+    // starts. Opening and listing only read, so nothing else is waited for.
     if (ending.by !== 'screens') await watched.idle()
     if (ending.by === 'stream') await failureCaughtMeanwhile()
     screen.takenDown()

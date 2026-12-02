@@ -111,7 +111,7 @@ export interface JournalBrowserProps {
  *
  * It is not a Viewer: it runs no casting (CONTEXT.md, Viewer). Should
  * drawing it throw, it ends with `screen failed`, a deletion or keep
- * already running completing first.
+ * already running completing first; a keep not yet started is not run.
  */
 export function JournalBrowser(props: JournalBrowserProps): ReactElement {
   const ended = useRef(false)
@@ -124,8 +124,8 @@ export function JournalBrowser(props: JournalBrowserProps): ReactElement {
     },
     [onEnd],
   )
-  // Set once the boundary has caught a throw: from then on the drawn
-  // screens' own endings, gone with them, are not heard.
+  // Set once the boundary has caught a throw: from then on no keep starts,
+  // and the drawn screens' own endings, gone with them, are not heard.
   const crashed = useRef(false)
   const bodyEnded = useCallback(
     (ending: JournalEnding): void => {
@@ -146,6 +146,10 @@ export function JournalBrowser(props: JournalBrowserProps): ReactElement {
         return removing
       },
       record: (entry) => {
+        if (crashed.current)
+          return Promise.reject(
+            new Error('the screens failed as they were drawn; no keep starts'),
+          )
         const keeping = steps.record(entry)
         writing.current = keeping
         return keeping

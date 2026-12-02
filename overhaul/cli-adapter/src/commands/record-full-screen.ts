@@ -52,9 +52,9 @@ import { Recording } from '#src/viewer/recording.js'
  *   being built or a keep already running completes first; then the kept
  *   line, if any, and the stream's line, exit 1;
  * - the screen goes by itself, or fails as it is drawn, before or after
- *   a stream's ending: as for a stream, what completes first, the kept
- *   line and the stream's line, if any, then `hexagram: the screen
- *   failed`, exit 1;
+ *   a stream's ending: a keep already running completes first, but a
+ *   Readout still being built is never kept; the kept line and the
+ *   stream's line, if any, then `hexagram: the screen failed`, exit 1;
  * - an error that is no port's failure: thrown, the first one met, unless
  *   the screen went by itself before it.
  *
@@ -116,8 +116,9 @@ export async function recordFullScreenRun(
       screen.goneByItself,
     )
     const ending = await ended
-    // A Readout being built or a keep already running is never cut short
-    // by a stream's ending or the screen going.
+    // A keep already running is never cut short by a stream's ending or
+    // the screen going, nor, after a stream's ending, a Readout being
+    // built; once the screen has gone, no keep starts.
     if (ending.by !== 'screens') await watched.idle()
     if (ending.by === 'stream') await failureCaughtMeanwhile()
     screen.takenDown()
