@@ -1004,3 +1004,13 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Owner touches: 0; delegate rulings: 2 (R-633, R-634) · Brief: about 60 lines (implementer)
 - Landed: 2 commits ending 00e1c13 (the tests and the net folded into 276e8af)
 - Notes: a launch-path change (`src/bin/*`): the owner runs the six commands before landing M-022's PR (R-611). The reviewer redirected one build's output to `/dev/null` against the brief (nothing written). Two reads of `src/` by the tester were blocked by the permission classifier. For the owner: AGENTS.md says source comments cite only ADRs and glossary terms, while about ten source files cite the ratified CLI manual, which AGENTS.md lists as authoritative; whether to widen the rule is the owner's. For the owner's digest: R-633's declined §6.1 edit; the full-screen drain rows cover random, interactive, manual and playground, Home and history by stand-ins; the newline tolerance in the plain rows.
+
+### Iteration 69 — M-022 — 2026-12-02
+
+- Attempt: 1/2 (slice 4 of 6) · Outcome: landed on matters; M-022 complete on matters, its PR next
+- Tests: none (a written audit). M-022's Acceptance command run on matters: type:check · lint:check · four files, 104 tests, green; drift:check green; no `consultations/`.
+- Build: `docs/reviews/2026-12-02-m-022-launch-path-audit.md`, R-612 Q-12's columns and rows: 9 rows (8 adapters, the six bins as one); furthest entry reached: bin 2 (`processIo` and the bins, on endings that use no port, through `cutover.test.ts` and `frame-spawn.test.ts`), root script 2 (`processMount`, `bundledScriptureCatalogue`), harness only 5. The auditor corrected the clerk's brief, which said no test reaches a bin; the clerk checked the citations.
+- Verify: the cited rows read in `cutover.test.ts`, `frame-spawn.test.ts` and `process-adapters.test.ts`; drift:check and format:check by the auditor.
+- Owner touches: 0; delegate rulings: 0 · Brief: about 60 lines (auditor)
+- Landed: 1 commit, 811e2ae
+- Notes: the gaps needing work entered as proposed Matters M-039 (direct tests of `processIo` and `journalFolder()`), M-040 (a root-harness row over a temporary Journal, keep then export a PDF; R-521's reach is the owner's), M-041 (a pseudo-terminal row; a new dependency, or the owner rules the landing step enough). Other gaps recorded only: no real terminal; `NO_COLOR` untested through the real `processIo`; no spawned bin past an early ending (R-521); the `.bin/tsx` launcher never run by a test.

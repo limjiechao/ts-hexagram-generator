@@ -616,7 +616,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 - Acceptance: `test -f overhaul/cli-adapter/tests/compiler-settings.test.ts && test -f overhaul/cli-adapter/tests/commands/root-script-full-screen.test.ts && test -f overhaul/cli-adapter/tests/viewer/screen-crash.test.tsx && test -f overhaul/cli-adapter/tests/commands/stopped-unexpectedly.test.ts && pnpm type:check && pnpm lint:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/compiler-settings.test.ts tests/commands/root-script-full-screen.test.ts tests/viewer/screen-crash.test.tsx tests/commands/stopped-unexpectedly.test.ts`
   (R-612 Q-14). Slices 1, 2, 3a, 3b, 3c, 4 (R-612 Q-13).
 - Open questions: none open; ruled in R-611 to R-613.
-- Commits: slice 1 ending 25b8be4; slice 2 ending 216bae8; slice 3a ending 19f451e; slice 3b ending 46d02fb; slice 3d (R-631) ending db40a02; slice 3c ending 00e1c13
+- Commits: slice 1 ending 25b8be4; slice 2 ending 216bae8; slice 3a ending 19f451e; slice 3b ending 46d02fb; slice 3d (R-631) ending db40a02; slice 3c ending 00e1c13; slice 4 ending 811e2ae
 - Notes: agents never run a bin (R-521); every spawned row runs under `CI`
   or with a temporary Journal and never reaches `consultations/`.
 
@@ -810,4 +810,55 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 - Free to choose: to be drafted.
 - Acceptance: to be drafted and ratified before it starts.
 - Open questions: none yet.
+- Commits: none yet
+
+### M-039: Direct tests of `processIo` and `journalFolder()`
+
+- Status: proposed (awaiting the owner)
+- Phase: 4b, if approved
+- Licensed by: R-612 Q-12; `docs/reviews/2026-12-02-m-022-launch-path-audit.md`
+- Scope: In-process tests of `processIo` over a stand-in process (`isTTY`
+  only when strictly true; rows and columns unset off a TTY; env carrying
+  only `NO_COLOR` and `CI`) and of `journalFolder(moduleUrl)` over a
+  temporary tree (its walk up to `pnpm-workspace.yaml` and its throw when
+  none is found). No Journal is read.
+- Tier-A surface: acceptance tests.
+- Free to choose: to be drafted.
+- Acceptance: to be drafted and ratified before it starts.
+- Open questions: none yet.
+- Commits: none yet
+
+### M-040: A root-harness row over a temporary Journal: keep, then export a PDF
+
+- Status: proposed (awaiting the owner)
+- Phase: 4b, if approved
+- Licensed by: R-612 Q-12; `docs/reviews/2026-12-02-m-022-launch-path-audit.md`
+- Scope: A new from-the-root harness, spawned with tsx and
+  `--conditions=source`, building the real Markdown Store and body
+  renderer over a temporary folder it names itself (never
+  `journalFolder()`), and `typstPdfCompiler(exportFontFolder())`; it keeps
+  one invented Consultation by a plain cast, then exports a PDF; the test
+  checks the Markdown and that the PDF begins `%PDF-`. These adapters have
+  never run outside vitest.
+- Tier-A surface: acceptance tests; whether a spawned harness over a
+  temporary Journal fits R-521 (the owner's).
+- Free to choose: to be drafted.
+- Acceptance: to be drafted and ratified before it starts.
+- Open questions: R-521's reach.
+- Commits: none yet
+
+### M-041: A pseudo-terminal row for the full-screen launch
+
+- Status: proposed (awaiting the owner)
+- Phase: 4b, if approved
+- Licensed by: R-612 Q-12; `docs/reviews/2026-12-02-m-022-launch-path-audit.md`
+- Scope: The full-screen harness from the root on a real pseudo-terminal: a
+  key quits it and a resize is seen; the ports stay stand-ins. Real raw
+  mode and key input are otherwise checked only by the owner's landing
+  step (R-611).
+- Tier-A surface: a new dependency (a pseudo-terminal library); CI
+  posture (ADR-0013). The owner may instead rule the landing step enough.
+- Free to choose: to be drafted.
+- Acceptance: to be drafted and ratified before it starts.
+- Open questions: whether to do it at all.
 - Commits: none yet
