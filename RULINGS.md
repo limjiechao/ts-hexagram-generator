@@ -8738,3 +8738,35 @@ unexpectedly` and exits 1. No command ever exits 13."; slice 3c's
   pattern; optional tidy-up, `clearTimeout` in a `finally`.
 - Reason: manual §6.1 (R-623); R-306, R-611, R-619 Q-23, R-621, R-627.
 - Folded into: not yet
+
+### R-629: M-022 slice 3b's guard-review findings; Q-M-022-39, -40
+
+- Date: 2026-12-02
+- Raised in: M-022 slice 3b, the fresh review of a3255cfc and 7e4129e2
+  (REQUEST_CHANGES)
+- Ruled by: delegate (R-423); Q-40 referred to the owner
+- Ruling: Q-39 A: verified from the code; when Ink closes the screen by
+  itself while a Readout is built in Record or hexagram-history, the run
+  now ends at once, and a build that then throws an error no port gave
+  reaches `steps.record` past the component guards (which see only our
+  boundary's `crashed`), writing a file after the ending with no kept
+  line. `stepsWatcher`'s `record` refuses a keep once `screenGone` is set
+  (Tier B; it starts no write, touches neither `writing`, `lines` nor
+  `threw`, and leaves no rejection unhandled); the component guards stay.
+  A tester adds two rows, the R-628 probe with the build throwing an error
+  no port gave, for Record and for hexagram-history: the screen line
+  alone, exit 1, not interrupted, nothing rethrown, no file. Q-40 referred:
+  when Ink closes the screen by itself while a Readout is built, the
+  casting runs wait and keep the Consultation (the kept line, then the
+  screen line; R-619 Q-24), while Record and hexagram-history drop it
+  (R-627, R-628); R-627's digest said they behaved alike, true only for a
+  failure our boundary catches. Options put to the owner: (C, recommended)
+  the casting runs drop it too, one rule for every full-screen command;
+  (A) leave the difference, stated in the headers; (B) Record and history
+  keep it, a new mechanism, R-628's probe changed and Q-39 undone. For the
+  owner's digest: Q-39's fix follows the current rulings and is revisited
+  if the owner picks B; neither finding was reproduced, both rest on the
+  code.
+- Reason: manual §6.1 (R-623); AGENTS.md §4; R-611 (3), R-619 Q-24,
+  R-627 Q-37, R-628.
+- Folded into: not yet
