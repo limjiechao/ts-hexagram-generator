@@ -1105,13 +1105,7 @@ describe('a Viewer that fails as it is drawn, caught by its own boundary', () =>
 
       // A run that waits for a keep the gone screen never starts would
       // hang: bounded, so it fails with its reason instead.
-      const hung = deferred()
-      const timer = setTimeout(hung.settle, 5000)
-      const outcome = await Promise.race([
-        ended(started),
-        hung.promise.then(() => 'the run did not end within 5 s'),
-      ])
-      clearTimeout(timer)
+      const outcome = await endedWithin5s(started)
       expect(outcome).toEqual({ exitCode: 1, interrupted: false })
       expect(started.terminal.stderr()).toBe(screenFailed('hexagram'))
       expect(await filesIn(journalFolder)).toEqual([])
@@ -1155,13 +1149,7 @@ describe('a Viewer that fails as it is drawn, caught by its own boundary', () =>
 
         // A run that waits for a keep it then refuses would hang: bounded,
         // so it fails with its reason instead.
-        const hung = deferred()
-        const timer = setTimeout(hung.settle, 5000)
-        const outcome = await Promise.race([
-          ended(started),
-          hung.promise.then(() => 'the run did not end within 5 s'),
-        ])
-        clearTimeout(timer)
+        const outcome = await endedWithin5s(started)
         expect(outcome).toEqual({ exitCode: 1, interrupted: false })
         expect(started.terminal.stderr()).toBe(screenFailed(command))
         expect(await filesIn(journalFolder)).toEqual([])
@@ -1297,37 +1285,82 @@ describe('a screen that goes by itself while a Casting’s Readout is built, hel
     return found.run
   }
 
-  const castings = [
-    { command: 'hexagram-random', draws: allDraws, cast: castAndSkip },
-    { command: 'hexagram-interactive', draws: idDraws, cast: divideXZhiX },
-    { command: 'hexagram-manual', draws: idDraws, cast: transcribeXZhiX },
-  ].flatMap((casting) =>
-    [
-      { build: 'succeeds' as const, shown: 'succeeds' },
-      { build: 'throws' as const, shown: 'throws an error no port gave' },
-    ].map((each) => ({ ...casting, ...each })),
-  )
+  const builds = [
+    { build: 'succeeds' as const, shown: 'succeeds' },
+    { build: 'throws' as const, shown: 'throws an error no port gave' },
+  ]
+  const castingsOf = (
+    castings: readonly {
+      readonly command: string
+      readonly draws: readonly number[]
+      readonly cast: (viewer: MountedScreen) => Promise<void>
+    }[],
+  ) =>
+    castings.flatMap((casting) =>
+      builds.map((each) => ({ ...casting, ...each })),
+    )
 
-  it.each(castings)(
-    '$command, the build then $shown: the screen line alone, exit 1, not interrupted, nothing rethrown, nothing kept',
+  const title =
+    '$command, the build then $shown: the screen line alone, exit 1, not interrupted, nothing rethrown, nothing kept'
+
+  async function castThenGo({
+    command,
+    draws,
+    cast,
+    build,
+  }: ReturnType<typeof castingsOf>[number]): Promise<void> {
+    const journalFolder = await temporaryJournal()
+    const held = withBuildHeld(journalFolder, build, draws)
+    const started = startRun(runOf(command)(held.ports))
+    await cast(await screenAt(started, 0))
+    await held.started
+    started.going.go(0)
+    await yieldMacrotask()
+    // A stray keep, if any, starts after the run has ended: settled
+    // here, before the Journal is read.
+    await releasedAndSettled(held)
+
+    expect(await endedWithin5s(started)).toEqual({
+      exitCode: 1,
+      interrupted: false,
+    })
+    expect(started.terminal.stderr()).toBe(screenFailed(command))
+    expect(await filesIn(journalFolder)).toEqual([])
+  }
+
+  it.each(
+    castingsOf([
+      { command: 'hexagram-random', draws: allDraws, cast: castAndSkip },
+      { command: 'hexagram-interactive', draws: idDraws, cast: divideXZhiX },
+    ]),
+  )(title, { timeout: 30_000 }, castThenGo)
+
+  // Eighteen Rounds transcribed count by count take longest.
+  it.each(
+    castingsOf([
+      { command: 'hexagram-manual', draws: idDraws, cast: transcribeXZhiX },
+    ]),
+  )(title, { timeout: 60_000 }, castThenGo)
+
+  it(
+    'Home’s hexagram-random item, the build then succeeds: the item’s screen line alone, Home ends exit 1, not drawn again, nothing kept',
     { timeout: 30_000 },
-    async ({ command, draws, cast, build }) => {
+    async () => {
       const journalFolder = await temporaryJournal()
-      const held = withBuildHeld(journalFolder, build, draws)
-      const started = startRun(runOf(command)(held.ports))
-      await cast(await screenAt(started, 0))
+      const held = withBuildHeld(journalFolder, 'succeeds', allDraws)
+      const started = startRun(homeRun(held.ports))
+      const viewer = await open(started, 'automatic')
+      await castAndSkip(viewer)
       await held.started
-      started.going.go(0)
+      started.going.go(1)
       await yieldMacrotask()
       // A stray keep, if any, starts after the run has ended: settled
       // here, before the Journal is read.
       await releasedAndSettled(held)
 
-      expect(await endedWithin5s(started)).toEqual({
-        exitCode: 1,
-        interrupted: false,
-      })
-      expect(started.terminal.stderr()).toBe(screenFailed(command))
+      expect(await endedWithin5s(started)).toBe(1)
+      expect(started.terminal.stderr()).toBe(screenFailed('hexagram-random'))
+      expect(started.recording.screens).toHaveLength(2)
       expect(await filesIn(journalFolder)).toEqual([])
     },
   )
