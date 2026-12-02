@@ -8807,3 +8807,27 @@ unexpectedly` and exits 1. No command ever exits 13."; slice 3c's
 - Reason: a single rule across commands and screen failures; the window
   is the few milliseconds of a Readout's build.
 - Folded into: not yet
+
+### R-632: M-022 slice 3d's rows approved with changes; Q-M-022-42
+
+- Date: 2026-12-02
+- Raised in: M-022 slice 3d (R-631's code), the tester's commit 0d65757b
+- Ruled by: delegate (R-423)
+- Ruling: B. Approved, with two changes. The rewritten R-619 Q-24 row
+  (the screen line alone, the error not rethrown, nothing kept; its setup
+  rewritten since the old keep wait would deadlock) is licensed by R-631;
+  the 5 s bounds stay within R-628's probe family; the casting runs' hang
+  when the build succeeds is in 3d's scope (Tier B, as R-627 treated 3b's).
+  Changes: (a) one Home row in "a screen that goes by itself while a
+  Casting's Readout is built, held", `{ timeout: 30_000 }`: "Home's
+  hexagram-random item, the build then succeeds: the item's screen line
+  alone, Home ends exit 1, not drawn again, nothing kept", expecting
+  `endedWithin5s` 1, stderr `screenFailed('hexagram-random')`, two
+  screens, no file; (b) the hexagram-manual rows' timeout raised to
+  60_000, matching `manual-run.test.tsx`'s `slow`. Optional (Tier B):
+  R-628's and R-630's inline timers may switch to `endedWithin5s`. For the
+  owner's digest: R-631 applied to the approved Q-24 row; the 5 s bound
+  covering the casting rows of the probe family; a Home row added; the
+  manual rows' timeouts raised.
+- Reason: R-306, R-599 Q-14, R-627, R-628, R-630, R-631.
+- Folded into: not yet
