@@ -1034,6 +1034,57 @@ describe('a Viewer that fails as it is drawn, caught by its own boundary', () =>
       expect(started.terminal.stderr()).toBe(screenFailed('hexagram'))
       expect(await filesIn(journalFolder)).toEqual([])
     })
+
+    it.each([
+      {
+        command: 'hexagram',
+        shown: 'Record',
+        run: recordRun,
+        formOf: (started: Started<FullScreenOutcome>) =>
+          recordFormAt(started, 0),
+      },
+      {
+        command: 'hexagram-history',
+        shown: 'hexagram-history’s Record',
+        run: historyRun,
+        formOf: async (started: Started<FullScreenOutcome>) => {
+          const list = await screenAt(started, 0)
+          list.stdin.write('r')
+          await waitFor(() => expect(list.plain()).toContain(recordTitle))
+          await yieldMacrotask()
+          return list
+        },
+      },
+    ])(
+      '$shown, its screen gone by itself; the build then throws an error no port gave: the screen line alone, exit 1, not interrupted, nothing kept',
+      async ({ command, run, formOf }) => {
+        const journalFolder = await temporaryJournal()
+        const held = withBuildHeld(journalFolder, 'throws')
+        const started = startRun(run(held.ports))
+        const form = await formOf(started)
+        await fillWeir(form)
+        form.stdin.write(ENTER)
+        await held.started
+        started.going.go(0)
+        await yieldMacrotask()
+        // The stray keep, if any, starts after the run has ended: settled
+        // here, before the Journal is read.
+        await releasedAndSettled(held)
+
+        // A run that waits for a keep it then refuses would hang: bounded,
+        // so it fails with its reason instead.
+        const hung = deferred()
+        const timer = setTimeout(hung.settle, 5000)
+        const outcome = await Promise.race([
+          ended(started),
+          hung.promise.then(() => 'the run did not end within 5 s'),
+        ])
+        clearTimeout(timer)
+        expect(outcome).toEqual({ exitCode: 1, interrupted: false })
+        expect(started.terminal.stderr()).toBe(screenFailed(command))
+        expect(await filesIn(journalFolder)).toEqual([])
+      },
+    )
   })
 })
 
