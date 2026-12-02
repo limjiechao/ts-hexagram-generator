@@ -954,3 +954,13 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Owner touches: 2 (R-611, R-613); delegate rulings: 3 (R-612, R-614, R-615) · Brief: 372 lines (implementer)
 - Landed: 4 commits ending 25b8be4
 - Notes: the drafter ran a read-only `git stash list` once (R-612). For the owner's digest: R-614 Q-15 leaves turbo's inputs without an automated check. Also recorded: R-616 (manual §6.1 to say a defect prints its stack; the stale worktrees checked, all 11 safe, commands given to the owner; Phase 4b, M-023 to M-030).
+
+### Iteration 64 — M-022 — 2026-12-02
+
+- Attempt: 1/2 (slice 2 of 6) · Outcome: landed on matters
+- Tests: `root-script-full-screen.test.ts` (Acceptance) strengthened to 21 rows: the alternate screen and each title drawn from the root, `touched` reported by the harness (none, or the one Journal listing for hexagram-history), no `processPorts` in either harness, and the plain path for random and interactive from the root to the Readout's bytes, the kept line and exit 0; a new `plain-from-the-root.ts`. All green at once, the behaviour being R-610's; the tester's mutations showed the rows can fail. Approved R-617, which also ruled, as a one-off, that this test-only slice needs no implementer.
+- Review: REQUEST_CHANGES on one finding, two Ruling citations in the test's header comment (AGENTS.md); a tester dropped them (comment lines only) and the clerk checked the fix. The reviewer repeated a mutation and saw a row go red.
+- Verify: Acceptance (`compiler-settings.test.ts`, `root-script-full-screen.test.ts`, `cutover.test.ts`, 71 rows) · type:check · lint:check · format · drift:check · drift:prove · build and test forced 23/23 and 46/46, in the slice worktree before landing; no `consultations/`. No Ink component changed, so no stress run.
+- Owner touches: 0 this slice; delegate rulings: 1 (R-617)
+- Landed: 2 commits ending 216bae8
+- Notes: the delegate wrote a build log outside the repository; the owner deleted it, and briefs now forbid output outside the job folder. For the owner's digest: each full-screen command is spawned three times, one per row group. Also recorded: R-618 (legacy UI parity; the parity audit started on `m/parity-audit`).
