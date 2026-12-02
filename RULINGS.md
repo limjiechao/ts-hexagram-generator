@@ -8403,3 +8403,28 @@ unexpectedly`, tested by spawning a support script that touches no
   `matters`, so the drafted mount type stays with slice 3a (R-612).
 - Reason: ADR-0013; AGENTS.md; R-612 Q-7, Q-8; R-614.
 - Folded into: not yet
+
+### R-616: Errors that are defects, worktree cleanup, and Phase 4b
+
+- Date: 2026-12-02
+- Raised in: the clerk's three recommendations after R-613 (a defect's
+  stack against manual §6.1; stale worktrees; the follow-up Matters)
+- Ruled by: owner
+- Owner's words: "1 A, 2 yes, 3 as listed with an 8-Matter budget"
+- Ruling: (1 A) the manual is made to match the code: a failure that is
+  no port's failure (a defect in the CLI) prints its stack and exits 1;
+  the code is unchanged. A drafter proposes the exact §6.1 text, which the
+  owner ratifies; it rides with M-022's §6.1 edit. (2) the clerk checks
+  each stale worktree with `jiechao-toolkit:validating-stale-worktrees`
+  (licensed for this check only), read-only, and gives the owner a table
+  and the exact removal commands; nothing unproven is removed. (3) a Phase
+  4b, hardening, budgeted at 8 Matters, holds M-023 to M-030 in this
+  order: the small wording fixes; test reliability; `r` retries a failed
+  build; history's pre-mount stream gap; the Record form's too-short
+  notice; U+FFFD in the maintenance reports' file names; text width for
+  zero-width and emoji characters; deleting the legacy packages. The
+  ADR-0042 and ADR-0047 consolidation is a gate before Phase 5, not a
+  Matter. Packaging stays optional and unscheduled.
+- Reason: manual §6.1; R-350, R-355, R-574, R-575, R-588, R-593, R-597,
+  R-604, R-606, R-608.
+- Folded into: `MATTERS.md` (Phase 4b; M-023 to M-030)

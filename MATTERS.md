@@ -34,17 +34,20 @@ Two sets of figures sit side by side (ADR-0042, "Build order and budgets"):
 Phase 1 runs with no owner-touch cap and no brief-size cap. The owner sets both
 from its actual figures when it lands (R-006).
 
-| Phase | Scope                                                     | Budget (Matters / weeks) | Estimate (clerk)            | Owner touches (cap / used)                                                                                                               | Brief cap (lines) | Entry gate                     | Status                        |
-| ----- | --------------------------------------------------------- | ------------------------ | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------ | ----------------------------- |
-| 1     | Walking skeleton and incision code                        | 3 Matters / 2 weeks      | 1 Matter / 2 days (actual)  | uncapped / 125                                                                                                                           | uncapped          | –                              | landed (M-001)                |
-| 2     | Drift-signal tooling (signals 1–4)                        | 3 Matters / 1 week       | 3 Matters / 4 days (actual) | 60 per Matter / 49 (M-002), 55 (M-003), 21 (M-004)                                                                                       | 1,500             | –                              | landed (M-002 to M-004)       |
-| 3     | Oracle core                                               | 5 Matters / 3 weeks      | 5 Matters / 2 days (actual) | 60 per Matter / 7 (M-005), 6 (M-006), 5 (M-007), 6 (M-008), 13 (M-009)                                                                   | 1,500             | –                              | landed (M-005 to M-009)       |
-| 4-pre | `docs/manual/cli.md` drafted and ratified (not a Matter)  | – / 2 weeks              | –                           | not set (R-138 is per Matter) / 0                                                                                                        | – (no brief)      | –                              | ratified (R-353)              |
-| 4     | CLI at parity with today's app, on the new core           | 13 Matters / 8 weeks     | –                           | 60 per Matter / 33 (M-010), 4 (M-011), 2 (M-012), 4 (M-013), 4 (M-014), 3 (M-015), 6 (M-016), 2 (M-017), 0 (M-018), 1 (M-019), 1 (M-020) | 1,500             | `docs/manual/cli.md` ratified  | M-010 to M-022 (R-385, R-613) |
-| 5-pre | `docs/manual/rest.md` drafted and ratified (not a Matter) | – / 1 week               | –                           | not set (R-138 is per Matter) / 0                                                                                                        | – (no brief)      | –                              | pending                       |
-| 5     | REST engine (ADR-0038)                                    | 6 Matters / 4 weeks      | –                           | 60 per Matter / 0                                                                                                                        | 1,500             | `docs/manual/rest.md` ratified | not yet broken into Matters   |
-| 6-pre | `docs/manual/pwa.md`, with its UI design (not a Matter)   | – / budget not set       | –                           | not set (R-138 is per Matter) / 0                                                                                                        | – (no brief)      | –                              | pending (R-419)               |
-| 6     | PWA (ADR-0037)                                            | 10 Matters / 8 weeks     | –                           | 60 per Matter / 0                                                                                                                        | 1,500             | `docs/manual/pwa.md` ratified  | not yet broken into Matters   |
+| Phase | Scope                                                     | Budget (Matters / weeks)  | Estimate (clerk)            | Owner touches (cap / used)                                                                                                               | Brief cap (lines) | Entry gate                     | Status                         |
+| ----- | --------------------------------------------------------- | ------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------ | ------------------------------ |
+| 1     | Walking skeleton and incision code                        | 3 Matters / 2 weeks       | 1 Matter / 2 days (actual)  | uncapped / 125                                                                                                                           | uncapped          | –                              | landed (M-001)                 |
+| 2     | Drift-signal tooling (signals 1–4)                        | 3 Matters / 1 week        | 3 Matters / 4 days (actual) | 60 per Matter / 49 (M-002), 55 (M-003), 21 (M-004)                                                                                       | 1,500             | –                              | landed (M-002 to M-004)        |
+| 3     | Oracle core                                               | 5 Matters / 3 weeks       | 5 Matters / 2 days (actual) | 60 per Matter / 7 (M-005), 6 (M-006), 5 (M-007), 6 (M-008), 13 (M-009)                                                                   | 1,500             | –                              | landed (M-005 to M-009)        |
+| 4-pre | `docs/manual/cli.md` drafted and ratified (not a Matter)  | – / 2 weeks               | –                           | not set (R-138 is per Matter) / 0                                                                                                        | – (no brief)      | –                              | ratified (R-353)               |
+| 4     | CLI at parity with today's app, on the new core           | 13 Matters / 8 weeks      | –                           | 60 per Matter / 33 (M-010), 4 (M-011), 2 (M-012), 4 (M-013), 4 (M-014), 3 (M-015), 6 (M-016), 2 (M-017), 0 (M-018), 1 (M-019), 1 (M-020) | 1,500             | `docs/manual/cli.md` ratified  | M-010 to M-022 (R-385, R-613)  |
+| 4b    | Hardening after the cutover                               | 8 Matters / weeks not set | –                           | 60 per Matter / 0                                                                                                                        | 1,500             | M-022 landed                   | M-023 to M-030 pending (R-616) |
+| 5-pre | `docs/manual/rest.md` drafted and ratified (not a Matter) | – / 1 week                | –                           | not set (R-138 is per Matter) / 0                                                                                                        | – (no brief)      | –                              | pending                        |
+| 5     | REST engine (ADR-0038)                                    | 6 Matters / 4 weeks       | –                           | 60 per Matter / 0                                                                                                                        | 1,500             | `docs/manual/rest.md` ratified | not yet broken into Matters    |
+| 6-pre | `docs/manual/pwa.md`, with its UI design (not a Matter)   | – / budget not set        | –                           | not set (R-138 is per Matter) / 0                                                                                                        | – (no brief)      | –                              | pending (R-419)                |
+| 6     | PWA (ADR-0037)                                            | 10 Matters / 8 weeks      | –                           | 60 per Matter / 0                                                                                                                        | 1,500             | `docs/manual/pwa.md` ratified  | not yet broken into Matters    |
+
+**Phase 4b set 2026-12-02** (R-616): M-023 to M-030, hardening after the cutover, in this order. The ADR-0042 and ADR-0047 consolidation is a gate before Phase 5, not a Matter. Each entry's Acceptance and Tier-A surface are drafted and ratified before it starts.
 
 **Phase 4 broken into Matters 2026-11-26**: M-010 to M-021 (R-354 to R-385), from `docs/reviews/2026-11-26-phase-4-cli.md`. M-011 waits for the owner's 用九 and 用六 text (R-370), so M-012 runs first (R-422), then M-015 (R-492); ADR-0010 is consolidated with ADR-0011 and ADR-0043 before M-019 (R-384). Done 2026-11-29 as two folds: ADR-0043 into ADR-0011, ADR-0044 into ADR-0010 (R-574, R-577).
 
@@ -613,3 +616,99 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 - Commits: none yet
 - Notes: agents never run a bin (R-521); every spawned row runs under `CI`
   or with a temporary Journal and never reaches `consultations/`.
+
+### M-023: Small wording fixes
+
+- Status: pending
+- Phase: 4b
+- Licensed by: R-608 (2); R-616
+- Scope: `--import-legacy`'s report says "Originals moved to legacy/" only when at least one file was imported; the README's unlink advice leads with `npm uninstall -g @hexagram/cli`.
+- Tier-A surface: the report's wording; the README.
+- Free to choose: to be drafted.
+- Acceptance: to be drafted and ratified before it starts.
+- Open questions: none yet.
+- Commits: none yet
+
+### M-024: Test reliability
+
+- Status: pending
+- Phase: 4b
+- Licensed by: R-588, R-597 (9), R-604 Q-56; R-616
+- Scope: The five `keepingLine` sites in `interactive.test.tsx` and `random.test.tsx`; the fixed 50 ms wait in `manual-run.test.tsx`'s `roundAwaited`; a shared `fillRecordForm` test helper.
+- Tier-A surface: changes to approved tests (assertions unchanged).
+- Free to choose: to be drafted.
+- Acceptance: to be drafted and ratified before it starts.
+- Open questions: none yet.
+- Commits: none yet
+
+### M-025: `r` retries a failed build
+
+- Status: pending
+- Phase: 4b
+- Licensed by: R-575; R-616
+- Scope: When building a Readout fails, `r` retries it.
+- Tier-A surface: the key and its wording.
+- Free to choose: to be drafted.
+- Acceptance: to be drafted and ratified before it starts.
+- Open questions: none yet.
+- Commits: none yet
+
+### M-026: History's pre-mount stream gap
+
+- Status: pending
+- Phase: 4b
+- Licensed by: R-606; R-616
+- Scope: `hexagram-history` watches its streams before it awaits `list()`, standalone and from Home.
+- Tier-A surface: none expected.
+- Free to choose: to be drafted.
+- Acceptance: to be drafted and ratified before it starts.
+- Open questions: none yet.
+- Commits: none yet
+
+### M-027: The Record form's too-short notice
+
+- Status: pending
+- Phase: 4b
+- Licensed by: R-597; R-616
+- Scope: The Record form gets a too-short notice, as the other full-screen commands have.
+- Tier-A surface: the notice's wording and height.
+- Free to choose: to be drafted.
+- Acceptance: to be drafted and ratified before it starts.
+- Open questions: none yet.
+- Commits: none yet
+
+### M-028: U+FFFD in the maintenance reports
+
+- Status: pending
+- Phase: 4b
+- Licensed by: R-574, R-589 Q-2; R-616
+- Scope: `hexagram-history`'s maintenance reports apply R-574's U+FFFD rule to file names.
+- Tier-A surface: none expected.
+- Free to choose: to be drafted.
+- Acceptance: to be drafted and ratified before it starts.
+- Open questions: none yet.
+- Commits: none yet
+
+### M-029: Text width for zero-width and emoji characters
+
+- Status: pending
+- Phase: 4b
+- Licensed by: R-593 (6); R-616
+- Scope: Width measured for zero-width and emoji characters wherever text is cut or padded.
+- Tier-A surface: a new dependency, if one is proposed.
+- Free to choose: to be drafted.
+- Acceptance: to be drafted and ratified before it starts.
+- Open questions: none yet.
+- Commits: none yet
+
+### M-030: Deleting the legacy packages
+
+- Status: pending
+- Phase: 4b
+- Licensed by: R-355; R-616
+- Scope: Delete the legacy packages, `apps/cli` included, with their scripts and docs (Tier C on the owner's word).
+- Tier-A surface: the packages and docs removed.
+- Free to choose: to be drafted.
+- Acceptance: to be drafted and ratified before it starts.
+- Open questions: none yet.
+- Commits: none yet
