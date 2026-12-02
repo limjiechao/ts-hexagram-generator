@@ -21,9 +21,11 @@ import { untouchedPorts } from './untouched-ports.js'
 // Ink's `render` as a bin's is; only the process's pipes are dressed as a
 // terminal 120 columns by 40 rows. Once Ink binds the screen's key handler
 // and sets raw mode, a SIGINT quits it, and the run's exit code is
-// written last on stdout. Should the screen go without the run hearing,
-// nothing keeps the process alive: Node ends it with exit 13. No port is
-// real: the Catalogue is the bundled one and the Journal empty.
+// written on stdout, then every port use as a JSON list, so the test can
+// see the first screen touched no port but the empty Journal's listing.
+// Should the screen go without the run hearing, nothing keeps the process
+// alive: Node ends it with exit 13. No port is real: the Catalogue is the
+// bundled one, read-only and unrecorded, and the Journal empty.
 
 const commands: Readonly<Record<string, Command>> = {
   hexagram: homeRun,
@@ -68,3 +70,4 @@ const ports: CommandPorts = {
 }
 const exitCode = await command([], processIo(process), ports)
 process.stdout.write(`\nexit ${String(exitCode)}\n`)
+process.stdout.write(`${JSON.stringify(touched)}\n`)
