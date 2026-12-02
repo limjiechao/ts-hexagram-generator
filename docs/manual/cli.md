@@ -2,7 +2,8 @@
 
 Status: **ratified** by the owner on 2026-11-26 (R-353). It is the standard for
 what the CLI does in Phase 4; byte fixtures stay the standard for exact output
-(R-008, `docs/manual/README.md`).
+(R-008, `docs/manual/README.md`). Its list of differences from the legacy app was
+ratified on 2026-12-03 (R-636).
 
 It follows Brooks's nine items, one section each. Where the CLI differs from
 the app as it stood before the cutover (M-021), the legacy app, the change is
@@ -23,8 +24,11 @@ Throughout:
 
 - The screens use the glossary's terms (R-331): the Division Methods are
   Automatic, Virtual and Physical, not random, interactive and manual; a
-  Casting has Rounds, not casts; the stalks are divided, not parted; a Hung Stalk, not a suspended stalk; a Query, a Consultation and
-  the Journal. The key is named `Space`, not `SPACE`.
+  Casting has Rounds, not casts; the stalks are divided, not parted; a Hung
+  Stalk, not a suspended stalk; a Query, a Consultation and the Journal. The
+  key is named `Space`, not `SPACE`.
+- Hexagram and Trigram names are given as the Editions give them, without a
+  romanisation; the legacy app added pinyin and Wade-Giles (R-519, R-636).
 - A failure of the Journal, the Catalogue, the Clock or the Random Source
   after the screen has closed prints one line on stderr, not the error and
   its stack (§6.1; R-350).
@@ -95,8 +99,8 @@ The Playground (`hexagram-playground`):
 - In the Lines pane `↑` and `↓` choose the Line, in place of the legacy
   `Tab` and `Shift+Tab` (R-620).
 - In the Readout pane `↑` and `↓` scroll a row and `PgUp` and `PgDn` a page,
-  and `1`, `2` and `3` choose a tab; the legacy `↑` and `PgUp` both scrolled
-  a page (§6.1, R-620).
+  and `1`, `2` and `3` choose a tab, as `Tab` and `Shift+Tab` also do; the
+  legacy `↑` and `PgUp` both scrolled a page (§6.1, R-620, R-636).
 
 ## 1. Purpose
 

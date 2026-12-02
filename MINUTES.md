@@ -1018,3 +1018,7 @@ ephemeral-tier material: it may be cited by people, never by source code.
 ### Landing — M-022 — 2026-12-03
 
 - The owner said "Land" on PR #78 (a launch-path PR; R-611's landing step taken as done). CI `check` and the Ubuntu and Windows test jobs green on 49624fb9; `main` fast-forwarded 59944b78..49624fb9 (the push bypassed the required-review rule, as the owner knows). M-022 done. Pending with the owner: the proposed Matters M-039 to M-041; whether AGENTS.md's source-comment rule allows citing ratified manuals.
+
+### Ratification — the manual's list of differences from the legacy app — 2026-12-03
+
+- The clerk drafted the "Differences from the legacy app" section of `docs/manual/cli.md` (8d5c4a9b) from the parity audit's licensed rows, less the three R-620 gave back to the legacy app, plus the differences R-618 and R-620 decide; partly licensed rows listed by their licensed half. The owner ratified it with three answers (R-636): the "not listed is a defect" sentence kept; no romanisation on any screen (R-519 Q-14 confirmed); `Tab` changes the tab in the Playground's Readout pane. Phase 4c's gate is met; M-031 is next. Owner touches: 2.
