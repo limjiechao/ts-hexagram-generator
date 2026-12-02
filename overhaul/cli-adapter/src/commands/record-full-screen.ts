@@ -56,7 +56,7 @@ import { Recording } from '#src/viewer/recording.js'
  *   Readout still being built is never kept; the kept line and the
  *   stream's line, if any, then `hexagram: the screen failed`, exit 1;
  * - an error that is no port's failure: thrown, the first one met, unless
- *   the screen went by itself before it.
+ *   the screen went, by itself or failing as it was drawn, before it.
  *
  * Its lines name `hexagram-history`'s screens' failures as that command's
  * do, with `hexagram` in place of the command's name.

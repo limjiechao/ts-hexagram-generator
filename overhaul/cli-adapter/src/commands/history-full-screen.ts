@@ -93,7 +93,8 @@ import type { RowHexagram } from '#src/viewer/journal-wording.js'
  *   never kept; the kept lines, the stream's line, if any, then
  *   `hexagram-history: the screen failed`, exit 1;
  * - an error that is no port's failure: the kept lines, then it is thrown,
- *   the first one met, unless the screen went by itself before it.
+ *   the first one met, unless the screen went, by itself or failing as it
+ *   was drawn, before it.
  *
  * A failed deletion or keep is not an ending: it stays on screen to be
  * tried again, a Recorded Consultation's keep by `r`, with a new

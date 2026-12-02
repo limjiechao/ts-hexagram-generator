@@ -65,7 +65,7 @@ export interface StepsRecord {
   readonly keepFailed: boolean
   /**
    * The first error a step threw that is no port's failure, before the
-   * screen went by itself, if it did.
+   * screen went, by itself or failing as it was drawn, if it did.
    */
   readonly threw: { readonly error: unknown } | undefined
 }
@@ -75,8 +75,9 @@ export interface StepsRecord {
  * gives its exit code: first the lines of what the steps met, in the order
  * it happened, each Consultation kept named once; then the ending's own.
  * An error that is no port's failure is thrown after them, the first met.
- * `screenGone` says whether the screen went by itself before the run took
- * it down: after a stream's ending too, its line comes last.
+ * `screenGone` says whether the screen went, by itself or failing as it
+ * was drawn, before the run took it down: after a stream's ending too,
+ * its line comes last.
  */
 export function endingWith(
   io: CommandIo,
@@ -202,8 +203,8 @@ export function stepsWatcher(
       record: (entry) => {
         // However the screen went, by itself or failing as it was drawn,
         // no keep starts once it has: refused before any write is
-        // counted, so nothing is named or remembered. The screens' step
-        // catches the refusal.
+        // counted, so nothing is named or remembered. The screens catch
+        // the refusal.
         if (screenGone)
           return Promise.reject(
             new Error('the screen has gone; no keep starts'),
