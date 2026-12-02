@@ -10,6 +10,94 @@ marked _Today's app_ and cites the ADR or Ruling that decides it; since the
 cutover, every such note describes that legacy app. Terms are `CONTEXT.md`'s.
 Examples are invented.
 
+## Differences from the legacy app
+
+The full-screen commands reproduce the legacy app's layout, keys and wording.
+A difference needs a reason, a new feature or a defect in the legacy app, and
+each difference is listed below with the section, ADR or Ruling that decides
+it (R-618). A difference that is not listed is a defect in the CLI. Plain
+mode and the Record form have no legacy screen to match; the Record form
+shares the other screens' chrome.
+
+Throughout:
+
+- The screens use the glossary's terms (R-331): the Division Methods are
+  Automatic, Virtual and Physical, not random, interactive and manual; a
+  Casting has Rounds, not casts; the stalks are divided, not parted; a Hung Stalk, not a suspended stalk; a Query, a Consultation and
+  the Journal. The key is named `Space`, not `SPACE`.
+- A failure of the Journal, the Catalogue, the Clock or the Random Source
+  after the screen has closed prints one line on stderr, not the error and
+  its stack (§6.1; R-350).
+
+Home (`hexagram`):
+
+- The menu has a fourth item, Record a Consultation (a new feature; §6.8,
+  R-333).
+- Physical Division is refused on a terminal under 32 rows, with a note
+  naming the height needed and the height there is; the legacy app opened it
+  and drew it broken (a legacy defect; §2, §6.5, ADR-0010).
+- At 80 × 24 the whole menu fits; the legacy app clipped its top and two of
+  its items (a legacy defect).
+
+The casting screens:
+
+- Once the Consultation is kept, its Divined At is in the title line; the
+  legacy app showed it only for an opened Consultation (R-520, R-620).
+- Enter on a blank Query says that a blank Query is refused; the legacy app
+  did nothing (§6.3).
+- The ledger has two header rows, Chinese over English, and a Division
+  Method line (§5, ADR-0027).
+- The kept line gives the Journal file's absolute path, cut at its start if
+  it is too long: `Consultation kept in <path>.` (R-534).
+- A keep that fails says `The Journal cannot be written. Press r to retry.`,
+  with its own key hints and a box asking `Discard this Consultation?`
+  (§6.1, R-350).
+- The Readout always has four tabs, a Transformation without Moving Lines
+  too; the legacy app showed two (§3, §5).
+
+Physical Division (`hexagram-manual`):
+
+- The strip, before the four counts are typed, says
+  `Type the four counts, then press Enter.` (§6.5, R-339).
+- Each failed check names the check and the counts, `✗ The counts make 45
+stalks, not 49.`; a passed form and a resolved Round say so with `✓`. The
+  legacy app showed a broken conservation only by a gauge's colour (§6.5,
+  R-339, R-383).
+- The Set-aside is checked before the conservation of stalks (§4,
+  ADR-0011).
+- Under 32 rows the command is refused at its start, and a notice replaces
+  the form if the terminal shrinks during a Casting; the legacy app drew the
+  form broken (a legacy defect; §2, §6.5, R-339).
+
+The Journal browser (`hexagram-history`):
+
+- The title is `Journal · N consultations · M unreadable`, without the
+  folder's name (§5).
+- A Consultation's second line is indented four columns and gives each
+  Hexagram's number and Chinese name without a romanisation (§5, R-341,
+  R-519).
+- The delete box says that only a Deletion Record is kept, so a merge never
+  brings the Consultation back; after a deletion the footer says
+  `Consultation deleted; its Deletion Record is kept.` (§6.7).
+- `Ctrl+D` on an Unreadable file is refused, and the footer names the file;
+  the legacy app deleted it (R-336).
+- Opening a Consultation whose body has drifted never rewrites the file
+  (§6.7, ADR-0046).
+
+The Playground (`hexagram-playground`):
+
+- It keeps nothing: there is no `S` (§6.6, ADR-0026).
+- Every Applicable Passage is in a three-tab Readout; the legacy app showed
+  a passages panel only when exactly one Line moved (§5, §6.6, ADR-0024).
+- The screen has two bordered panes, the Lines and the Readout, one active
+  at a time: `E` makes the Lines active, as they are at the start, and `V`
+  the Readout (R-618, R-620).
+- In the Lines pane `↑` and `↓` choose the Line, in place of the legacy
+  `Tab` and `Shift+Tab` (R-620).
+- In the Readout pane `↑` and `↓` scroll a row and `PgUp` and `PgDn` a page,
+  and `1`, `2` and `3` choose a tab; the legacy `↑` and `PgUp` both scrolled
+  a page (§6.1, R-620).
+
 ## 1. Purpose
 
 The CLI is 易筮占, the Yijing Yarrow Oracle, run in a terminal (ADR-0014). It
