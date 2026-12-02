@@ -443,9 +443,9 @@ describe('one SIGINT listener across the loop', () => {
   it('a SIGINT as the menu is taken down, before the chosen item opens: Home quits, exit 0, the item never opened, nothing written', async () => {
     let mounts = 0
     const started = start({
-      mount: (terminal, recording) => (screen) => {
+      mount: (terminal, recording) => (screen, goneByItself) => {
         mounts += 1
-        const mounted = recording(screen)
+        const mounted = recording(screen, goneByItself)
         if (mounts > 1) return mounted
         return {
           unmount: async () => {
