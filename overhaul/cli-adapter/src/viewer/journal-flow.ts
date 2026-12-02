@@ -248,11 +248,13 @@ export type JournalEnding =
   | { readonly ending: 'quit'; readonly by: QuitBy }
   /** A port failed where nothing can go on; its line, exit 1. */
   | ({ readonly ending: 'failed' } & JournalFailure)
-  /**
-   * An error that is no port's failure, thrown once the terminal is
-   * restored. A deletion or keep already running completes first.
-   */
+  /** An error that is no port's failure, thrown once the terminal is restored. */
   | { readonly ending: 'threw'; readonly error: unknown }
+  /**
+   * The screens failed as they were drawn, a deletion or keep already
+   * running completed first.
+   */
+  | { readonly ending: 'screen failed' }
 
 /** The screens as they open, on a Journal already listed. */
 export function openingJournal(listing: JournalListing): JournalState {

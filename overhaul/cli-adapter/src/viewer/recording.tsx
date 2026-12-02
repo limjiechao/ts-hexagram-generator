@@ -68,8 +68,8 @@ export interface RecordingProps {
  * the Readout is built or kept, so a write is never cut short.
  *
  * They are not a Viewer: no casting runs here (CONTEXT.md, Viewer).
- * Should drawing them throw, they end with `threw`, a keep already
- * running completing first.
+ * Should drawing them throw, they end with `screen failed`, a keep
+ * already running completing first.
  */
 export function Recording(props: RecordingProps): ReactElement {
   const ended = useRef(false)
@@ -106,18 +106,15 @@ export function Recording(props: RecordingProps): ReactElement {
     }),
     [steps],
   )
-  const drawingThrew = useCallback(
-    (error: unknown): void => {
-      crashed.current = true
-      const endWithError = (): void => {
-        end({ ending: 'threw', error })
-      }
-      writing.current.then(endWithError, endWithError)
-    },
-    [end],
-  )
+  const drawingFailed = useCallback((): void => {
+    crashed.current = true
+    const endFailed = (): void => {
+      end({ ending: 'screen failed' })
+    }
+    writing.current.then(endFailed, endFailed)
+  }, [end])
   return (
-    <DrawingBoundary onError={drawingThrew}>
+    <DrawingBoundary onFailed={drawingFailed}>
       <RecordingBody {...props} steps={watched} onEnd={bodyEnded} />
     </DrawingBoundary>
   )

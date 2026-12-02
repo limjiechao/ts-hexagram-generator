@@ -91,8 +91,8 @@ export interface VirtualViewerProps {
  * by the Viewer instead. While the slider sweeps, the screen's keys scroll
  * and pan as during Automatic Division's playback.
  *
- * Should drawing it throw, it ends with `threw` as `hexagram-random`'s
- * does, a keep already running completing first.
+ * Should drawing it throw, it ends with `screen failed` as
+ * `hexagram-random`'s does, a keep already running completing first.
  */
 export function VirtualViewer(props: VirtualViewerProps): ReactElement {
   return (

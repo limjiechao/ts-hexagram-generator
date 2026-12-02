@@ -84,9 +84,10 @@ import type { RowHexagram } from '#src/viewer/journal-wording.js'
  *   completes first, the Readout's keep with it; the kept lines, the
  *   lines of what completed, each in the order it settled, then the
  *   stream's line; exit 1;
- * - the screen goes by itself, before or after a stream's ending: what
- *   completes first as above, the kept lines, the stream's line, if any,
- *   then `hexagram-history: the screen failed`, exit 1;
+ * - the screen goes by itself, or fails as it is drawn, before or after
+ *   a stream's ending: what completes first as above, the kept lines,
+ *   the stream's line, if any, then `hexagram-history: the screen
+ *   failed`, exit 1;
  * - an error that is no port's failure: the kept lines, then it is thrown,
  *   the first one met, unless the screen went by itself before it.
  *
@@ -143,7 +144,9 @@ export async function historyFullScreenRun(
           },
           onEnd: (ending) => {
             watched.stop()
-            settle?.({ by: 'screens', ending })
+            // The screens failing as they are drawn is the screen gone.
+            if (ending.ending === 'screen failed') screen.goneByItself()
+            else settle?.({ by: 'screens', ending })
           },
         }),
       },

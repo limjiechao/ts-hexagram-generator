@@ -220,9 +220,10 @@ export interface CastingViewerShellProps<
  * keep leaves the Readout shown with the failure, `r` retrying; quitting
  * then asks to discard it.
  *
- * Should drawing it throw, it ends with `threw`, so the run can take it
- * down: a keep already running completes first, and the ending carries
- * the last keep's outcome; a keep owed but not yet started is not run.
+ * Should drawing it throw, it ends with `screen failed`, so the run can
+ * take it down: a keep already running completes first, and the ending
+ * carries the last keep's outcome; a keep owed but not yet started is not
+ * run.
  */
 export function CastingViewerShell<
   Own extends { readonly stage: string },
@@ -272,25 +273,22 @@ export function CastingViewerShell<
     }),
     [steps],
   )
-  const drawingThrew = useCallback(
-    (error: unknown): void => {
-      crashed.current = true
-      const endWithKeep = (): void => {
-        const keep = keeps.current.last
-        end(
-          keep === undefined
-            ? { ending: 'threw', error }
-            : { ending: 'threw', error, keep },
-        )
-      }
-      // Whether the keep settles or rejects, the drawing's error is the one
-      // to end with.
-      Promise.resolve(keeps.current.running).then(endWithKeep, endWithKeep)
-    },
-    [end],
-  )
+  const drawingFailed = useCallback((): void => {
+    crashed.current = true
+    const endWithKeep = (): void => {
+      const keep = keeps.current.last
+      end(
+        keep === undefined
+          ? { ending: 'screen failed' }
+          : { ending: 'screen failed', keep },
+      )
+    }
+    // Whether the keep settles or rejects, the screen's failure is the
+    // ending.
+    Promise.resolve(keeps.current.running).then(endWithKeep, endWithKeep)
+  }, [end])
   return (
-    <DrawingBoundary onError={drawingThrew}>
+    <DrawingBoundary onFailed={drawingFailed}>
       <ShellBody {...props} steps={watched} onEnd={bodyEnded} />
     </DrawingBoundary>
   )
@@ -299,10 +297,11 @@ export function CastingViewerShell<
 /**
  * Catches an error thrown while a screen is drawn, a Viewer or
  * `hexagram-history`'s, or by its effects, draws nothing after it, and
- * hands the error on.
+ * says the screen failed. The error itself is not handed on: a screen's
+ * failure ends the run with one line, never the error's stack.
  */
 export class DrawingBoundary extends Component<
-  { readonly onError: (error: unknown) => void; readonly children: ReactNode },
+  { readonly onFailed: () => void; readonly children: ReactNode },
   { readonly failed: boolean }
 > {
   override state = { failed: false }
@@ -311,8 +310,8 @@ export class DrawingBoundary extends Component<
     return { failed: true }
   }
 
-  override componentDidCatch(error: unknown): void {
-    this.props.onError(error)
+  override componentDidCatch(): void {
+    this.props.onFailed()
   }
 
   override render(): ReactNode {

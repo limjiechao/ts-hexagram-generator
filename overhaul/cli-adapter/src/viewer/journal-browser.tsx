@@ -110,8 +110,8 @@ export interface JournalBrowserProps {
  * are `journal-wording.ts`'s.
  *
  * It is not a Viewer: it runs no casting (CONTEXT.md, Viewer). Should
- * drawing it throw, it ends with `threw`, a deletion or keep already
- * running completing first.
+ * drawing it throw, it ends with `screen failed`, a deletion or keep
+ * already running completing first.
  */
 export function JournalBrowser(props: JournalBrowserProps): ReactElement {
   const ended = useRef(false)
@@ -153,18 +153,15 @@ export function JournalBrowser(props: JournalBrowserProps): ReactElement {
     }),
     [steps],
   )
-  const drawingThrew = useCallback(
-    (error: unknown): void => {
-      crashed.current = true
-      const endWithError = (): void => {
-        end({ ending: 'threw', error })
-      }
-      writing.current.then(endWithError, endWithError)
-    },
-    [end],
-  )
+  const drawingFailed = useCallback((): void => {
+    crashed.current = true
+    const endFailed = (): void => {
+      end({ ending: 'screen failed' })
+    }
+    writing.current.then(endFailed, endFailed)
+  }, [end])
   return (
-    <DrawingBoundary onError={drawingThrew}>
+    <DrawingBoundary onFailed={drawingFailed}>
       <BrowserBody {...props} steps={watched} onEnd={bodyEnded} />
     </DrawingBoundary>
   )

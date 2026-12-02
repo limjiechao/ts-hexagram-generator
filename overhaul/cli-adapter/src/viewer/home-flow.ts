@@ -67,8 +67,8 @@ export type HomeEnding =
   | { readonly ending: 'chosen'; readonly item: HomeItem }
   /** Quit, by `Escape`, `Ctrl+C` or a `SIGINT`. */
   | { readonly ending: 'quit' }
-  /** An error that is no port's failure, thrown once the terminal is restored. */
-  | { readonly ending: 'threw'; readonly error: unknown }
+  /** The menu failed as it was drawn. */
+  | { readonly ending: 'screen failed' }
 
 /** The menu as it opens: `focus` focused, the first item when not given, no note. */
 export function openingHome(focus?: HomeItem): HomeState {

@@ -25,9 +25,18 @@ import type { RecordSteps } from '#src/viewer/record-stages.js'
 /** A command whose screens record Consultations. */
 export type RecordingCommand = 'hexagram-history' | 'hexagram'
 
-/** How the run ended: as the screens ended, by a stream's line, or the screen gone. */
+/**
+ * How the run ended: as the screens ended, by a stream's line, or the
+ * screen gone, the screens failing as they are drawn among them.
+ */
 export type RunEnding =
-  | { readonly by: 'screens'; readonly ending: JournalEnding }
+  | {
+      readonly by: 'screens'
+      readonly ending: Exclude<
+        JournalEnding,
+        { readonly ending: 'screen failed' }
+      >
+    }
   | { readonly by: 'stream'; readonly line: string }
   | { readonly by: 'gone' }
 

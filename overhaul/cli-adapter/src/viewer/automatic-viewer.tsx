@@ -80,9 +80,10 @@ export interface AutomaticViewerProps {
  * Query, the Readout, the keep and the confirmations, and this the cast and
  * the timers of the playback.
  *
- * Should drawing it throw, it ends with `threw`, so the run can take it
- * down: a keep already running completes first, and the ending carries
- * the last keep's outcome; a keep owed but not yet started is not run.
+ * Should drawing it throw, it ends with `screen failed`, so the run can
+ * take it down: a keep already running completes first, and the ending
+ * carries the last keep's outcome; a keep owed but not yet started is not
+ * run.
  */
 export function AutomaticViewer(props: AutomaticViewerProps): ReactElement {
   return (

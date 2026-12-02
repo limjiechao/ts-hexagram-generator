@@ -36,11 +36,12 @@ import type { ShellSteps } from '#src/viewer/casting-viewer-shell.js'
 /**
  * A casting command's full-screen run: it mounts the Viewer `viewer`
  * draws, its steps watched by `watched`, and waits for the first ending,
- * the Viewer's own, a stream's, or the screen gone by itself; after
- * either of the last two, a keep running or owed completes first. Then it
- * takes the Viewer down, writes the ending's lines below the restored
- * screen, and gives the exit code and whether the user quit by `Ctrl+C`
- * or a `SIGINT`, every listener it added removed.
+ * the Viewer's own, a stream's, or the screen gone by itself, the Viewer
+ * failing as it is drawn among them; after either of the last two, a keep
+ * running or owed completes first. Then it takes the Viewer down, writes
+ * the ending's lines below the restored screen, and gives the exit code
+ * and whether the user quit by `Ctrl+C` or a `SIGINT`, every listener it
+ * added removed.
  */
 export async function fullScreenRun(
   io: CommandIo,
@@ -71,10 +72,16 @@ export async function fullScreenRun(
       {
         mode: run.mode,
         viewer: viewer((ending) => {
-          // After a stream's ending, a Viewer that failed as it was drawn
-          // is remembered as a step's error is, the first one kept.
-          if (ending.ending === 'threw') watched.remember(ending.error)
           watched.stop()
+          // The Viewer failing as it is drawn is its screen gone: it starts
+          // no keep, and one already running has settled.
+          if (ending.ending === 'screen failed') {
+            screen.goneByItself()
+            return
+          }
+          // After a stream's ending, a step's error that ended the Viewer
+          // is remembered, the first one kept.
+          if (ending.ending === 'threw') watched.remember(ending.error)
           settle?.({ by: 'viewer', ending })
         }),
       },
@@ -117,7 +124,7 @@ export async function fullScreenRun(
 }
 
 /** The key that quit, for a quitting ending; none for any other. */
-function quitBy(ending: AutomaticEnding): QuitBy | undefined {
+function quitBy(ending: ViewerEnding): QuitBy | undefined {
   switch (ending.ending) {
     case 'quit':
     case 'quit once kept':
@@ -129,9 +136,15 @@ function quitBy(ending: AutomaticEnding): QuitBy | undefined {
   }
 }
 
+/** The Viewer's own endings; its screen failing is the screen gone. */
+type ViewerEnding = Exclude<
+  AutomaticEnding,
+  { readonly ending: 'screen failed' }
+>
+
 /** How the run ended: as the Viewer ended, by a stream's line, or the screen gone. */
 type RunEnding =
-  | { readonly by: 'viewer'; readonly ending: AutomaticEnding }
+  | { readonly by: 'viewer'; readonly ending: ViewerEnding }
   | { readonly by: 'stream'; readonly line: string }
   | { readonly by: 'gone' }
 
@@ -197,8 +210,7 @@ function endingWith(
       return 1
     case 'threw':
       keepLine(viewer.keep)
-      // The first error met is the one thrown: a step's, should it have
-      // come before the Viewer failed as it was drawn.
+      // The first error met is the one thrown.
       throw record.threw?.error ?? viewer.error
   }
 }

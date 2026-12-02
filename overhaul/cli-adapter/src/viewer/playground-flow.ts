@@ -182,3 +182,5 @@ export type PlaygroundEnding =
   | { readonly ending: 'failed'; readonly failure: 'catalogue' }
   /** An error that is no port's failure, thrown once the terminal is restored. */
   | { readonly ending: 'threw'; readonly error: unknown }
+  /** The screen failed as it was drawn. */
+  | { readonly ending: 'screen failed' }

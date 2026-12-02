@@ -48,9 +48,10 @@ import { Recording } from '#src/viewer/recording.js'
  * - stdin ends or cannot be read, or stdout cannot be written: a Readout
  *   being built or a keep already running completes first; then the kept
  *   line, if any, and the stream's line, exit 1;
- * - the screen goes by itself, before or after a stream's ending: as for
- *   a stream, what completes first, the kept line and the stream's line,
- *   if any, then `hexagram: the screen failed`, exit 1;
+ * - the screen goes by itself, or fails as it is drawn, before or after
+ *   a stream's ending: as for a stream, what completes first, the kept
+ *   line and the stream's line, if any, then `hexagram: the screen
+ *   failed`, exit 1;
  * - an error that is no port's failure: thrown, the first one met, unless
  *   the screen went by itself before it.
  *
@@ -103,7 +104,9 @@ export async function recordFullScreenRun(
           },
           onEnd: (ending) => {
             watched.stop()
-            settle?.({ by: 'screens', ending })
+            // The screens failing as they are drawn is the screen gone.
+            if (ending.ending === 'screen failed') screen.goneByItself()
+            else settle?.({ by: 'screens', ending })
           },
         }),
       },

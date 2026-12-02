@@ -80,8 +80,8 @@ export interface PlaygroundProps {
  * scroll and pan are kept, clamped to the new text as after a resize.
  *
  * It is not a Viewer: it runs no casting (CONTEXT.md, Viewer). Should
- * drawing it throw, it ends with `threw`. A Readout being built when it
- * ends is dropped: nothing is owed, since nothing is kept.
+ * drawing it throw, it ends with `screen failed`. A Readout being built
+ * when it ends is dropped: nothing is owed, since nothing is kept.
  */
 export function Playground(props: PlaygroundProps): ReactElement {
   const ended = useRef(false)
@@ -103,15 +103,12 @@ export function Playground(props: PlaygroundProps): ReactElement {
     },
     [end],
   )
-  const drawingThrew = useCallback(
-    (error: unknown): void => {
-      crashed.current = true
-      end({ ending: 'threw', error })
-    },
-    [end],
-  )
+  const drawingFailed = useCallback((): void => {
+    crashed.current = true
+    end({ ending: 'screen failed' })
+  }, [end])
   return (
-    <DrawingBoundary onError={drawingThrew}>
+    <DrawingBoundary onFailed={drawingFailed}>
       <PlaygroundBody {...props} onEnd={bodyEnded} />
     </DrawingBoundary>
   )

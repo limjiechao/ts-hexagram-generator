@@ -75,7 +75,7 @@ export interface HomeProps {
  * bottom, the footer kept.
  *
  * It is not a Viewer: it runs no casting (CONTEXT.md, Viewer). Should
- * drawing it throw, it ends with `threw`.
+ * drawing it throw, it ends with `screen failed`.
  */
 export function Home(props: HomeProps): ReactElement {
   const ended = useRef(false)
@@ -97,15 +97,12 @@ export function Home(props: HomeProps): ReactElement {
     },
     [end],
   )
-  const drawingThrew = useCallback(
-    (error: unknown): void => {
-      crashed.current = true
-      end({ ending: 'threw', error })
-    },
-    [end],
-  )
+  const drawingFailed = useCallback((): void => {
+    crashed.current = true
+    end({ ending: 'screen failed' })
+  }, [end])
   return (
-    <DrawingBoundary onError={drawingThrew}>
+    <DrawingBoundary onFailed={drawingFailed}>
       <HomeBody {...props} onEnd={bodyEnded} />
     </DrawingBoundary>
   )

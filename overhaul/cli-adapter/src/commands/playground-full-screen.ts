@@ -50,7 +50,8 @@ import { Playground } from '#src/viewer/playground.js'
  * - stdin ends or cannot be read, or stdout cannot be written: the
  *   stream's line alone, exit 1; a Readout being built is not waited for,
  *   since nothing is owed;
- * - the screen goes by itself, before or after a stream's ending:
+ * - the screen goes by itself, or fails as it is drawn, before or after
+ *   a stream's ending:
  *   `hexagram-playground: the screen failed` last, exit 1;
  * - an error that is no port's failure: thrown, the first one met, unless
  *   the screen went by itself before it.
@@ -120,7 +121,9 @@ export async function playgroundFullScreenRun(
           wrapWidth: readoutWrapWidth,
           signals: io.signals,
           onEnd: (ending) => {
-            settle?.({ by: 'screen', ending })
+            // The screen failing as it is drawn is the screen gone.
+            if (ending.ending === 'screen failed') screen.goneByItself()
+            else settle?.({ by: 'screen', ending })
           },
         }),
       },
@@ -153,7 +156,13 @@ const readoutWrapWidth = 120
 type RunEnding =
   | { readonly by: 'interrupt' }
   | { readonly by: 'stream'; readonly line: string }
-  | { readonly by: 'screen'; readonly ending: PlaygroundEnding }
+  | {
+      readonly by: 'screen'
+      readonly ending: Exclude<
+        PlaygroundEnding,
+        { readonly ending: 'screen failed' }
+      >
+    }
   | { readonly by: 'gone' }
 
 /**

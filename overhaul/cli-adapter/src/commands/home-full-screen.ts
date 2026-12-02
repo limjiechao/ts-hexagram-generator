@@ -81,10 +81,10 @@ import type {
  *   gone by itself among them: Home is not mounted again, exit 1;
  * - stdin ends or cannot be read, or stdout cannot be written, on the
  *   menu: `hexagram: stdin cannot be read`, or its stdout line, exit 1;
- * - the menu's screen goes by itself, before or after a stream's ending:
- *   the stream's line, if any, then `hexagram: the screen failed`, exit 1;
- * - an error that is no port's failure, on the menu or thrown by an
- *   item's run: thrown, the first one met.
+ * - the menu's screen goes by itself or fails as it is drawn, before or
+ *   after a stream's ending: the stream's line, if any, then
+ *   `hexagram: the screen failed`, exit 1;
+ * - an error that is no port's failure thrown by an item's run: thrown.
  *
  * Home itself reads no port: the Journal, the Clock, the Random Source
  * and the Catalogue are each read only by the item that needs it.
@@ -138,7 +138,6 @@ export async function homeFullScreenRun(
       }
       const home = ending.ending
       if (home.ending === 'quit') return 0
-      if (home.ending === 'threw') throw home.error
       // A SIGINT heard as the menu was taken down: the item is not opened.
       if (interrupted) return 0
       const outcome = await opened(home.item, io, ports, preference, options)
@@ -158,7 +157,10 @@ const command = 'hexagram'
  * stream's ending or the screen gone by itself, with the lines to write.
  */
 type MenuEnding =
-  | { readonly by: 'home'; readonly ending: HomeEnding }
+  | {
+      readonly by: 'home'
+      readonly ending: Exclude<HomeEnding, { readonly ending: 'screen failed' }>
+    }
   | { readonly by: 'interrupt' }
   | { readonly by: 'failed'; readonly lines: readonly string[] }
 
@@ -208,7 +210,9 @@ async function menu(
           bannerIntervalMs: options.bannerIntervalMs,
           signals: io.signals,
           onEnd: (ending) => {
-            settle?.({ by: 'home', ending })
+            // The menu failing as it is drawn is the screen gone.
+            if (ending.ending === 'screen failed') screen.goneByItself()
+            else settle?.({ by: 'home', ending })
           },
         }),
       },

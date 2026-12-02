@@ -46,9 +46,12 @@ import { defaultPace, type PlaybackPace } from '#src/viewer/playback-pace.js'
  *   the Catalogue line should the Catalogue have failed, the kept line
  *   or, should the last keep have failed, the Journal line, and last the
  *   stream's line, exit 1; nothing else is kept. An error that is no
- *   port's failure, should a step have thrown one or the Viewer have
- *   failed as it was drawn meanwhile, is thrown after them, the first
- *   one met;
+ *   port's failure, should a step have thrown one meanwhile, is thrown
+ *   after them, the first one met;
+ * - the screen goes by itself, or the Viewer fails as it is drawn, before
+ *   or after a stream's ending: a keep already running completes first;
+ *   then the lines as for a stream, then `hexagram-random: the screen
+ *   failed`, exit 1;
  * - an error that is no port's failure: thrown, once the screen is
  *   restored; met while the Readout is built, the Consultation is kept
  *   first, and the kept line, or the Journal line, comes before it.

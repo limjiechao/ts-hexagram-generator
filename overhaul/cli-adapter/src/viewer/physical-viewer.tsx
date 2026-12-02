@@ -101,8 +101,8 @@ export interface PhysicalViewerProps {
  * `transcriptionMinimumRows` during a Casting, `tooShortNotice` replaces
  * the form, which then hears no key, and nothing transcribed is lost.
  *
- * Should drawing it throw, it ends with `threw` as `hexagram-random`'s
- * does, a keep already running completing first.
+ * Should drawing it throw, it ends with `screen failed` as
+ * `hexagram-random`'s does, a keep already running completing first.
  */
 export function PhysicalViewer(props: PhysicalViewerProps): ReactElement {
   // Read here, so a resize builds the Division again and the shell draws
