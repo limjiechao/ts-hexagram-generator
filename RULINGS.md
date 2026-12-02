@@ -8931,3 +8931,33 @@ process)`. Home and hexagram-history are left out of the full-screen
   Phase 4c's gate (R-620 (3)) is met.
 - Reason: R-618, R-620; the parity audit's licensed rows.
 - Folded into: `docs/manual/cli.md` (the preamble)
+
+### R-637: M-031's drafted surface; Q-M-031-1 to -11
+
+- Date: 2026-12-03
+- Raised in: M-031's drafter (eleven items)
+- Ruled by: delegate (R-423); Q-8 referred to the owner
+- Ruling: R-618's "key line at the very bottom" read as the footer's last
+  two rows, the key line then a bottom line (R-636's preamble, audit (d)).
+  Q-1 A (the bottom line blank when nothing is refused). Q-2 A (the refusal
+  moves into the bottom line, wording and `✗` unchanged; R-597 (4) in full:
+  a no-op key keeps it, an edit, Tab or Shift+Tab clears it, it stays while
+  the leave box is open). Q-3 A (drawn as every bottom line, bold grey or
+  bold alone without colour, cut at its end). Q-4 A (the box directly above
+  the key line; the form fills from the top; without the box at least one
+  blank row above the footer). Q-5 A (give-way: the form first, cut from
+  its end, never squeezed; then the footer's two rows together; then the
+  box's title and body; the prompt never cut). Q-6 A (80×24, box open,
+  one-row Query: rows 1–16 the form to `Line 1`, the Transformation hint
+  hidden; 17–22 the box; 23 the key line; 24 the bottom line; every row
+  drawn once). Q-7 A (no too-short notice in M-031; below 20 rows the form
+  is cut from its end; M-027 is told 20 rows). Q-8 referred (the §6.8
+  line-edit). Q-9 A (`tests/viewer/record-footer.test.tsx`, both the
+  browse and Home routes; the clearing row covers Tab or Shift+Tab). Q-10 A
+  (free: whether to reuse `Footer` and how the cut line reaches it, how the
+  form is clipped, where the refusal and key line are drawn, comments,
+  private names, test helpers). Q-11 A (one slice). Stale doc comments are
+  fixed in passing.
+- Reason: R-595 (1), R-597, R-616, R-618, R-620, R-636; ADR-0042 tiers;
+  AGENTS.md §2, §6.
+- Folded into: MATTERS.md (M-031; M-027's height)
