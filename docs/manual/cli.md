@@ -274,16 +274,21 @@ the Clock or the Random Source outside the Viewer; it prints one line to
 stderr. An Unreadable file is never an error. An unknown option or a bad
 option value is refused with a one-line usage message on stderr, exit 1
 (R-351). _Today's app_ prints the full error with its stack, and silently
-ignores bad options.
+ignores bad options. A defect in the command itself, an error that is no
+failure of the Journal, the Catalogue, the Clock or the Random Source, prints
+its stack to stderr and exits 1; a screen failure never does.
 
-A full-screen command whose screen fails, by throwing as it is drawn or by
-Ink closing it on its own, restores the terminal, writes any line its
-ending already owes, such as the kept line, then prints `<command>: the
-screen failed` to stderr and exits 1 (R-611). Opened from Home, the line
-names the item's own command, and Home ends too. The line never carries the
-failure's cause, so no Query or other text of a Consultation can reach it.
-A command that stops with nothing left to wait on before reaching an ending
-prints `<command>: stopped unexpectedly` and exits 1. No command ever exits 13.
+A full-screen command whose screen fails, by throwing as it is drawn or by Ink
+closing it on its own, restores the terminal, writes any line its ending
+already owes, such as the kept line, then prints `<command>: the screen
+failed` to stderr and exits 1 (R-611). Opened from Home, the line names the
+item's own command, and Home ends too; Record names `hexagram`. The line never
+carries the failure's cause, so no Query or other text of a Consultation can
+reach it.
+
+Any command, in plain mode too, that stops with nothing left to wait on before
+reaching an ending prints `<command>: stopped unexpectedly` and exits 1. No
+command ever exits 13.
 
 ### 6.2 `hexagram`: Home
 

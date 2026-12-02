@@ -94,14 +94,15 @@ in Tier A**.
     (after a `fetch`). Never force, never merge a PR on GitHub, never create
     a merge commit. If the owner overturns a delegate ruling in the PR,
     do not fast-forward until the overturn is handled.
-  - **A launch-path PR** (R-611): its body says so, lists the matching
-    paths, and asks the owner to run each of the six commands (`pnpm hexagram` and its five siblings) once from their own checkout of the PR's
-    tip, before saying to land. The clerk never runs them, nor asks an agent
-    to (R-521). The owner's word to land a launch-path PR is taken as the
-    word that they ran them. If the owner reports a command misbehaving, do
-    not fast-forward. To tell, run `git diff --name-only origin/main...matters`
-    in `../hexagram-wt-matters` before opening the PR; it is a launch-path PR
-    if any path listed matches one of these:
+  - **A launch-path PR** (R-611): its body says so, lists the matching paths,
+    and asks the owner to run each of the six commands (`pnpm hexagram` and
+    its five siblings) once from their own checkout of the PR's tip, before
+    saying to land. The clerk never runs them, nor asks an agent to (R-521).
+    The owner's word to land a launch-path PR is taken as the word that they
+    ran them. If the owner reports a command misbehaving, do not fast-forward.
+    To tell, run `git diff --name-only origin/main...matters` in
+    `../hexagram-wt-matters` before opening the PR; it is a launch-path PR if
+    any path listed matches one of these:
     - `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`,
       `tsconfig.json`, `tsconfig.base.json` (at the repository root);
     - `overhaul/*/package.json`, `overhaul/*/tsconfig.json`;
