@@ -8477,7 +8477,7 @@ unexpectedly`, tested by spawning a support script that touches no
   Matters.
 - Reason: ADR-0014; manual §6.2 to §6.8; R-602 Q-46 (to be revisited by
   the Playground's Matter).
-- Folded into: not yet (the manual's preamble, once drafted and ratified)
+- Folded into: `docs/manual/cli.md` (the preamble; R-636)
 
 ### R-619: M-022 slice 3a's spec holes; Q-M-022-21 to -24
 
@@ -8915,3 +8915,19 @@ process)`. Home and hexagram-history are left out of the full-screen
 - Reason: R-612 Q-12; the library's tiers (a ratified manual is
   authoritative); existing source already cites the CLI manual.
 - Folded into: ADR-0042 (amendment 2026-12-03); AGENTS.md; `docs/agents/clerk.md`; MATTERS.md (M-039 to M-041, Phase 4b)
+
+### R-636: the manual's list of differences from the legacy app, ratified
+
+- Date: 2026-12-03
+- Raised in: the clerk's draft (8d5c4a9b on `m/parity-list`) and three questions
+- Ruled by: owner
+- Owner's words: "ratify; 1 keep, 2 A, 3 A"
+- Ruling: the manual's "Differences from the legacy app" section is
+  ratified as drafted, with: (1) the sentence "A difference that is not
+  listed is a defect in the CLI." kept; (2 A) no romanisation (pinyin,
+  Wade-Giles) on any screen, names as the Editions give them, which also
+  confirms R-519 Q-14 and is listed; (3 A) in the Playground's Readout pane
+  `Tab` and `Shift+Tab` change the tab, as in every other Readout (§6.1).
+  Phase 4c's gate (R-620 (3)) is met.
+- Reason: R-618, R-620; the parity audit's licensed rows.
+- Folded into: `docs/manual/cli.md` (the preamble)
