@@ -8550,3 +8550,35 @@ failed`, exit 1. Q-23 A: once the screen has gone, that is the run's
 - Reason: manual §6.1; R-306, R-521, R-599 Q-14, R-605 (1), R-611 (3),
   R-612 Q-1 to Q-4, Q-9, R-619; AGENTS.md §2.
 - Folded into: not yet
+
+### R-622: M-022 slice 3b's spec holes; Q-M-022-27, -28
+
+- Date: 2026-12-02
+- Raised in: M-022 slice 3b, the tester's spec audit (no tests written)
+- Ruled by: delegate (R-423)
+- Ruling: Q-27 new (A amended): every ending type a `DrawingBoundary`
+  reports into gains `{ ending: 'screen failed' }`, carrying no error; in
+  the casting Viewers' endings it also carries `keep?: KeepOutcome`, the
+  last keep's outcome once any running keep has settled. `'threw'` stays
+  wherever a step can still produce it (the casting Viewers, the
+  Playground, Record, the Journal browser); `HomeEnding`'s `'threw'` is
+  removed, only Home's boundary producing it, with its rethrow. Doc-comment
+  wording is Tier B. Slice 3b rewrites `automatic-viewer.test.tsx`'s
+  boundary rows (598–660) and `virtual-viewer.test.tsx`'s (816–862, the
+  one at 843 expecting `keep`); the step-error rows (virtual-viewer
+  625–672, manual 1247–1330, playground 843) stay. Q-28 A amended: the
+  one-line rule holds for the process's stderr; slice 3b adds a row from
+  the root to `screen-crash.test.tsx`, the tester extending the approved
+  `screen-fails-from-the-root.ts` with a fourth mode, a throw inside the
+  Viewer that our boundary catches (how, Tier B, in test code), asserting
+  stderr exactly `hexagram-playground: the screen failed`, stdout ending
+  `exit 1` and `[]`, exit 0. The implementer does not silence React in
+  advance (Ink passes no-op error handlers to React); if the row fails,
+  the fix comes back as a question, never a global `console` patch. The
+  tester's settled cases agree with the library. For the owner's digest:
+  the Viewer ending types change and a draw failure's stack is shown
+  nowhere; `HomeEnding`'s `'threw'` removed; an approved harness extended;
+  approved Viewer-level and run-level rows rewritten.
+- Reason: ADR-0042; manual §6.1; R-521, R-599 Q-14, R-611 (3), R-612
+  Q-2, Q-3, R-619, R-621.
+- Folded into: not yet
