@@ -8603,3 +8603,23 @@ unexpectedly` and exits 1. No command ever exits 13."; slice 3c's
   line rewrapped.
 - Reason: R-611, R-612, R-616 (1), R-619 Q-21.
 - Folded into: manual §6.1; `docs/agents/clerk.md` §0
+
+### R-624: M-022 slice 3b's tests approved; Q-M-022-29
+
+- Date: 2026-12-02
+- Raised in: M-022 slice 3b, the tester's commit a44c6c23
+- Ruled by: delegate (R-423)
+- Ruling: A, approved as written. The Viewer-level boundary rows expect
+  `{ ending: 'screen failed' }` with no error (the keep row also carrying
+  `keep`); step-error `'threw'` rows unchanged. The run-level rows write
+  their owed lines, then `<command>: the screen failed`, and return
+  `{ exitCode: 1, interrupted: false }`, nothing rethrown. An item from
+  Home names its own command and Record names `hexagram`. The root row's
+  `inside` mode asserts stderr is the one line, stdout ends `exit 1` and
+  `[]`, and the child exits 0. For the owner's digest: random.test.tsx's
+  first row gains `expectWrittenBelowTheScreen`; the harness's `inside`
+  mode swaps in a throwing SIGINT source by `cloneElement`, props typed
+  `object` (Tier B test code). The delegate did not rerun the tests; the
+  implementer confirms the RED rows first.
+- Reason: R-306, R-599 Q-14, R-612 Q-3, Q-13, R-619, R-622, R-623.
+- Folded into: not yet
