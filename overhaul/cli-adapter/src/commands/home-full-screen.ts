@@ -10,9 +10,11 @@ import type { FullScreenOutcome } from '#src/commands/full-screen.js'
 import { historyFullScreenRun } from '#src/commands/history-full-screen.js'
 import { interactiveFullScreenRun } from '#src/commands/interactive-full-screen.js'
 import { manualFullScreenRun } from '#src/commands/manual-full-screen.js'
+import { screenFailedLine } from '#src/commands/plain-casting-wording.js'
 import { playgroundFullScreenRun } from '#src/commands/playground-full-screen.js'
 import { randomFullScreenRun } from '#src/commands/random-full-screen.js'
 import { recordFullScreenRun } from '#src/commands/record-full-screen.js'
+import { hearingTheScreen } from '#src/commands/screen-gone.js'
 import { watchingStreams } from '#src/commands/watching-streams.js'
 import type { HomeEnding, HomeItem } from '#src/viewer/home-flow.js'
 import { Home } from '#src/viewer/home.js'
@@ -62,7 +64,9 @@ import type {
  *
  * The run holds one `SIGINT` listener from its start to its end. A
  * `SIGINT` it hears takes effect as soon as the current screen or item
- * ends: Home quits, exit 0, and is not mounted again. While the menu or
+ * ends, should that end with exit 0: Home quits, exit 0, and is not
+ * mounted again. An item ending with exit 1, its screen gone by itself
+ * among them, ends Home with exit 1 all the same. While the menu or
  * an item is mounted, that screen's own listener hears the `SIGINT` too
  * and ends it, so the effect is at once; between screens, no `SIGINT`
  * ever falls to the process's default and ends it with 130.
@@ -73,10 +77,12 @@ import type {
  *   nothing more written;
  * - an item's run `interrupted`, or a `SIGINT` the run heard while that
  *   item was in hand: exit 0, nothing more written;
- * - an item's run ends with exit 1, its line already written: Home is
- *   not mounted again, exit 1;
+ * - an item's run ends with exit 1, its line already written, its screen
+ *   gone by itself among them: Home is not mounted again, exit 1;
  * - stdin ends or cannot be read, or stdout cannot be written, on the
  *   menu: `hexagram: stdin cannot be read`, or its stdout line, exit 1;
+ * - the menu's screen goes by itself, before or after a stream's ending:
+ *   the stream's line, if any, then `hexagram: the screen failed`, exit 1;
  * - an error that is no port's failure, on the menu or thrown by an
  *   item's run: thrown, the first one met.
  *
@@ -126,8 +132,8 @@ export async function homeFullScreenRun(
       })
       menuInterrupted = undefined
       if (ending.by === 'interrupt') return 0
-      if (ending.by === 'stream') {
-        io.stderr.write(`${ending.line}\n`)
+      if (ending.by === 'failed') {
+        for (const line of ending.lines) io.stderr.write(`${line}\n`)
         return 1
       }
       const home = ending.ending
@@ -147,16 +153,26 @@ export async function homeFullScreenRun(
 
 const command = 'hexagram'
 
-/** How the menu ended: as Home ended, by a stream's line, or by a `SIGINT`. */
+/**
+ * How the menu ended: as Home ended, by a `SIGINT`, or failed, by a
+ * stream's ending or the screen gone by itself, with the lines to write.
+ */
 type MenuEnding =
   | { readonly by: 'home'; readonly ending: HomeEnding }
-  | { readonly by: 'stream'; readonly line: string }
   | { readonly by: 'interrupt' }
+  | { readonly by: 'failed'; readonly lines: readonly string[] }
+
+/** What the menu heard first. */
+type MenuHeard =
+  | Exclude<MenuEnding, { readonly by: 'failed' }>
+  | { readonly by: 'stream'; readonly line: string }
+  | { readonly by: 'gone' }
 
 /**
- * Home's menu, `focus` focused: mounted, heard until it ends or a stream
- * does, then taken down, every listener it added removed. `interrupted`
- * is handed the settle a `SIGINT` the run hears ends the menu with.
+ * Home's menu, `focus` focused: mounted, heard until it ends, a stream
+ * does or its screen goes by itself, then taken down, every listener it
+ * added removed. `interrupted` is handed the settle a `SIGINT` the run
+ * hears ends the menu with.
  */
 async function menu(
   io: CommandIo,
@@ -165,9 +181,10 @@ async function menu(
   interrupted: (settle: () => void) => void,
 ): Promise<MenuEnding> {
   const colour = options.mode === 'full-screen'
-  // The first ending wins: Home's own, a stream's, or a SIGINT's.
-  let settle: ((ending: MenuEnding) => void) | undefined
-  const ended = new Promise<MenuEnding>((settled) => {
+  // The first ending wins: Home's own, a stream's, a SIGINT's, or the
+  // screen gone by itself.
+  let settle: ((ending: MenuHeard) => void) | undefined
+  const ended = new Promise<MenuHeard>((settled) => {
     settle = settled
   })
   interrupted(() => {
@@ -176,24 +193,34 @@ async function menu(
   const streams = watchingStreams(io, command, (line) => {
     settle?.({ by: 'stream', line })
   })
+  const screen = hearingTheScreen(() => {
+    settle?.({ by: 'gone' })
+  })
   try {
-    const mounted = io.mountFullScreen({
-      mode: options.mode,
-      viewer: createElement(Home, {
-        focus,
-        colour,
-        // A still banner under `NO_COLOR`, as the mode says.
-        animated: colour,
-        bannerIntervalMs: options.bannerIntervalMs,
-        signals: io.signals,
-        onEnd: (ending) => {
-          settle?.({ by: 'home', ending })
-        },
-      }),
-    })
-    const ending = await ended
+    const mounted = io.mountFullScreen(
+      {
+        mode: options.mode,
+        viewer: createElement(Home, {
+          focus,
+          colour,
+          // A still banner under `NO_COLOR`, as the mode says.
+          animated: colour,
+          bannerIntervalMs: options.bannerIntervalMs,
+          signals: io.signals,
+          onEnd: (ending) => {
+            settle?.({ by: 'home', ending })
+          },
+        }),
+      },
+      screen.goneByItself,
+    )
+    const heard = await ended
+    screen.takenDown()
     await mounted.unmount()
-    return ending
+    if (heard.by !== 'stream' && heard.by !== 'gone') return heard
+    const lines = heard.by === 'stream' ? [heard.line] : []
+    if (screen.hasGone()) lines.push(screenFailedLine(command))
+    return { by: 'failed', lines }
   } finally {
     streams.release()
   }

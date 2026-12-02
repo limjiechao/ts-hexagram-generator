@@ -12,6 +12,7 @@ import {
 } from '#src/commands/journal-run-endings.js'
 import { portFailureLine } from '#src/commands/plain-casting-wording.js'
 import { recordSteps } from '#src/commands/record-steps.js'
+import { hearingTheScreen } from '#src/commands/screen-gone.js'
 import { watchingStreams } from '#src/commands/watching-streams.js'
 import { paletteFor } from '#src/readout/palette.js'
 import { Recording } from '#src/viewer/recording.js'
@@ -47,7 +48,11 @@ import { Recording } from '#src/viewer/recording.js'
  * - stdin ends or cannot be read, or stdout cannot be written: a Readout
  *   being built or a keep already running completes first; then the kept
  *   line, if any, and the stream's line, exit 1;
- * - an error that is no port's failure: thrown, the first one met.
+ * - the screen goes by itself, before or after a stream's ending: as for
+ *   a stream, what completes first, the kept line and the stream's line,
+ *   if any, then `hexagram: the screen failed`, exit 1;
+ * - an error that is no port's failure: thrown, the first one met, unless
+ *   the screen went by itself before it.
  *
  * Its lines name `hexagram-history`'s screens' failures as that command's
  * do, with `hexagram` in place of the command's name.
@@ -70,7 +75,8 @@ export async function recordFullScreenRun(
   const colour = mode === 'full-screen'
   const watched = stepsWatcher(command, paletteFor(colour))
   const steps = watched.recording(recordSteps(ports, preference, colour))
-  // The first ending wins: the screens' own, or a stream's.
+  // The first ending wins: the screens' own, a stream's, or the screen
+  // gone by itself.
   let settle: ((ending: RunEnding) => void) | undefined
   const ended = new Promise<RunEnding>((settled) => {
     settle = settled
@@ -78,31 +84,44 @@ export async function recordFullScreenRun(
   const streams = watchingStreams(io, command, (line) => {
     settle?.({ by: 'stream', line })
   })
+  const screen = hearingTheScreen(() => {
+    watched.screenGone()
+    settle?.({ by: 'gone' })
+  })
   try {
-    const mounted = io.mountFullScreen({
-      mode,
-      viewer: createElement(Recording, {
-        offset,
-        steps,
-        colour,
-        wrapWidth: readoutWrapWidth,
-        signals: io.signals,
-        onRecordDiscarded: () => {
-          watched.discarded()
-        },
-        onEnd: (ending) => {
-          watched.stop()
-          settle?.({ by: 'screens', ending })
-        },
-      }),
-    })
+    const mounted = io.mountFullScreen(
+      {
+        mode,
+        viewer: createElement(Recording, {
+          offset,
+          steps,
+          colour,
+          wrapWidth: readoutWrapWidth,
+          signals: io.signals,
+          onRecordDiscarded: () => {
+            watched.discarded()
+          },
+          onEnd: (ending) => {
+            watched.stop()
+            settle?.({ by: 'screens', ending })
+          },
+        }),
+      },
+      screen.goneByItself,
+    )
     const ending = await ended
     // A Readout being built or a keep already running is never cut short
-    // by a stream's ending.
-    if (ending.by === 'stream') await watched.idle()
+    // by a stream's ending or the screen going.
+    if (ending.by !== 'screens') await watched.idle()
+    screen.takenDown()
     await mounted.unmount()
     return {
-      exitCode: endingWith(io, command, ending, watched.record()),
+      exitCode: endingWith(
+        io,
+        command,
+        { ending, screenGone: screen.hasGone() },
+        watched.record(),
+      ),
       interrupted: interruptedBy(ending),
     }
   } finally {

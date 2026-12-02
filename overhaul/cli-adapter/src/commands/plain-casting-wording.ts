@@ -115,6 +115,15 @@ export function stdoutUnwritableLine(command: FullScreenCommand): string {
 }
 
 /**
+ * The one line on stderr, before exit 1, when a full-screen run's screen
+ * goes by itself (CLI manual, section 6.1). It comes last, after any line
+ * the ending already owes, and never carries the failure's cause.
+ */
+export function screenFailedLine(command: FullScreenCommand): string {
+  return `${command}: the screen failed`
+}
+
+/**
  * The one line on stderr, before exit 1, when a driven port other than the
  * Store fails: the Scripture Catalogue cannot be read for the Readout or
  * the Reading Preference, or the Clock or the Random Source fails (CLI

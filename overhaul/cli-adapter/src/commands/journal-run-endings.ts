@@ -3,6 +3,7 @@ import { journalFailureLine } from '#src/commands/maintenance-reports.js'
 import {
   consultationKeptLine,
   portFailureLine,
+  screenFailedLine,
 } from '#src/commands/plain-casting-wording.js'
 import type { Palette } from '#src/readout/palette.js'
 import type {
@@ -24,10 +25,11 @@ import type { RecordSteps } from '#src/viewer/record-stages.js'
 /** A command whose screens record Consultations. */
 export type RecordingCommand = 'hexagram-history' | 'hexagram'
 
-/** How the run ended: as the screens ended, or by a stream's line. */
+/** How the run ended: as the screens ended, by a stream's line, or the screen gone. */
 export type RunEnding =
   | { readonly by: 'screens'; readonly ending: JournalEnding }
   | { readonly by: 'stream'; readonly line: string }
+  | { readonly by: 'gone' }
 
 /**
  * Whether the screens were quit by `Ctrl+C` or a `SIGINT`, confirmed
@@ -52,7 +54,10 @@ export interface StepsRecord {
    * still shown, not discarded.
    */
   readonly keepFailed: boolean
-  /** The first error a step threw that is no port's failure. */
+  /**
+   * The first error a step threw that is no port's failure, before the
+   * screen went by itself, if it did.
+   */
   readonly threw: { readonly error: unknown } | undefined
 }
 
@@ -61,22 +66,28 @@ export interface StepsRecord {
  * gives its exit code: first the lines of what the steps met, in the order
  * it happened, each Consultation kept named once; then the ending's own.
  * An error that is no port's failure is thrown after them, the first met.
+ * `screenGone` says whether the screen went by itself before the run took
+ * it down: after a stream's ending too, its line comes last.
  */
 export function endingWith(
   io: CommandIo,
   command: RecordingCommand,
-  ending: RunEnding,
+  {
+    ending,
+    screenGone,
+  }: { readonly ending: RunEnding; readonly screenGone: boolean },
   record: StepsRecord,
 ): ExitCode {
   const write = (text: string): void => {
     io.stderr.write(`${text}\n`)
   }
   for (const each of record.lines) write(each)
-  if (ending.by === 'stream') {
+  if (ending.by !== 'screens') {
     // A Recorded Consultation whose keep failed and was not discarded.
     if (record.keepFailed) write(journalFailureLine(command, 'written'))
-    write(ending.line)
+    if (ending.by === 'stream') write(ending.line)
     if (record.threw !== undefined) throw record.threw.error
+    if (screenGone) write(screenFailedLine(command))
     return 1
   }
   const { ending: screens } = ending
@@ -112,12 +123,18 @@ export function stepsWatcher(
   /** The Recorded Consultation whose keep failed is discarded. */
   readonly discarded: () => void
   readonly record: () => StepsRecord
+  /**
+   * The screen has gone by itself: an error met from now on is not
+   * remembered, since the screen's failure came first.
+   */
+  readonly screenGone: () => void
 } {
   const lines: string[] = []
   let failed: JournalFailure['failure'] | undefined
   let keepFailed = false
   let afterCatalogue = false
   let threw: { readonly error: unknown } | undefined
+  let screenGone = false
   let owed = false
   let writing = 0
   let stopped = false
@@ -134,7 +151,7 @@ export function stepsWatcher(
     failed = failure.failure
   }
   const remembered = (error: unknown): unknown => {
-    threw ??= { error }
+    if (!screenGone) threw ??= { error }
     return error
   }
   const written = async <Result>(
@@ -206,6 +223,9 @@ export function stepsWatcher(
       keepFailed = false
     },
     record: () => ({ lines: [...lines], failed, keepFailed, threw }),
+    screenGone: () => {
+      screenGone = true
+    },
   }
 }
 

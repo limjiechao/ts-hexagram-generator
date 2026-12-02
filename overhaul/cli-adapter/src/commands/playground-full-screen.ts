@@ -8,7 +8,11 @@ import {
 } from '#src/commands/catalogue-failure.js'
 import type { CommandIo, CommandPorts } from '#src/commands/entry-point.js'
 import type { FullScreenOutcome } from '#src/commands/full-screen.js'
-import { portFailureLine } from '#src/commands/plain-casting-wording.js'
+import {
+  portFailureLine,
+  screenFailedLine,
+} from '#src/commands/plain-casting-wording.js'
+import { hearingTheScreen } from '#src/commands/screen-gone.js'
 import { watchingStreams } from '#src/commands/watching-streams.js'
 import { exploredInkSections } from '#src/readout/ink-sections.js'
 import {
@@ -46,7 +50,10 @@ import { Playground } from '#src/viewer/playground.js'
  * - stdin ends or cannot be read, or stdout cannot be written: the
  *   stream's line alone, exit 1; a Readout being built is not waited for,
  *   since nothing is owed;
- * - an error that is no port's failure: thrown, the first one met.
+ * - the screen goes by itself, before or after a stream's ending:
+ *   `hexagram-playground: the screen failed` last, exit 1;
+ * - an error that is no port's failure: thrown, the first one met, unless
+ *   the screen went by itself before it.
  *
  * A stderr error is heard and ignored. A resize redraws and ends nothing.
  * Every listener the run adds is removed before it resolves.
@@ -64,7 +71,8 @@ export async function playgroundFullScreenRun(
 ): Promise<FullScreenOutcome> {
   const colour = mode === 'full-screen'
   const steps = playgroundSteps(ports, preference, colour)
-  // The first ending wins: a SIGINT's, a stream's, or the screen's own.
+  // The first ending wins: a SIGINT's, a stream's, the screen's own, or
+  // the screen gone by itself.
   let settle: ((ending: RunEnding) => void) | undefined
   const ended = new Promise<RunEnding>((settled) => {
     settle = settled
@@ -91,31 +99,39 @@ export async function playgroundFullScreenRun(
       building.then((built) => ({ by: 'opening', built }) as const),
       ended,
     ])
-    if (opening.by !== 'opening') return endingWith(io, opening)
+    if (opening.by !== 'opening') return endingWith(io, opening, false)
     const { built } = opening
     if (built.outcome === 'failed')
-      return endingWith(io, {
-        by: 'screen',
-        ending: { ending: 'failed', failure: built.failure },
-      })
-    const mounted = io.mountFullScreen({
-      mode,
-      viewer: createElement(Playground, {
-        opening: built.sections,
-        steps,
-        colour,
-        wrapWidth: readoutWrapWidth,
-        signals: io.signals,
-        onEnd: (ending) => {
-          settle?.({ by: 'screen', ending })
-        },
-      }),
+      return endingWith(
+        io,
+        { by: 'screen', ending: { ending: 'failed', failure: built.failure } },
+        false,
+      )
+    const screen = hearingTheScreen(() => {
+      settle?.({ by: 'gone' })
     })
+    const mounted = io.mountFullScreen(
+      {
+        mode,
+        viewer: createElement(Playground, {
+          opening: built.sections,
+          steps,
+          colour,
+          wrapWidth: readoutWrapWidth,
+          signals: io.signals,
+          onEnd: (ending) => {
+            settle?.({ by: 'screen', ending })
+          },
+        }),
+      },
+      screen.goneByItself,
+    )
     const ending = await ended
     // A Readout being built is not waited for: nothing is owed, since
     // nothing is kept.
+    screen.takenDown()
     await mounted.unmount()
-    return endingWith(io, ending)
+    return endingWith(io, ending, screen.hasGone())
   } finally {
     io.signals.off('SIGINT', interrupted)
     streams.release()
@@ -130,20 +146,31 @@ function notHeard(): void {}
 /** The Readout's wrap width; the Readout screen caps it to the terminal's. */
 const readoutWrapWidth = 120
 
-/** How the run ended: by a SIGINT, by a stream's line, or as the screen ended. */
+/**
+ * How the run ended: by a SIGINT, by a stream's line, as the screen ended,
+ * or with the screen gone by itself.
+ */
 type RunEnding =
   | { readonly by: 'interrupt' }
   | { readonly by: 'stream'; readonly line: string }
   | { readonly by: 'screen'; readonly ending: PlaygroundEnding }
+  | { readonly by: 'gone' }
 
 /**
  * Writes the ending's line, if any, to stderr, below the restored screen,
  * and gives its outcome; an error that is no port's failure is thrown.
+ * `screenGone` says whether the screen went by itself before the run took
+ * it down: after a stream's ending too, its line comes last.
  */
-function endingWith(io: CommandIo, ending: RunEnding): FullScreenOutcome {
+function endingWith(
+  io: CommandIo,
+  ending: RunEnding,
+  screenGone: boolean,
+): FullScreenOutcome {
   if (ending.by === 'interrupt') return { exitCode: 0, interrupted: true }
-  if (ending.by === 'stream') {
-    io.stderr.write(`${ending.line}\n`)
+  if (ending.by === 'stream' || ending.by === 'gone') {
+    if (ending.by === 'stream') io.stderr.write(`${ending.line}\n`)
+    if (screenGone) io.stderr.write(`${screenFailedLine(command)}\n`)
     return { exitCode: 1, interrupted: false }
   }
   const screen = ending.ending

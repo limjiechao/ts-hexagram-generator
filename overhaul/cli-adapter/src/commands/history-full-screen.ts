@@ -25,6 +25,7 @@ import {
 import { keptFile } from '#src/commands/plain-casting.js'
 import { namingRandomSourceFailure } from '#src/commands/random-source-failure.js'
 import { recordSteps } from '#src/commands/record-steps.js'
+import { hearingTheScreen } from '#src/commands/screen-gone.js'
 import { watchingStreams } from '#src/commands/watching-streams.js'
 import { inkSections } from '#src/readout/ink-sections.js'
 import { paletteFor } from '#src/readout/palette.js'
@@ -83,8 +84,11 @@ import type { RowHexagram } from '#src/viewer/journal-wording.js'
  *   completes first, the Readout's keep with it; the kept lines, the
  *   lines of what completed, each in the order it settled, then the
  *   stream's line; exit 1;
+ * - the screen goes by itself, before or after a stream's ending: what
+ *   completes first as above, the kept lines, the stream's line, if any,
+ *   then `hexagram-history: the screen failed`, exit 1;
  * - an error that is no port's failure: the kept lines, then it is thrown,
- *   the first one met.
+ *   the first one met, unless the screen went by itself before it.
  *
  * A failed deletion or keep is not an ending: it stays on screen to be
  * tried again, a Recorded Consultation's keep by `r`, with a new
@@ -111,7 +115,8 @@ export async function historyFullScreenRun(
     io.stderr.write(`${failureLine(command, listed)}\n`)
     return { exitCode: 1, interrupted: false }
   }
-  // The first ending wins: the screens' own, or a stream's.
+  // The first ending wins: the screens' own, a stream's, or the screen
+  // gone by itself.
   let settle: ((ending: RunEnding) => void) | undefined
   const ended = new Promise<RunEnding>((settled) => {
     settle = settled
@@ -119,32 +124,45 @@ export async function historyFullScreenRun(
   const streams = watchingStreams(io, command, (line) => {
     settle?.({ by: 'stream', line })
   })
+  const screen = hearingTheScreen(() => {
+    watched.screenGone()
+    settle?.({ by: 'gone' })
+  })
   try {
-    const mounted = io.mountFullScreen({
-      mode,
-      viewer: createElement(JournalBrowser, {
-        listing: listed.listing,
-        steps,
-        colour,
-        wrapWidth: readoutWrapWidth,
-        signals: io.signals,
-        onRecordDiscarded: () => {
-          watched.discarded()
-        },
-        onEnd: (ending) => {
-          watched.stop()
-          settle?.({ by: 'screens', ending })
-        },
-      }),
-    })
+    const mounted = io.mountFullScreen(
+      {
+        mode,
+        viewer: createElement(JournalBrowser, {
+          listing: listed.listing,
+          steps,
+          colour,
+          wrapWidth: readoutWrapWidth,
+          signals: io.signals,
+          onRecordDiscarded: () => {
+            watched.discarded()
+          },
+          onEnd: (ending) => {
+            watched.stop()
+            settle?.({ by: 'screens', ending })
+          },
+        }),
+      },
+      screen.goneByItself,
+    )
     const ending = await ended
     // A Readout being built for a Record, a deletion or a keep already
-    // running is never cut short by a stream's ending; opening and listing
-    // only read, so nothing else is waited for.
-    if (ending.by === 'stream') await watched.idle()
+    // running is never cut short by a stream's ending or the screen going;
+    // opening and listing only read, so nothing else is waited for.
+    if (ending.by !== 'screens') await watched.idle()
+    screen.takenDown()
     await mounted.unmount()
     return {
-      exitCode: endingWith(io, command, ending, watched.record()),
+      exitCode: endingWith(
+        io,
+        command,
+        { ending, screenGone: screen.hasGone() },
+        watched.record(),
+      ),
       interrupted: interruptedBy(ending),
     }
   } finally {

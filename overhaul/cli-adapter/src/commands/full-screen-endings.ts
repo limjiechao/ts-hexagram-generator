@@ -11,8 +11,10 @@ import { journalFailureLine } from '#src/commands/maintenance-reports.js'
 import {
   consultationKeptLine,
   portFailureLine,
+  screenFailedLine,
   type FullScreenCastingCommand,
 } from '#src/commands/plain-casting-wording.js'
+import { hearingTheScreen } from '#src/commands/screen-gone.js'
 import { watchingStreams } from '#src/commands/watching-streams.js'
 import { paletteFor, type Palette } from '#src/readout/palette.js'
 import type {
@@ -34,11 +36,11 @@ import type { ShellSteps } from '#src/viewer/casting-viewer-shell.js'
 /**
  * A casting command's full-screen run: it mounts the Viewer `viewer`
  * draws, its steps watched by `watched`, and waits for the first ending,
- * the Viewer's own or a stream's; after a stream's, a keep running or
- * owed completes first. Then it takes the Viewer down, writes the
- * ending's lines below the restored screen, and gives the exit code and
- * whether the user quit by `Ctrl+C` or a `SIGINT`, every listener it
- * added removed.
+ * the Viewer's own, a stream's, or the screen gone by itself; after
+ * either of the last two, a keep running or owed completes first. Then it
+ * takes the Viewer down, writes the ending's lines below the restored
+ * screen, and gives the exit code and whether the user quit by `Ctrl+C`
+ * or a `SIGINT`, every listener it added removed.
  */
 export async function fullScreenRun(
   io: CommandIo,
@@ -51,7 +53,8 @@ export async function fullScreenRun(
   viewer: (onEnd: (ending: AutomaticEnding) => void) => ReactElement,
 ): Promise<FullScreenOutcome> {
   const { command, colour, watched } = run
-  // The first ending wins: the Viewer's own, or a stream's.
+  // The first ending wins: the Viewer's own, a stream's, or the screen
+  // gone by itself.
   let settle: ((ending: RunEnding) => void) | undefined
   const ended = new Promise<RunEnding>((resolve) => {
     settle = resolve
@@ -59,20 +62,28 @@ export async function fullScreenRun(
   const streams = watchingStreams(io, command, (line) => {
     settle?.({ by: 'stream', line })
   })
+  const screen = hearingTheScreen(() => {
+    watched.screenGone()
+    settle?.({ by: 'gone' })
+  })
   try {
-    const mounted = io.mountFullScreen({
-      mode: run.mode,
-      viewer: viewer((ending) => {
-        // After a stream's ending, a Viewer that failed as it was drawn
-        // is remembered as a step's error is, the first one kept.
-        if (ending.ending === 'threw') watched.remember(ending.error)
-        watched.stop()
-        settle?.({ by: 'viewer', ending })
-      }),
-    })
+    const mounted = io.mountFullScreen(
+      {
+        mode: run.mode,
+        viewer: viewer((ending) => {
+          // After a stream's ending, a Viewer that failed as it was drawn
+          // is remembered as a step's error is, the first one kept.
+          if (ending.ending === 'threw') watched.remember(ending.error)
+          watched.stop()
+          settle?.({ by: 'viewer', ending })
+        }),
+      },
+      screen.goneByItself,
+    )
     const ending = await ended
     // A keep that runs, or that a Readout being built owes, is never cut
-    // short by a stream's ending.
+    // short by a stream's ending or by the screen going.
+    if (ending.by === 'gone') await watched.idle()
     if (ending.by === 'stream') {
       await watched.idle()
       // The Viewer reports a failure it caught meanwhile only as the keep
@@ -87,13 +98,14 @@ export async function fullScreenRun(
         setImmediate(resolve)
       })
     }
+    screen.takenDown()
     await mounted.unmount()
     return {
       exitCode: endingWith(
         io,
         command,
         paletteFor(colour),
-        ending,
+        { ending, screenGone: screen.hasGone() },
         watched.record(),
       ),
       interrupted:
@@ -117,10 +129,11 @@ function quitBy(ending: AutomaticEnding): QuitBy | undefined {
   }
 }
 
-/** How the run ended: as the Viewer ended, or by a stream's line. */
+/** How the run ended: as the Viewer ended, by a stream's line, or the screen gone. */
 type RunEnding =
   | { readonly by: 'viewer'; readonly ending: AutomaticEnding }
   | { readonly by: 'stream'; readonly line: string }
+  | { readonly by: 'gone' }
 
 /** What the steps met, for an ending the Viewer did not choose. */
 interface StepsRecord {
@@ -134,13 +147,17 @@ interface StepsRecord {
 /**
  * Writes the ending's lines to stderr, below the restored screen, and
  * gives its exit code; an error that is no port's failure is thrown after
- * its lines.
+ * its lines. `screenGone` says whether the screen went by itself before
+ * the run took it down: after a stream's ending too, its line comes last.
  */
 function endingWith(
   io: CommandIo,
   command: FullScreenCastingCommand,
   palette: Palette,
-  ending: RunEnding,
+  {
+    ending,
+    screenGone,
+  }: { readonly ending: RunEnding; readonly screenGone: boolean },
   record: StepsRecord,
 ): ExitCode {
   const write = (text: string): void => {
@@ -152,12 +169,14 @@ function endingWith(
     else if (keep?.outcome === 'failed')
       write(journalFailureLine(command, 'written'))
   }
-  if (ending.by === 'stream') {
+  if (ending.by !== 'viewer') {
     if (record.catalogueFailed)
       write(portFailureLine(command, 'the Scripture Catalogue cannot be read'))
     keepLine(record.keep)
-    write(ending.line)
+    if (ending.by === 'stream') write(ending.line)
+    // Only an error met before the screen went is remembered.
     if (record.threw !== undefined) throw record.threw.error
+    if (screenGone) write(screenFailedLine(command))
     return 1
   }
   const viewer = ending.ending
@@ -204,6 +223,11 @@ export function watchedSteps(steps: ShellSteps): {
   readonly record: () => StepsRecord
   /** Remembers an error that is no port's failure, unless one already is. */
   readonly remember: (error: unknown) => void
+  /**
+   * The screen has gone by itself: an error met from now on is not
+   * remembered, since the screen's failure came first.
+   */
+  readonly screenGone: () => void
 } {
   let owed = false
   let keeping = 0
@@ -211,10 +235,11 @@ export function watchedSteps(steps: ShellSteps): {
   let catalogueFailed = false
   let lastKeep: KeepOutcome | undefined
   let threw: { readonly error: unknown } | undefined
+  let screenGone = false
   // Each step's error that is no port's failure is remembered, the first
   // kept, for an ending the Viewer did not choose, then passed on.
   const remembered = (error: unknown): unknown => {
-    threw ??= { error }
+    if (!screenGone) threw ??= { error }
     return error
   }
   let waiting: (() => void)[] = []
@@ -274,6 +299,9 @@ export function watchedSteps(steps: ShellSteps): {
     record: () => ({ catalogueFailed, keep: lastKeep, threw }),
     remember: (error) => {
       remembered(error)
+    },
+    screenGone: () => {
+      screenGone = true
     },
   }
 }

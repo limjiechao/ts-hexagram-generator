@@ -25,12 +25,26 @@ export interface MountedFullScreen {
   /**
    * Takes the Viewer down and gives the terminal back: raw mode off, the
    * screen as it was before the Viewer. It resolves once that is written,
-   * so a line on stderr after it is seen below the shell's history.
+   * so a line on stderr after it is seen below the shell's history. Once
+   * the screen has gone by itself, the terminal is already given back and
+   * it resolves at once, never rejecting.
    */
   readonly unmount: () => Promise<void>
 }
 
-export type MountFullScreen = (screen: FullScreen) => MountedFullScreen
+/**
+ * Draws `screen`. `goneByItself` is called at most once, and only should
+ * the screen go before `unmount` is called: Ink caught an error thrown
+ * outside the screen's own boundary, or Ink closed it for any other
+ * reason of its own. By then the terminal is given back. It is never
+ * called for a screen taken down by `unmount`, nor as the process exits.
+ * The run hears it as an ending, the screen failing (CLI manual, section
+ * 6.1).
+ */
+export type MountFullScreen = (
+  screen: FullScreen,
+  goneByItself: () => void,
+) => MountedFullScreen
 
 /**
  * How a full-screen run ended, as Home needs to know it: its exit code,
