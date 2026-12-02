@@ -8895,3 +8895,23 @@ process)`. Home and hexagram-history are left out of the full-screen
   net lands.
 - Reason: R-306, R-521, R-530, R-612 Q-6, Q-9, R-621 Q-26, R-633.
 - Folded into: not yet
+
+### R-635: the audit's proposed Matters approved; ratified manuals citable in source comments
+
+- Date: 2026-12-03
+- Raised in: M-022's PR (#78), the owner's questions after landing
+- Ruled by: owner
+- Owner's words: "> 1. Approve or decline the proposed Matters M-039, M-040
+  and M-041 from the audit. Approve. > 2. Should the source-comment rule in
+  AGENTS.md allow citing ratified manuals? Allow."
+- Ruling: (1) M-039 (direct tests of `processIo` and `journalFolder()`),
+  M-040 (a root-harness row over a temporary Journal, keep then export a
+  PDF) and M-041 (a pseudo-terminal row for the full-screen launch) are
+  approved as pending Phase 4b Matters; Phase 4b's budget rises from 8 to
+  11 Matters. Each is drafted and its Tier-A surface ratified before it
+  starts (M-040's fit with R-521; M-041's new dependency). (2) Source
+  comments may cite ratified user manuals as well as ADRs and glossary
+  terms; plans, Matters, Rulings, Minutes and reviews stay uncitable.
+- Reason: R-612 Q-12; the library's tiers (a ratified manual is
+  authoritative); existing source already cites the CLI manual.
+- Folded into: ADR-0042 (amendment 2026-12-03); AGENTS.md; `docs/agents/clerk.md`; MATTERS.md (M-039 to M-041, Phase 4b)
