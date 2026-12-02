@@ -2,6 +2,7 @@ import type { Buffer } from 'node:buffer'
 import { spawn } from 'node:child_process'
 import path from 'node:path'
 import process from 'node:process'
+import { setTimeout } from 'node:timers'
 import { fileURLToPath } from 'node:url'
 
 import { bundledScriptureCatalogue } from '@hexagram/catalogue-bundled/bundled-scripture-catalogue'
@@ -809,6 +810,230 @@ describe('a Viewer that fails as it is drawn, caught by its own boundary', () =>
         await expectKept(journalFolder)
       },
     )
+  })
+
+  describe('while a write is held, then a SIGINT', () => {
+    it('Record, its keep held: ignored; the kept line, then hexagram’s screen line, exit 1, not interrupted', async () => {
+      const journalFolder = await temporaryJournal()
+      const held = withKeepHeld(
+        portsOver({ journalFolder, draws: idDraws }, []),
+      )
+      const started = startRun(recordRun(held.ports))
+      const form = await recordFormAt(started, 0)
+      await fillWeir(form)
+      form.stdin.write(ENTER)
+      await held.started
+      crashViewer(form, crash)
+      started.terminal.interrupt()
+      await yieldMacrotask()
+      expect(started.terminal.stderr()).toBe('')
+      held.release()
+
+      expect(await ended(started)).toEqual({ exitCode: 1, interrupted: false })
+      expect(started.terminal.stderr()).toBe(
+        keptLineOf(journalFolder, weirRecorded()) + screenFailed('hexagram'),
+      )
+      expect(await keptConsultations(journalFolder)).toStrictEqual([
+        weirRecorded(),
+      ])
+    })
+
+    it('hexagram-history, a Recorded Consultation’s keep held: ignored; the kept line, then the screen line, exit 1, not interrupted', async () => {
+      const journalFolder = await temporaryJournal()
+      const held = withKeepHeld(
+        portsOver({ journalFolder, draws: idDraws }, []),
+      )
+      const started = startRun(historyRun(held.ports))
+      const list = await screenAt(started, 0)
+      list.stdin.write('r')
+      await waitFor(() => expect(list.plain()).toContain(recordTitle))
+      await yieldMacrotask()
+      await fillWeir(list)
+      list.stdin.write(ENTER)
+      await held.started
+      crashViewer(list, crash)
+      started.terminal.interrupt()
+      await yieldMacrotask()
+      expect(started.terminal.stderr()).toBe('')
+      held.release()
+
+      expect(await ended(started)).toEqual({ exitCode: 1, interrupted: false })
+      expect(started.terminal.stderr()).toBe(
+        keptLineOf(journalFolder, weirRecorded()) +
+          screenFailed('hexagram-history'),
+      )
+      expect(await keptConsultations(journalFolder)).toStrictEqual([
+        weirRecorded(),
+      ])
+    })
+
+    it('hexagram-history, a deletion held that succeeds: ignored; the screen line alone, exit 1, not interrupted, the file gone', async () => {
+      const journalFolder = await temporaryJournal()
+      const ports = portsOver({ journalFolder }, [])
+      await ports.consultationStore.keep(expectedConsultation())
+      const held = withRemoveHeld(ports)
+      const started = startRun(historyRun(held.ports))
+      const list = await screenAt(started, 0)
+      list.stdin.write(CTRL_D)
+      await waitFor(() => {
+        expect(list.plain()).toContain(deleteConsultationWording.title)
+        expect(list.plain()).toContain(deleteConsultationWording.prompt)
+      })
+      await waitForReady(list.onConfirmationReady)
+      list.stdin.write('y')
+      await held.started
+      crashViewer(list, crash)
+      started.terminal.interrupt()
+      await yieldMacrotask()
+      expect(started.terminal.stderr()).toBe('')
+      held.release()
+
+      expect(await ended(started)).toEqual({ exitCode: 1, interrupted: false })
+      expect(started.terminal.stderr()).toBe(screenFailed('hexagram-history'))
+      expect(await filesIn(journalFolder)).not.toContain(
+        consultationFileName(expectedConsultation()),
+      )
+      expect(await keptConsultations(journalFolder)).toEqual([])
+    })
+  })
+
+  describe('while the Readout is built, held', () => {
+    const bug = new Error('an invented bug in building the Readout')
+
+    /**
+     * The ports with the Catalogue's passages held, so the Record's
+     * Readout is held as it is built: `started` settles as they are asked
+     * for, and they are answered once `release` is called, by the bundled
+     * Catalogue or, `build: 'throws'`, by a list that throws at its first
+     * use, an error that is no port's failure. Every keep the Store starts
+     * is in `keeps`, so a row can wait for any of them to settle.
+     */
+    function withBuildHeld(
+      journalFolder: string,
+      build: 'succeeds' | 'throws',
+    ) {
+      const started = deferred()
+      const released = deferred()
+      const keeps: Promise<unknown>[] = []
+      const ports = portsOver(
+        {
+          journalFolder,
+          draws: idDraws,
+          scriptureCatalogue: {
+            ...bundledScriptureCatalogue,
+            passageTexts: async (
+              ...args: Parameters<typeof bundledScriptureCatalogue.passageTexts>
+            ) => {
+              started.settle()
+              await released.promise
+              return build === 'throws'
+                ? throwingList(bug)
+                : bundledScriptureCatalogue.passageTexts(...args)
+            },
+          },
+        },
+        [],
+      )
+      const store = ports.consultationStore
+      return {
+        ports: {
+          ...ports,
+          consultationStore: {
+            ...store,
+            keep: (consultation: Parameters<typeof store.keep>[0]) => {
+              const keeping = store.keep(consultation)
+              keeps.push(keeping)
+              return keeping
+            },
+          },
+        },
+        started: started.promise,
+        release: released.settle,
+        keeps,
+      }
+    }
+
+    /** Released: any step the build's answer starts has run, and any keep settled. */
+    async function releasedAndSettled(held: ReturnType<typeof withBuildHeld>) {
+      held.release()
+      await yieldMacrotask()
+      await Promise.allSettled(held.keeps)
+    }
+
+    it.each([
+      {
+        build: 'throws' as const,
+        shown: 'throws an error no port gave',
+      },
+      { build: 'succeeds' as const, shown: 'succeeds' },
+    ])(
+      'Record, the screen failing as it is drawn; the build then $shown: hexagram’s screen line alone, exit 1, not interrupted, nothing kept',
+      async ({ build }) => {
+        const journalFolder = await temporaryJournal()
+        const held = withBuildHeld(journalFolder, build)
+        const started = startRun(recordRun(held.ports))
+        const form = await recordFormAt(started, 0)
+        await fillWeir(form)
+        form.stdin.write(ENTER)
+        await held.started
+        crashViewer(form, crash)
+        await yieldMacrotask()
+        await releasedAndSettled(held)
+
+        expect(await ended(started)).toEqual({
+          exitCode: 1,
+          interrupted: false,
+        })
+        expect(started.terminal.stderr()).toBe(screenFailed('hexagram'))
+        expect(await filesIn(journalFolder)).toEqual([])
+      },
+    )
+
+    it('hexagram-history’s Record, the screen failing as it is drawn; the build then throws an error that is no port’s failure: the screen line alone, exit 1, not interrupted, nothing kept', async () => {
+      const journalFolder = await temporaryJournal()
+      const held = withBuildHeld(journalFolder, 'throws')
+      const started = startRun(historyRun(held.ports))
+      const list = await screenAt(started, 0)
+      list.stdin.write('r')
+      await waitFor(() => expect(list.plain()).toContain(recordTitle))
+      await yieldMacrotask()
+      await fillWeir(list)
+      list.stdin.write(ENTER)
+      await held.started
+      crashViewer(list, crash)
+      await yieldMacrotask()
+      await releasedAndSettled(held)
+
+      expect(await ended(started)).toEqual({ exitCode: 1, interrupted: false })
+      expect(started.terminal.stderr()).toBe(screenFailed('hexagram-history'))
+      expect(await filesIn(journalFolder)).toEqual([])
+    })
+
+    it('Record, its screen gone by itself; the build then succeeds: hexagram’s screen line alone, exit 1, not interrupted, nothing kept', async () => {
+      const journalFolder = await temporaryJournal()
+      const held = withBuildHeld(journalFolder, 'succeeds')
+      const started = startRun(recordRun(held.ports))
+      const form = await recordFormAt(started, 0)
+      await fillWeir(form)
+      form.stdin.write(ENTER)
+      await held.started
+      started.going.go(0)
+      await yieldMacrotask()
+      await releasedAndSettled(held)
+
+      // A run that waits for a keep the gone screen never starts would
+      // hang: bounded, so it fails with its reason instead.
+      const hung = deferred()
+      const timer = setTimeout(hung.settle, 5000)
+      const outcome = await Promise.race([
+        ended(started),
+        hung.promise.then(() => 'the run did not end within 5 s'),
+      ])
+      clearTimeout(timer)
+      expect(outcome).toEqual({ exitCode: 1, interrupted: false })
+      expect(started.terminal.stderr()).toBe(screenFailed('hexagram'))
+      expect(await filesIn(journalFolder)).toEqual([])
+    })
   })
 })
 
