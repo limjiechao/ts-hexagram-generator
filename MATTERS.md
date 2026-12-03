@@ -743,7 +743,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-033: The Playground in two panes, with the legacy keys
 
-- Status: pending
+- Status: in-progress
 - Phase: 4c
 - Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
 - Scope: The legacy side-by-side Figures as the input, with arrows to changed Lines and pulsing Moving Lines; two bordered panes, `E` and `V`; the Line keys of R-620 (2); the Record form's Line input follows. About 300 to 450 lines, in slices.
