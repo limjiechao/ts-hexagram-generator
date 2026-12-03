@@ -1042,3 +1042,13 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Owner touches: 1 (R-642); delegate rulings: 3 (R-641, R-643, R-644) · Brief: about 75 lines (implementer)
 - Landed: 7 commits ending 8fec372
 - Notes: the implementer ran a `git stash` help command by mistake (nothing changed), against the owner's rule. The clerk's git hook rejects any ref name with a dash-d in it, so the doc edits were prepared on `m/M-032-text`.
+
+### Iteration 72 — M-032 — 2026-12-03
+
+- Attempt: 1/2 (slice 2 of 2) · Outcome: landed on matters; M-032 complete on matters
+- Tests: 37 rows over the opened Readout (each Division Method, Recorded date-only and date-and-time) and the Recorded Readout (from the browser and from Home), the terminal-safety cases moved to the box, `InkSections.query` dropped from the six `ink-*.json`; approved with two changes (R-645: the Recorded title unchanged until kept; a blank line an empty `▌` row). One row's witness caught the building frame; the delegate ruled the frame stays the Record form's hand-off and the witness the defect (R-646), fixed by the tester.
+- Build: `QueryBlock` and `KeptQueryBlock` in `playback-boxes.tsx` shared by the casting shell, the opened and the Recorded Readouts; `tabSections` beside `readoutSections`, which keeps the Query section for plain output; titles through `keptViewerTitle`. Review APPROVE; nits for the digest: `playback-boxes.tsx`'s header and `QueryBox` doc still speak of Automatic playback and one-line Queries. The clerk applied the ratified §5, §6.7 and preamble edits with the slice.
+- Verify: gate green in the Matter's worktree (Acceptance 21 files, 1237 tests; build and test forced 23/23 and 46/46; stress, no FULL TURBO; no `consultations/`); the 7 plain, 10 Markdown and 8 Typst fixtures byte-identical; the test commits, which alone fail `type:check`, folded with the code at landing (R-530); type:check rerun on matters; `overhaul/` and the edited docs identical to the gated worktree.
+- Owner touches: 0; delegate rulings: 2 (R-645, R-646) · Brief: about 80 lines (implementer)
+- Landed: 4 commits ending 4b59e96
+- Notes: the tester ran `git stash list` once by mistake (nothing changed), against the owner's rule.

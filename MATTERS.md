@@ -739,7 +739,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 - Free to choose: how the kept stage or the shell carries the Query and Divined At; where the heading is drawn; how the heading word reaches the screen from the one wording table; how the title is composed from today's constants; private names, comments, test helpers (R-641 Q-10).
 - Acceptance: `test -f overhaul/cli-adapter/tests/viewer/query-block.test.tsx && pnpm type:check && pnpm lint:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/viewer/query-block.test.tsx tests/viewer/query-box.test.tsx tests/viewer/automatic-viewer.test.tsx tests/viewer/virtual-viewer.test.tsx tests/viewer/manual.test.tsx tests/viewer/physical-short-terminal.test.tsx tests/viewer/random.test.tsx tests/viewer/interactive.test.tsx tests/viewer/manual-run.test.tsx tests/viewer/browse.test.tsx tests/viewer/record-form.test.tsx tests/viewer/record-run.test.tsx tests/viewer/readout.test.tsx tests/viewer/viewer-wording.test.ts tests/viewer/home.test.tsx tests/viewer/home-flow.test.ts tests/commands/frame.test.ts tests/ink-section-fixtures.test.ts tests/readout-query.test.ts tests/plain-readout-fixtures.test.ts tests/markdown-file-fixtures.test.ts` (R-641 Q-9, R-642). Slices: 1 the casting screens and Physical's height; 2 the opened and Recorded Readouts, `InkSections` and the six fixtures.
 - Open questions: none (R-642).
-- Commits: slice 1 ending 8fec372
+- Commits: slice 1 ending 8fec372; slice 2 ending 4b59e96 (complete on matters)
 
 ### M-033: The Playground in two panes, with the legacy keys
 
