@@ -42,18 +42,20 @@ export const lineColour = (line: FigureLine, palette: Palette): string =>
   line.change === 'moving' ? palette.moving : palette.emphasis
 
 /** The Lines top-down, as they are drawn. */
-const topDown = (figure: HexagramFigure): readonly FigureLine[] =>
-  figure.lines.toReversed()
+const topDown = (figure: {
+  readonly lines: readonly FigureLine[]
+}): readonly FigureLine[] => figure.lines.toReversed()
 
 /**
  * The Transformation tab's Line rows: each Line of the Standing Hexagram
  * beside the Line it becomes in the Emerging Hexagram, an arrow joining a
  * Moving Line to its Changed Line, the Emerging cell starting at
- * `emergingColumn`.
+ * `emergingColumn`. Only the Figures' Lines are read, so the Playground
+ * draws them before a Readout is built.
  */
 export function transformationRows(
-  standing: HexagramFigure,
-  emerging: HexagramFigure,
+  standing: { readonly lines: readonly FigureLine[] },
+  emerging: { readonly lines: readonly FigureLine[] },
   palette: Palette,
   emergingColumn: number,
 ): readonly string[] {

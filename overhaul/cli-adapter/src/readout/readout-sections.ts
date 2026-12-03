@@ -125,8 +125,19 @@ export const numberAndNames = (
     .join(' ')
 
 /** The Emerging column starts at least this far right, and its cells this far past the widest Standing cell. */
-const emergingColumnAtLeast = 46
+export const emergingColumnAtLeast = 46
 const columnGap = 4
+
+const standingTitle = '  Standing Hexagram'
+const emergingTitle = 'Emerging Hexagram'
+
+/** The headings over the two Figures, the Emerging one's at `emergingColumn`. */
+export const transformationHeadings = (
+  palette: Palette,
+  emergingColumn: number,
+): string =>
+  `${palette.heading}${padToColumn(standingTitle, emergingColumn)}${palette.reset}` +
+  `${palette.heading}${emergingTitle}${palette.reset}`
 
 /** One row of the Transformation tab below its Lines: a cell for each Hexagram. */
 interface NameRow {
@@ -180,7 +191,6 @@ export function transformationGrid(
   palette: Palette,
 ): string {
   const { reset } = palette
-  const standingTitle = '  Standing Hexagram'
   const rows = nameRows(standing, emerging)
   // Names are shown whole, never cut, so long Translations push the
   // Emerging column right rather than misalign it.
@@ -190,11 +200,8 @@ export function transformationGrid(
     ...rows.map((row) => textWidth(`  ${row.standing}`)),
   )
   const emergingColumn = Math.max(emergingColumnAtLeast, widest + columnGap)
-  const headings =
-    `${palette.heading}${padToColumn(standingTitle, emergingColumn)}${reset}` +
-    `${palette.heading}Emerging Hexagram${reset}`
   return [
-    headings,
+    transformationHeadings(palette, emergingColumn),
     transformationRows(standing, emerging, palette, emergingColumn).join('\n'),
     rows
       .map(
@@ -203,6 +210,33 @@ export function transformationGrid(
       )
       .join('\n'),
   ].join('\n\n')
+}
+
+// oxlint-disable-next-line no-control-regex
+const escapeCodes = /\u001B\[[\d;]*m/gu
+
+/**
+ * What a Transformation tab, as `transformationSections` builds it, draws
+ * below its Line rows: the column its Emerging cells start at, and the
+ * rows naming the two Hexagrams, as drawn. The Playground's Lines pane
+ * draws them under its own Line rows, so its names are always the tab's
+ * (CLI manual, section 6.6). Text not built so names nothing, and its
+ * column is the least.
+ */
+export function transformationTabNames(section: string): {
+  readonly emergingColumn: number
+  readonly rows: readonly string[]
+} {
+  // The tab's rows: its title, a blank, the headings, a blank, the six
+  // Line rows, a blank, then the names.
+  const rows = section.split('\n')
+  const headings = (rows[2] ?? '').replaceAll(escapeCodes, '')
+  const at = headings.indexOf(emergingTitle)
+  if (at === -1) return { emergingColumn: emergingColumnAtLeast, rows: [] }
+  return {
+    emergingColumn: textWidth(headings.slice(0, at)),
+    rows: rows.slice(11),
+  }
 }
 
 function transformationSection(
