@@ -40,8 +40,18 @@ Home (`hexagram`):
 - Physical Division is refused on a terminal under 34 rows, with a note
   naming the height needed and the height there is; the legacy app opened it
   and drew it broken (a legacy defect; §2, §6.5, ADR-0010).
-- At 80 × 24 the whole menu fits; the legacy app clipped its top and two of
-  its items (a legacy defect).
+- The banner names its Hexagram by its number and by its names as the Editions
+  give them, one row each, in place of the legacy Chinese name and its
+  Wade-Giles and Wilhelm–Baynes row (R-519, R-636).
+- The menu's items use the glossary's terms,
+  `Cast a Consultation · Virtual Division` in place of
+  `New interactive consultation`, and so on (R-331).
+- On a short terminal the block-letter wordmark goes first, then the blank rows
+  between blocks shrink to one, then the divider and the English tagline go,
+  then the names, then the Chinese name and tagline, and last the Figure; the
+  title, menu and footer stay. On a terminal under 45 columns the wordmark is
+  left out and other rows are cut at their end. At 80 × 24 the whole menu fits;
+  the legacy app clipped its top and two of its items (a legacy defect).
 
 The casting screens:
 
@@ -399,16 +409,24 @@ command ever exits 13.
 
 ### 6.2 `hexagram`: Home
 
-Opens a banner and a menu leading to the other commands: casting with each
-Division Method, recording (6.8), browsing, and the Playground. It takes the
-casting options of section 7 and passes them on. All six command names are
-kept for parity; on-screen text uses the glossary terms (R-331).
+Opens on a title line, `hexagram`, over the product's identity, a banner and a
+menu, centred on the screen. The banner draws a Hexagram at random each time
+Home opens, each Line with its Line Value, and under it the Hexagram's number
+and its names, one row for each Edition the Reading Preference shows. For half
+of each cycle it stands still; then its Moving Lines show as 6 or 9 with their
+marks and, with colour, pulse red; the next cycle starts from the Emerging
+Hexagram. Without colour the banner stands still, its Moving Lines shown as 6
+or 9 with their marks. The menu leads to the other commands: casting with each
+Division Method, recording (6.8), browsing, and the Playground. `↑` and `↓`
+move, wrapping; `Enter` opens; `Escape` and `Ctrl+C` quit. It takes the casting
+options of section 7 and passes them on. All six command names are kept for
+parity; on-screen text uses the glossary terms (R-331).
 
 - Normal ending: the user quits from the menu. Exit 0.
-- Abnormal ending: stdout is not a TTY, or `CI` is set (6.1). Exit 1.
-- Abnormal ending: the Scripture Catalogue cannot be read for the banner's
-  names: `hexagram: the Scripture Catalogue cannot be read` on stderr, before
-  the menu opens. Exit 1.
+- Abnormal endings, each on stderr with exit 1: stdout is not a TTY, or
+  `CI` is set (6.1); the Scripture Catalogue cannot be read for the banner's
+  names (`hexagram: the Scripture Catalogue cannot be read`), before the menu
+  opens.
 
 ### 6.3 `hexagram-random`: cast with Automatic Division
 
