@@ -9219,3 +9219,16 @@ the Line.`
 - Reason: R-647 Q-7, Q-8 (the run is the Playground's), Q-13; R-597 (4);
   R-602 Q-46; manual §6.8; AGENTS.md §6, §7; ADR-0012.
 - Folded into: not yet
+
+### R-650: an M-031 footer row the M-033 keys make untrue; Q-M-033-23
+
+- Date: 2026-12-03
+- Raised in: M-033 slice 1's implementer
+- Ruled by: delegate (R-423)
+- Ruling: A. In `record-footer.test.tsx`'s "types or sets nothing" table
+  the `↓ on Line 1` case becomes `Space on an unset Line` (key `SPACE`);
+  the rest of the table and its body stay.
+- Reason: R-647 Q-7, Q-13 (`↓` wraps to Line 6; `Space` only flips a set
+  Line), R-649 Q-19 (choosing a Line clears the refusal); R-597 (4) and
+  R-637 Q-2 keep a Transformation-field no-op on both routes; ADR-0012.
+- Folded into: not yet
