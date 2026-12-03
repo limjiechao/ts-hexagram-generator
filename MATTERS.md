@@ -731,7 +731,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-032: The Query block and the Divined At
 
-- Status: pending
+- Status: in-progress
 - Phase: 4c
 - Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
 - Scope: The casting screens draw the legacy four-row Query block from the first frame, so nothing shifts when the last Line completes; the Divined At moves to the title line.
