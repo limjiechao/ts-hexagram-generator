@@ -9414,3 +9414,22 @@ lost.` Q-33 A: the names drop when keeping them would leave the Readout
   type-check (R-655); M-034's budget about 1,000 to 1,300 lines.
 - Reason: R-618, R-620 (1 A), R-636, R-350, ADR-0014, ADR-0037, ADR-0047.
 - Folded into: not yet
+
+### R-658: M-034 slice 1's tests; Q-M-034-22 to -24
+
+- Date: 2026-12-03
+- Raised in: M-034 slice 1's tester (fa37777)
+- Ruled by: delegate (R-423)
+- Ruling: the tests are approved with changes: (1) the all-64-Hexagrams
+  row's callback typed `7 | 8`; (2) the frame shown without colour also
+  pins its roles, the Moving Line `moving-bright`; (3) a new row: the core
+  gives the Standing Hexagram to name, the same in both halves of a cycle
+  and the Emerging Hexagram once the cycle ends. Q-22 a: without colour the
+  Moving Lines are drawn bright, so bold, as the pulsing half's first
+  frame. Q-23 a: the forced pick is clamped as legacy; the `[0, 1)`
+  contract is trusted elsewhere. Q-24 b, amended: the core returns the
+  Standing Hexagram to name, pinned in slice 1. Later slices pin that the
+  no-colour opening is this frame, with the frame count kept in the core
+  only.
+- Reason: R-656 Q-5, Q-6, Q-10 and Q-20; ADR-0010; AGENTS.md rules 5 and 6.
+- Folded into: not yet
