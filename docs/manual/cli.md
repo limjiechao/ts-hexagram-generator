@@ -540,7 +540,8 @@ Endings:
   and from `hexagram-history`, with three fields: the Query, Divined At (a
   date, or a date and time), and the six Line Values, set as in the
   Playground. Enter keeps a Recorded Consultation and opens its Readout. A
-  blank Query, or a Divined At that is not a valid date, is refused inline.
+  blank Query, or a Divined At that is not a valid date, is refused, and the
+  bottom line says why.
 - **Export** (R-347). `hexagram-history --export <path>`, with an optional
   `--filter <text>`, writes a Readout of each matching Consultation in the
   browse list's order and in the Reading Preference given (section 7). The
