@@ -765,7 +765,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 - Acceptance: `test -f overhaul/cli-adapter/tests/viewer/home-banner.test.ts && test -f overhaul/cli-adapter/tests/viewer/home-layout.test.tsx && pnpm type:check && pnpm lint:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/viewer/home-banner.test.ts tests/viewer/home-layout.test.tsx tests/viewer/home.test.tsx tests/viewer/home-flow.test.ts tests/viewer/home-handoff.test.tsx tests/viewer/screen-crash.test.tsx tests/commands/root-script-full-screen.test.ts tests/commands/frame.test.ts tests/commands/cutover.test.ts`
 - Slices: (1) the pure banner core and `home-banner.test.ts`; (2) the run: the names read once with their Catalogue failure, `random` and the pace passed in, the `touched` rows, the first-frame harness and the root-script row, §7 and §6.2's ending; (3) the screen: title, identity, centring, banner drawing and pulse, focus bar, key line, blank bottom line, drop ladder, `home-layout.test.tsx`, the `home.test.tsx` rewrites, §6.2, the preamble and ADR-0014's amendment, in commits that each type-check.
 - Open questions: none yet.
-- Commits: slice 1 0509cbe (the banner core)
+- Commits: slice 1 0509cbe (the banner core); slice 2 1bc9e74, 0433064, a1e8d52 (the run)
 
 ### M-035: `Esc` named by its destination
 
