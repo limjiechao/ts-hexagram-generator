@@ -9201,3 +9201,21 @@ the Line.`
 - Reason: the legacy pulse was never drawn (R-647); 80×24 keeps working
   with two or more Translations; ADR-0010.
 - Folded into: not yet
+
+### R-649: M-033 slice 1's tests approved with changes; Q-M-033-18 to -22
+
+- Date: 2026-12-03
+- Raised in: M-033 slice 1's tester (3cfd7538) and four cases it left unpinned
+- Ruled by: delegate (R-423)
+- Ruling: Q-22 approved with changes: the "Space on an unset Line" row
+  presses `Shift+Tab Space ↑ 9` and asserts Line 2 is 9 and Line 1 still
+  unset; three rows added as below. Q-18 A: in the Record form each
+  further digit on Line 6 sets it again (red row: from Line 5, `9 8 7 →`
+  leaves Line 5 at 9, Line 6 at 9). Q-19 A: choosing a Line with `↑`/`↓`
+  clears the refusal shown after Enter, like any change (red row: `↑` on
+  Line 6 clears it). Q-20 A: a pasted run of digits in one chunk sets
+  nothing, in the form and in the Playground's Lines (green guard row).
+  Q-21 A: `Shift`+arrows act as the plain arrows in the form; no row.
+- Reason: R-647 Q-7, Q-8 (the run is the Playground's), Q-13; R-597 (4);
+  R-602 Q-46; manual §6.8; AGENTS.md §6, §7; ADR-0012.
+- Folded into: not yet
