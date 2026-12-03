@@ -623,6 +623,21 @@ describe('the run: an item, its own command’s run', () => {
     ).toEqual([])
   })
 
+  it('Explore: Escape in the Playground’s Readout pane brings Home back, Explore focused', async () => {
+    const started = start({ ports: catalogueOnly })
+    const home = await screenAt(started, 0)
+    await press(home, ...downTo('explore'))
+    home.stdin.write(ENTER)
+    const playground = await screenAt(started, 1)
+    await press(playground, 'V')
+    playground.stdin.write(ESCAPE)
+    const again = await screenAt(started, 2)
+    expect(playground.unmounted()).toBe(true)
+    expect(focusedIn(again.plain())).toBe('explore')
+    again.stdin.write(ESCAPE)
+    expect(await ended(started)).toBe(0)
+  })
+
   it.each([
     {
       key: 'Ctrl+C',

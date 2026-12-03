@@ -67,19 +67,22 @@ import {
   ARROW_LEFT,
   ARROW_RIGHT,
   ARROW_UP,
+  BACKSPACE,
   CTRL_C,
   ESCAPE,
   SHIFT_ARROW_DOWN,
   SHIFT_ARROW_LEFT,
   SHIFT_ARROW_RIGHT,
   SHIFT_ARROW_UP,
+  SPACE,
+  TAB,
 } from '../support/keystrokes.js'
 import { brokenPipe } from '../support/plain-casting-ports.js'
 import { inkSectionsFixture } from '../support/readout-cases.js'
 
 // `hexagram-playground` (CLI manual, sections 5 and 6.6), in three parts.
-// First, Ink's own parse of the shifted arrows the Playground chooses a
-// Line with. Then the screen, `Playground`, drawn by ink-testing-library
+// First, Ink's own parse of the shifted arrows, which act as the plain
+// arrows in both panes. Then the screen, `Playground`, drawn by ink-testing-library
 // over invented sections that name the Transformation they stand for,
 // and steps the test controls. Then the run, `playgroundFullScreenRun`
 // and the command's entry point, driven in process on a recording
@@ -104,6 +107,12 @@ const controlCharacter = /[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/u
 
 const linePositions: readonly LinePosition[] = [1, 2, 3, 4, 5, 6]
 
+const FORWARD_DELETE = '\u001B[3~'
+const PAGE_UP = '\u001B[5~'
+const PAGE_DOWN = '\u001B[6~'
+const HOME = '\u001B[H'
+const END = '\u001B[F'
+
 /** Writes each key, a macrotask apart, as a person types them. */
 async function press(
   target: { readonly stdin: { readonly write: (data: string) => void } },
@@ -116,14 +125,11 @@ async function press(
 }
 
 /**
- * The keys that set the Lines from the opening's six 7s to `values`, Line 1
- * first: a Line already 7 is left as it is.
+ * The keys that set the Lines from the opening's six 7s to `values`: the
+ * six digits typed from Line 1, each choosing the Line above.
  */
 function keysFor(values: Transformation): readonly string[] {
-  return values.flatMap((value, index) => [
-    ...(index > 0 ? [SHIFT_ARROW_UP] : []),
-    ...(value === 7 ? [] : [String(value)]),
-  ])
+  return values.map(String)
 }
 
 // --- Ink's parse of the shifted arrows ------------------------------------
@@ -404,8 +410,9 @@ describe('the screen: its frame', () => {
     expect(screen.plain()).not.toContain('<4>')
   })
 
-  it('the digits 1 to 3 jump to their tab, and set no Line', async () => {
+  it('in the Readout pane, the digits 1 to 3 jump to their tab, and set no Line', async () => {
     const screen = await mountPlayground()
+    await press(screen, 'V')
     for (const [digit, title] of [
       ['3', 'EMERGING 777777'],
       ['1', 'TRANSFORMATION 777777'],
@@ -420,24 +427,29 @@ describe('the screen: its frame', () => {
       expect(screen.plain()).toContain(recordLine(position, 7))
   })
 
-  it('opens on the Transformation tab, <1>', async () => {
+  it('opens the Readout pane on the Standing Hexagram tab, 2', async () => {
     const screen = await mountPlayground()
-    expect(screen.plain()).toContain('TRANSFORMATION 777777')
-    expect(screen.plain()).not.toContain('STANDING 777777')
-    expect(screen.plain()).not.toContain('EMERGING 777777')
-  })
-
-  it('the digits 4, 5 and 0 change no tab, set no Line and ask for no Readout', async () => {
-    const screen = await mountPlayground()
-    await press(screen, '2')
-    await waitFor(() => expect(screen.plain()).toContain('STANDING 777777'))
-    await press(screen, '4', '5', '0')
     expect(screen.plain()).toContain('STANDING 777777')
     expect(screen.plain()).not.toContain('TRANSFORMATION 777777')
     expect(screen.plain()).not.toContain('EMERGING 777777')
-    for (const position of linePositions)
-      expect(screen.plain()).toContain(recordLine(position, 7))
-    expect(screen.readout).not.toHaveBeenCalled()
+  })
+
+  it('in the Lines pane, the digits 4, 5 and 0 set no Line and choose no other', async () => {
+    const screen = await mountPlayground()
+    await press(screen, '4', '5', '0', '9')
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 977777'))
+    expect(vi.mocked(screen.readout).mock.calls).toEqual([[[9, 7, 7, 7, 7, 7]]])
+  })
+
+  it('in the Readout pane, the digits 4, 5 and 0 change no tab, set no Line and ask for no Readout', async () => {
+    const screen = await mountPlayground()
+    await press(screen, 'V', '3')
+    await waitFor(() => expect(screen.plain()).toContain('EMERGING 777777'))
+    await press(screen, '4', '5', '0', 'E', '8')
+    await waitFor(() => expect(screen.plain()).toContain('EMERGING 877777'))
+    expect(screen.plain()).not.toContain('TRANSFORMATION 877777')
+    expect(screen.plain()).not.toContain('STANDING 877777')
+    expect(vi.mocked(screen.readout).mock.calls).toEqual([[[8, 7, 7, 7, 7, 7]]])
   })
 
   it('at 40 columns, each Line takes one row and the Lines’ hint one row, cut at its end', async () => {
@@ -495,10 +507,10 @@ describe('the screen: its frame', () => {
       },
     })
     expect(colourParameters(screen.frame())).toEqual([])
-    screen.stdin.write('2')
+    await press(screen, 'V', '3')
     await waitFor(() =>
       expect(screen.plain()).toContain(
-        plainFrame(sections.standing).split('\n')[0] ?? '',
+        plainFrame(sections.emerging).split('\n')[0] ?? '',
       ),
     )
     expect(colourParameters(screen.frame())).toEqual([])
@@ -511,6 +523,19 @@ describe('the screen: its frame', () => {
     expect(screen.plain()).not.toMatch(controlCharacter)
   })
 })
+
+/** Mounts the Playground over a Standing Hexagram tab long enough to scroll. */
+const tallPlayground = () =>
+  mountPlayground({
+    opening: invented([7, 7, 7, 7, 7, 7], { rows: 80 }),
+    readout: buildingSteps(() => ({ rows: 80 })),
+    columns: 100,
+    rows: 30,
+  })
+
+/** The first row the Readout pane's tab shows, read once it is active. */
+const firstRowShown = (screen: Mounted): number =>
+  statusOf(screen.plain(), verticalStatus).first
 
 describe('the screen: choosing and setting a Line', () => {
   it.each([6, 8, 9] as const)(
@@ -527,20 +552,40 @@ describe('the screen: choosing and setting a Line', () => {
     },
   )
 
-  it('7 on Line 1 as it opens changes nothing and asks for nothing', async () => {
+  it('7 on Line 1 as it opens changes no Line Value, asks for nothing, and chooses Line 2', async () => {
     const screen = await mountPlayground()
-    await press(screen, '7')
-    expect(screen.readout).not.toHaveBeenCalled()
+    await press(screen, '7', '9')
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 797777'))
+    expect(vi.mocked(screen.readout).mock.calls).toEqual([[[7, 9, 7, 7, 7, 7]]])
   })
 
-  it('Shift+↑ chooses the Line above, and the marker follows it', async () => {
+  it('a digit sets the chosen Line and chooses the Line above', async () => {
     const screen = await mountPlayground()
-    const unmarked = markerOf(screen, 2, 7)
-    const marked = markerOf(screen, 1, 7)
-    await press(screen, SHIFT_ARROW_UP)
-    await waitFor(() => expect(markerOf(screen, 2, 7)).toBe(marked))
-    expect(markerOf(screen, 1, 7)).toBe(unmarked)
-    await press(screen, '8')
+    await press(screen, '9', '8')
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 987777'))
+  })
+
+  it('six digits typed from Line 1 set the six Lines in turn', async () => {
+    const screen = await mountPlayground()
+    await press(screen, '9', '8', '7', '6', '9', '8')
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 987698'))
+  })
+
+  it('at Line 6 a digit sets it and the choice stays; the run’s later digits are ignored', async () => {
+    const screen = await mountPlayground()
+    await press(screen, ARROW_DOWN, ARROW_DOWN, '9', '8', '6', '9')
+    await waitFor(() =>
+      expect(screen.readout).toHaveBeenCalledWith([7, 7, 7, 7, 9, 8]),
+    )
+    await press(screen, ARROW_UP, '6')
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 677798'))
+    for (const call of vi.mocked(screen.readout).mock.calls)
+      expect(call[0].slice(4)).not.toContain(6)
+  })
+
+  it('↑ chooses the Line above', async () => {
+    const screen = await mountPlayground()
+    await press(screen, ARROW_UP, '8')
     await waitFor(() =>
       expect(screen.readout).toHaveBeenCalledWith([7, 8, 7, 7, 7, 7]),
     )
@@ -548,7 +593,7 @@ describe('the screen: choosing and setting a Line', () => {
 
   it('choosing up from Line 6 wraps to Line 1', async () => {
     const screen = await mountPlayground()
-    await press(screen, ...Array.from({ length: 6 }, () => SHIFT_ARROW_UP), '9')
+    await press(screen, ...Array.from({ length: 6 }, () => ARROW_UP), '9')
     await waitFor(() =>
       expect(screen.readout).toHaveBeenCalledWith([9, 7, 7, 7, 7, 7]),
     )
@@ -556,22 +601,37 @@ describe('the screen: choosing and setting a Line', () => {
 
   it('choosing down from Line 1 wraps to Line 6', async () => {
     const screen = await mountPlayground()
-    await press(screen, SHIFT_ARROW_DOWN, '9')
+    await press(screen, ARROW_DOWN, '9')
     await waitFor(() =>
       expect(screen.readout).toHaveBeenCalledWith([7, 7, 7, 7, 7, 9]),
     )
   })
 
-  it('9, Shift+↑ and 8 in one chunk set Line 1 to 9 and Line 2 to 8, and show that Readout', async () => {
+  it.each([
+    { key: 'Shift+↑', bytes: SHIFT_ARROW_UP, set: [7, 8, 7, 7, 7, 7] },
+    { key: 'Shift+↓', bytes: SHIFT_ARROW_DOWN, set: [7, 7, 7, 7, 7, 8] },
+  ])(
+    '$key chooses the Line as the plain arrow does',
+    async ({ bytes, set }) => {
+      const screen = await mountPlayground()
+      await press(screen, bytes, '8')
+      await waitFor(() => expect(screen.readout).toHaveBeenCalledWith(set))
+    },
+  )
+
+  it('9, ↑ and 8 in one chunk set Line 1 to 9 and Line 3 to 8, and show that Readout', async () => {
     const screen = await mountPlayground()
-    screen.stdin.write(`9${SHIFT_ARROW_UP}8`)
-    await waitFor(() => {
-      expect(screen.plain()).toContain(recordLine(1, 9))
-      expect(screen.plain()).toContain(recordLine(2, 8))
-      expect(screen.plain()).toContain('TRANSFORMATION 987777')
-    })
-    for (const position of [3, 4, 5, 6] as const)
-      expect(screen.plain()).toContain(recordLine(position, 7))
+    screen.stdin.write(`9${ARROW_UP}8`)
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 978777'))
+  })
+
+  it('a pasted chunk of digits sets nothing and chooses no other Line', async () => {
+    const screen = await mountPlayground()
+    screen.stdin.write('9876')
+    await yieldMacrotask()
+    await press(screen, '8')
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 877777'))
+    expect(vi.mocked(screen.readout).mock.calls).toEqual([[[8, 7, 7, 7, 7, 7]]])
   })
 
   it('→ steps the chosen Line 7, 9, 8, 6 and round to 7; ← steps back the other way', async () => {
@@ -579,14 +639,14 @@ describe('the screen: choosing and setting a Line', () => {
     for (const value of [9, 8, 6, 7] as const) {
       await press(screen, ARROW_RIGHT)
       await waitFor(() =>
-        expect(screen.plain()).toContain(recordLine(1, value)),
+        expect(screen.plain()).toContain(`STANDING ${String(value)}77777`),
       )
     }
-    await press(screen, SHIFT_ARROW_UP)
+    await press(screen, ARROW_UP)
     for (const value of [6, 8, 9, 7] as const) {
       await press(screen, ARROW_LEFT)
       await waitFor(() =>
-        expect(screen.plain()).toContain(recordLine(2, value)),
+        expect(screen.plain()).toContain(`STANDING 7${String(value)}7777`),
       )
     }
   })
@@ -604,49 +664,288 @@ describe('the screen: choosing and setting a Line', () => {
     )
   })
 
-  it('plain ↓ and ↑ scroll the tab and choose no Line', async () => {
-    const screen = await mountPlayground({
-      opening: invented([7, 7, 7, 7, 7, 7], { rows: 80 }),
-      readout: buildingSteps(() => ({ rows: 80 })),
-      columns: 100,
-      rows: 30,
-    })
-    await press(screen, '2')
+  it('Space flips the chosen Line, 7 to 8 and back, 9 to 6 and back, and stays on it', async () => {
+    const screen = await mountPlayground()
+    for (const [key, shown] of [
+      [SPACE, '877777'],
+      [SPACE, '777777'],
+      [ARROW_RIGHT, '977777'],
+      [SPACE, '677777'],
+      [SPACE, '977777'],
+    ] as const) {
+      await press(screen, key)
+      await waitFor(() => expect(screen.plain()).toContain(`STANDING ${shown}`))
+    }
+  })
+
+  it('in the Lines pane, ↓ and ↑ choose the Line and scroll nothing', async () => {
+    const screen = await tallPlayground()
+    await press(screen, ARROW_DOWN, ARROW_DOWN, ARROW_UP, '9')
     await waitFor(() =>
-      expect(statusOf(screen.plain(), verticalStatus).first).toBe(1),
+      expect(screen.readout).toHaveBeenCalledWith([7, 7, 7, 7, 7, 9]),
     )
-    await press(screen, ARROW_DOWN)
+    await press(screen, 'V')
+    await waitFor(() => expect(firstRowShown(screen)).toBe(1))
+  })
+
+  it('in the Lines pane, Tab, ], [, 1 to 3, PgUp, PgDn, Home, End, g and G change no tab and scroll nothing', async () => {
+    const screen = await tallPlayground()
+    await press(
+      screen,
+      TAB,
+      ']',
+      '[',
+      '1',
+      '3',
+      PAGE_DOWN,
+      PAGE_DOWN,
+      PAGE_UP,
+      END,
+      HOME,
+      'G',
+      'g',
+      'G',
+      '9',
+    )
     await waitFor(() =>
-      expect(statusOf(screen.plain(), verticalStatus).first).toBe(2),
+      expect(screen.plain()).toContain('standing 977777 row 1'),
     )
-    await press(screen, ARROW_DOWN, ARROW_UP)
-    await waitFor(() =>
-      expect(statusOf(screen.plain(), verticalStatus).first).toBe(2),
-    )
-    await press(screen, '9')
+    expect(screen.plain()).toContain('STANDING 977777')
+    expect(vi.mocked(screen.readout).mock.calls).toEqual([[[9, 7, 7, 7, 7, 7]]])
+    await press(screen, 'V')
+    await waitFor(() => expect(firstRowShown(screen)).toBe(1))
+    expect(screen.plain()).toContain('STANDING 977777')
+  })
+
+  it('in the Readout pane, ↓ and ↑ scroll and choose no Line', async () => {
+    const screen = await tallPlayground()
+    await press(screen, 'V', ARROW_DOWN)
+    await waitFor(() => expect(firstRowShown(screen)).toBe(2))
+    await press(screen, ARROW_DOWN, ARROW_DOWN, ARROW_UP)
+    await waitFor(() => expect(firstRowShown(screen)).toBe(3))
+    await press(screen, 'E', '9')
     await waitFor(() =>
       expect(screen.readout).toHaveBeenCalledWith([9, 7, 7, 7, 7, 7]),
     )
   })
 
-  it('Shift+↓ and Shift+↑ choose the Line and scroll nothing', async () => {
-    const screen = await mountPlayground({
-      opening: invented([7, 7, 7, 7, 7, 7], { rows: 80 }),
-      readout: buildingSteps(() => ({ rows: 80 })),
-      columns: 100,
-      rows: 30,
-    })
-    await press(screen, '2', ARROW_DOWN, ARROW_DOWN)
+  it('in the Readout pane, Shift+↓ and Shift+↑ scroll as ↓ and ↑ do, and choose no Line', async () => {
+    const screen = await tallPlayground()
+    await press(screen, 'V', SHIFT_ARROW_DOWN)
+    await waitFor(() => expect(firstRowShown(screen)).toBe(2))
+    await press(screen, SHIFT_ARROW_DOWN, SHIFT_ARROW_DOWN, SHIFT_ARROW_UP)
+    await waitFor(() => expect(firstRowShown(screen)).toBe(3))
+    await press(screen, 'E', '6')
     await waitFor(() =>
-      expect(statusOf(screen.plain(), verticalStatus).first).toBe(3),
+      expect(screen.readout).toHaveBeenCalledWith([6, 7, 7, 7, 7, 7]),
     )
-    await press(screen, SHIFT_ARROW_UP, SHIFT_ARROW_UP, SHIFT_ARROW_DOWN)
-    await yieldMacrotask()
-    expect(statusOf(screen.plain(), verticalStatus).first).toBe(3)
+  })
+
+  it('in the Readout pane, PgDn, PgUp, G, g, End and Home scroll', async () => {
+    const screen = await tallPlayground()
+    await press(screen, 'V', PAGE_DOWN)
+    await waitFor(() => expect(firstRowShown(screen)).toBeGreaterThan(1))
+    await press(screen, PAGE_UP)
+    await waitFor(() => expect(firstRowShown(screen)).toBe(1))
+    for (const [key, atEnd] of [
+      ['G', true],
+      ['g', false],
+      [END, true],
+      [HOME, false],
+    ] as const) {
+      await press(screen, key)
+      await waitFor(() => {
+        const status = statusOf(screen.plain(), verticalStatus)
+        expect(status.last === status.of).toBe(atEnd)
+        expect(status.first === 1).toBe(!atEnd)
+      })
+    }
+  })
+
+  it('in the Readout pane, Tab and ] step to the next tab, [ back', async () => {
+    const screen = await mountPlayground()
+    await press(screen, 'V', TAB)
+    await waitFor(() => expect(screen.plain()).toContain('EMERGING 777777'))
+    await press(screen, '[')
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 777777'))
+    await press(screen, '[')
+    await waitFor(() =>
+      expect(screen.plain()).toContain('TRANSFORMATION 777777'),
+    )
+    await press(screen, ']')
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 777777'))
+  })
+
+  it('in the Readout pane, 6 to 9, ←, →, Space and r change no Line', async () => {
+    const screen = await mountPlayground()
+    await press(screen, '9')
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 977777'))
+    await press(screen, 'V', '6', '8', ARROW_RIGHT, ARROW_LEFT, SPACE, 'r')
+    await press(screen, 'E', '8')
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 987777'))
+    expect(vi.mocked(screen.readout).mock.calls).toEqual([
+      [[9, 7, 7, 7, 7, 7]],
+      [[9, 8, 7, 7, 7, 7]],
+    ])
+  })
+})
+
+describe('the screen: the two panes', () => {
+  it.each([
+    { keys: 'V and E', readout: 'V', lines: 'E' },
+    { keys: 'v and e', readout: 'v', lines: 'e' },
+  ])(
+    '$keys switch panes, keeping the tab, its scroll and the chosen Line',
+    async ({ readout, lines }) => {
+      const screen = await tallPlayground()
+      await press(screen, ARROW_UP, ARROW_UP, readout, ARROW_DOWN, ARROW_DOWN)
+      await waitFor(() => expect(firstRowShown(screen)).toBe(3))
+      await press(screen, lines, readout)
+      await waitFor(() => expect(firstRowShown(screen)).toBe(3))
+      expect(screen.plain()).toContain('STANDING 777777')
+      await press(screen, lines, '9')
+      await waitFor(() =>
+        expect(screen.readout).toHaveBeenCalledWith([7, 7, 9, 7, 7, 7]),
+      )
+      await press(screen, readout)
+      await waitFor(() =>
+        expect(screen.plain()).toContain('standing 779777 row 3'),
+      )
+      expect(firstRowShown(screen)).toBe(3)
+    },
+  )
+
+  it('V and E keep the tab chosen in the Readout pane', async () => {
+    const screen = await mountPlayground()
+    await press(screen, 'V', '1')
+    await waitFor(() =>
+      expect(screen.plain()).toContain('TRANSFORMATION 777777'),
+    )
+    await press(screen, 'E', '9', 'V')
+    await waitFor(() =>
+      expect(screen.plain()).toContain('TRANSFORMATION 977777'),
+    )
+    expect(screen.plain()).not.toContain('STANDING 977777')
+  })
+
+  it('V in the Readout pane and E in the Lines pane change nothing', async () => {
+    const screen = await tallPlayground()
+    await press(screen, 'V', 'V', ARROW_DOWN)
+    await waitFor(() => expect(firstRowShown(screen)).toBe(2))
+    await press(screen, 'E', 'E', ARROW_UP, '9')
+    await waitFor(() =>
+      expect(screen.readout).toHaveBeenCalledWith([7, 9, 7, 7, 7, 7]),
+    )
+  })
+
+  it('in the Readout pane, Escape quits at once, by escape', async () => {
+    const screen = await mountPlayground()
+    await press(screen, '9')
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 977777'))
+    await press(screen, 'V')
+    screen.stdin.write(ESCAPE)
+    await waitFor(() =>
+      expect(screen.onEnd).toHaveBeenCalledWith({
+        ending: 'quit',
+        by: 'escape',
+      }),
+    )
+    expect(screen.onEnd).toHaveBeenCalledTimes(1)
+  })
+
+  it('in the Readout pane, Ctrl+C quits at once, by interrupt', async () => {
+    const screen = await mountPlayground()
+    await press(screen, 'V')
+    screen.stdin.write(CTRL_C)
+    await waitFor(() =>
+      expect(screen.onEnd).toHaveBeenCalledWith({
+        ending: 'quit',
+        by: 'interrupt',
+      }),
+    )
+  })
+})
+
+describe('the screen: the typing run', () => {
+  it.each([
+    { key: 'Backspace', bytes: BACKSPACE },
+    { key: 'Delete', bytes: FORWARD_DELETE },
+  ])(
+    '$key takes back the run’s last digit and chooses its Line again',
+    async ({ bytes }) => {
+      const screen = await mountPlayground()
+      await press(screen, '9', '8')
+      await waitFor(() => expect(screen.plain()).toContain('STANDING 987777'))
+      await press(screen, bytes)
+      await waitFor(() => expect(screen.plain()).toContain('STANDING 977777'))
+      await press(screen, '6')
+      await waitFor(() => expect(screen.plain()).toContain('STANDING 967777'))
+    },
+  )
+
+  it('Escape with a run open reverts the run and does not quit; Escape again quits', async () => {
+    const screen = await mountPlayground()
+    await press(screen, ARROW_RIGHT, ARROW_UP, '8', '6')
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 986777'))
+    await press(screen, ESCAPE)
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 977777'))
+    expect(screen.onEnd).not.toHaveBeenCalled()
     await press(screen, '6')
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 967777'))
+    await press(screen, ESCAPE)
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 977777'))
+    expect(screen.onEnd).not.toHaveBeenCalled()
+    screen.stdin.write(ESCAPE)
     await waitFor(() =>
-      expect(screen.readout).toHaveBeenCalledWith([7, 6, 7, 7, 7, 7]),
+      expect(screen.onEnd).toHaveBeenCalledWith({
+        ending: 'quit',
+        by: 'escape',
+      }),
     )
+  })
+
+  it.each([
+    { key: '↑', bytes: ARROW_UP },
+    { key: '↓', bytes: ARROW_DOWN },
+    { key: '→', bytes: ARROW_RIGHT },
+    { key: '←', bytes: ARROW_LEFT },
+    { key: 'Space', bytes: SPACE },
+  ])('$key closes the run: Escape then quits', async ({ bytes }) => {
+    const screen = await mountPlayground()
+    await press(screen, '9')
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 977777'))
+    await press(screen, bytes)
+    screen.stdin.write(ESCAPE)
+    await waitFor(() =>
+      expect(screen.onEnd).toHaveBeenCalledWith({
+        ending: 'quit',
+        by: 'escape',
+      }),
+    )
+  })
+
+  it('V closes the run: back in the Lines pane, Escape quits', async () => {
+    const screen = await mountPlayground()
+    await press(screen, '9')
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 977777'))
+    await press(screen, 'V', 'E')
+    screen.stdin.write(ESCAPE)
+    await waitFor(() =>
+      expect(screen.onEnd).toHaveBeenCalledWith({
+        ending: 'quit',
+        by: 'escape',
+      }),
+    )
+  })
+
+  it('r sets all six Lines to 7 and chooses Line 1', async () => {
+    const screen = await mountPlayground()
+    await press(screen, ARROW_RIGHT, ARROW_UP, SPACE, ARROW_UP)
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 987777'))
+    await press(screen, 'r')
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 777777'))
+    await press(screen, ARROW_RIGHT)
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 977777'))
   })
 })
 
@@ -655,8 +954,8 @@ describe('the screen: the Readout as the Lines change', () => {
     const screen = await mountPlayground()
     await press(screen, '9')
     await waitFor(() => expect(screen.onReadoutShown).toHaveBeenCalled())
-    expect(screen.plain()).toContain('TRANSFORMATION 977777')
-    expect(screen.plain()).not.toContain('TRANSFORMATION 777777')
+    expect(screen.plain()).toContain('STANDING 977777')
+    expect(screen.plain()).not.toContain('STANDING 777777')
   })
 
   it('the Readout on screen stays until the one asked for is built', async () => {
@@ -666,12 +965,10 @@ describe('the screen: the Readout as the Lines change', () => {
     await held.started
     await waitFor(() => expect(screen.plain()).toContain(recordLine(1, 9)))
     await yieldMacrotask()
-    expect(screen.plain()).toContain('TRANSFORMATION 777777')
+    expect(screen.plain()).toContain('STANDING 777777')
     expect(screen.onReadoutShown).not.toHaveBeenCalled()
     held.release()
-    await waitFor(() =>
-      expect(screen.plain()).toContain('TRANSFORMATION 977777'),
-    )
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 977777'))
     await waitFor(() => expect(screen.onReadoutShown).toHaveBeenCalled())
   })
 
@@ -681,21 +978,19 @@ describe('the screen: the Readout as the Lines change', () => {
     screen.stdin.write('9')
     await held.started
     await yieldMacrotask()
-    await press(screen, SHIFT_ARROW_UP, '6')
+    await press(screen, '6')
     held.release()
-    await waitFor(() =>
-      expect(screen.plain()).toContain('TRANSFORMATION 967777'),
-    )
+    await waitFor(() => expect(screen.plain()).toContain('STANDING 967777'))
     await yieldMacrotask()
-    expect(screen.plain()).toContain('TRANSFORMATION 967777')
-    expect(screen.plain()).not.toContain('TRANSFORMATION 977777')
+    expect(screen.plain()).toContain('STANDING 967777')
+    expect(screen.plain()).not.toContain('STANDING 977777')
   })
 
   it('the tab shown stays as a Line changes', async () => {
     const screen = await mountPlayground()
-    await press(screen, '3')
+    await press(screen, 'V', '3')
     await waitFor(() => expect(screen.plain()).toContain('EMERGING 777777'))
-    await press(screen, '9')
+    await press(screen, 'E', '9')
     await waitFor(() => expect(screen.plain()).toContain('EMERGING 977777'))
     expect(screen.plain()).not.toContain('TRANSFORMATION 977777')
     expect(screen.plain()).not.toContain('STANDING 977777')
@@ -708,16 +1003,19 @@ describe('the screen: the Readout as the Lines change', () => {
       columns: 100,
       rows: 30,
     })
-    await press(screen, '2', ARROW_DOWN, ARROW_DOWN, ARROW_DOWN)
+    await press(screen, 'V', ARROW_DOWN, ARROW_DOWN, ARROW_DOWN)
     await waitFor(() =>
       expect(statusOf(screen.plain(), verticalStatus).first).toBe(4),
     )
-    await press(screen, '9')
+    await press(screen, 'E', '9')
     await waitFor(() => expect(screen.onReadoutShown).toHaveBeenCalled())
     await waitFor(() =>
       expect(screen.plain()).toContain('standing 977777 row 3'),
     )
-    expect(statusOf(screen.plain(), verticalStatus).first).toBe(4)
+    await press(screen, 'V')
+    await waitFor(() =>
+      expect(statusOf(screen.plain(), verticalStatus).first).toBe(4),
+    )
   })
 
   it('a tab scrolled past the end of the new text is clamped to it', async () => {
@@ -727,14 +1025,15 @@ describe('the screen: the Readout as the Lines change', () => {
       columns: 100,
       rows: 30,
     })
-    await press(screen, '2', 'G')
+    await press(screen, 'V', 'G')
     const before = await waitFor(() => {
       const status = statusOf(screen.plain(), verticalStatus)
       expect(status.last).toBe(status.of)
       return status
     })
-    await press(screen, '9')
+    await press(screen, 'E', '9')
     await waitFor(() => expect(screen.onReadoutShown).toHaveBeenCalled())
+    await press(screen, 'V')
     await waitFor(() => {
       const status = statusOf(screen.plain(), verticalStatus)
       expect(status.of).toBeLessThan(before.of)
@@ -751,14 +1050,15 @@ describe('the screen: the Readout as the Lines change', () => {
       columns: 80,
       rows: 40,
     })
-    await press(screen, '1', ...Array.from({ length: 40 }, () => '>'))
+    await press(screen, 'V', '1', ...Array.from({ length: 40 }, () => '>'))
     await waitFor(() => {
       const status = statusOf(screen.plain(), horizontalStatus)
       expect(status.of).toBe(100)
       expect(status.last).toBe(100)
     })
-    await press(screen, '9')
+    await press(screen, 'E', '9')
     await waitFor(() => expect(screen.onReadoutShown).toHaveBeenCalled())
+    await press(screen, 'V')
     await waitFor(() => {
       const status = statusOf(screen.plain(), horizontalStatus)
       expect(status.of).toBe(90)
@@ -800,7 +1100,7 @@ describe('the screen: quitting', () => {
   it('quits at once while a Readout is built, the Readout dropped', async () => {
     const held = firstBuildHeld()
     const screen = await mountPlayground({ readout: held.readout })
-    screen.stdin.write('9')
+    screen.stdin.write(ARROW_RIGHT)
     await held.started
     await yieldMacrotask()
     screen.stdin.write(ESCAPE)
@@ -1174,7 +1474,7 @@ describe('the run: the opening', () => {
     expect(started.touched).toContain('Scripture Catalogue')
     for (const position of linePositions)
       expect(playground.plain()).toContain(recordLine(position, 7))
-    playground.stdin.write('1')
+    await press(playground, 'V', '1')
     await waitFor(() =>
       expect(
         linesInOrder(
@@ -1228,7 +1528,7 @@ describe('the run: the Readout as the Lines change', () => {
             recordLine(position, transformation[position - 1] ?? 7),
           )
       })
-      await press(playground, '1')
+      await press(playground, 'V', '1')
       await waitFor(() =>
         expect(linesInOrder(playground.plain(), expected.transformation)).toBe(
           true,
@@ -1278,7 +1578,7 @@ describe('the run: the Readout as the Lines change', () => {
     expect(colourParameters(playground.frame())).toEqual([])
     playground.stdin.write('9')
     await waitFor(() => expect(playground.onReadoutShown).toHaveBeenCalled())
-    await press(playground, '2')
+    await press(playground, 'V', '3')
     expect(colourParameters(playground.frame())).toEqual([])
     playground.stdin.write(ESCAPE)
     expect(await ended(started)).toEqual({ exitCode: 0, interrupted: false })
@@ -1318,7 +1618,7 @@ describe('the run: quitting', () => {
     const started = startRun()
     const playground = await playgroundOf(started)
     started.catalogue.hold()
-    playground.stdin.write('9')
+    playground.stdin.write(ARROW_RIGHT)
     await started.catalogue.started
     await yieldMacrotask()
     playground.stdin.write(ESCAPE)

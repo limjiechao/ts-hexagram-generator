@@ -118,6 +118,18 @@ describe('screenMoveFor: once unlocked', () => {
     ['4', '4', key(), { move: 'jump', to: 'emerging' }],
     ['↑', '', key({ upArrow: true }), { move: 'scroll', by: -1 }],
     ['↓', '', key({ downArrow: true }), { move: 'scroll', by: 1 }],
+    [
+      'Shift+↑',
+      '',
+      key({ upArrow: true, shift: true }),
+      { move: 'scroll', by: -1 },
+    ],
+    [
+      'Shift+↓',
+      '',
+      key({ downArrow: true, shift: true }),
+      { move: 'scroll', by: 1 },
+    ],
     ['PgUp', '', key({ pageUp: true }), { move: 'scroll', by: -24 }],
     ['PgDn', '', key({ pageDown: true }), { move: 'scroll', by: 24 }],
     ['g', 'g', key(), { move: 'scroll to', end: 'top' }],
@@ -218,6 +230,15 @@ describe('screenMoveFor: while locked', () => {
       move: 'scroll to',
       end: 'bottom',
     })
+  })
+
+  it('Shift+↑ and Shift+↓ scroll the Casting tab by a row, as ↑ and ↓ do', () => {
+    expect(
+      screenMoveFor('', key({ upArrow: true, shift: true }), locked),
+    ).toEqual({ move: 'scroll', by: -1 })
+    expect(
+      screenMoveFor('', key({ downArrow: true, shift: true }), locked),
+    ).toEqual({ move: 'scroll', by: 1 })
   })
 
   it('< and > pan the box below the tabs when it pans', () => {
