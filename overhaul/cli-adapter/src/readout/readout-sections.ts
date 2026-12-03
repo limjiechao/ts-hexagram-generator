@@ -10,6 +10,7 @@ import type {
   TransformationReadout,
 } from '@hexagram/presentation/readout'
 import type { Edition } from '@hexagram/scripture-catalogue/edition'
+import type { ReceivedSequenceNumber } from '@hexagram/scripture-catalogue/received-sequence-number'
 
 import {
   diagramRows,
@@ -115,14 +116,19 @@ function sharedLine(
     .join(joiner)
 }
 
+/** A Hexagram's number before a name, e.g. `#63 既濟`; the number alone, `#63`, for no name. */
+export const numberedName = (
+  number: ReceivedSequenceNumber,
+  name: string,
+): string =>
+  [`#${String(number)}`, name].filter((part) => part !== '').join(' ')
+
 /** A Hexagram's number and the names given, e.g. `#64 未濟 / LXIV. …`. */
 export const numberAndNames = (
   hexagram: NamedHexagram,
   names: NamedHexagram['names'] = hexagram.names,
 ): string =>
-  [`#${String(hexagram.receivedSequenceNumber)}`, sharedLine(names, ' / ')]
-    .filter((part) => part !== '')
-    .join(' ')
+  numberedName(hexagram.receivedSequenceNumber, sharedLine(names, ' / '))
 
 /** The Emerging column starts at least this far right, and its cells this far past the widest Standing cell. */
 export const emergingColumnAtLeast = 46
