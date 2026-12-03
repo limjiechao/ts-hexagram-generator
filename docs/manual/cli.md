@@ -87,6 +87,9 @@ The Journal browser (`hexagram-history`):
   the legacy app deleted it (R-336).
 - Opening a Consultation whose body has drifted never rewrites the file
   (§6.7, ADR-0046).
+- An opened Consultation's title names its Division Method, or Recorded, then
+  its Divined At; the legacy app wrote `Consultation · loaded <date-time>`
+  (§5, R-642).
 
 The Playground (`hexagram-playground`):
 
@@ -293,9 +296,12 @@ A Transformation explored in the Playground (6.6) has no Casting, so its
 Readout has the last three tabs only (R-600).
 
 Read across the two Hexagram tabs, the passages are in R-283's order
-(R-342). The Query is shown above the tabs, with its Divined At on the line
-below it, such as `2026-11-02 21:14`, or `2026-10-28` alone when only the date
-was recorded (R-520). Each block of text is headed by
+(R-342). The Query is shown above the tabs under a `QUERY:` heading, in a box
+marked `▌`, and its Divined At is in the title line, such as
+`Consultation · Automatic Division · 2026-11-02 21:14`, or
+`Consultation · Recorded · 2026-10-28` when only the date was recorded (R-520,
+R-620). Plain output, the Markdown body and the Typst export give the Divined
+At on the line below the Query. Each block of text is headed by
 its Edition's short name; a closing section lists each Edition shown with its
 Witness, any conversion label (such as the Simplified text's), and
 "unidentified" where it applies (R-344). _Today's app_ records no Division
@@ -488,8 +494,9 @@ Full-screen, except for the maintenance options. Opens the browse list
 - `↑` and `↓` move (wrapping at the ends), `PgUp`, `PgDn`, `g` and `G` jump.
 - `/` starts a filter: the list narrows, as the user types, to Consultations
   whose Query contains the text, ignoring case. `Escape` clears it.
-- `Enter` opens the focused Consultation as a Readout. `Escape` returns to the
-  list, focused on it again. Opening never writes the file.
+- `Enter` opens the focused Consultation as a Readout, its Divined At in the
+  title line. `Escape` returns to the list, focused on it again. Opening never
+  writes the file.
 - `Ctrl+D` deletes the focused Consultation, after a Y/N confirmation. The
   deletion is permanent and leaves a Deletion Record.
 - An Unreadable file is listed and counted apart. A file is unreadable when
