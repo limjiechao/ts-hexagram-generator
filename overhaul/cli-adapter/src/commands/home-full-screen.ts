@@ -1,5 +1,9 @@
 import { randomInt } from 'node:crypto'
 
+import {
+  lookUpHexagramNames,
+  lookUpReceivedSequenceNumber,
+} from '@hexagram/application/look-up-catalogue'
 import type { ScriptureCatalogue } from '@hexagram/application/scripture-catalogue'
 import type { Hexagram } from '@hexagram/oracle/hexagram'
 import { hexagramTable } from '@hexagram/oracle/hexagram-table'
@@ -201,7 +205,10 @@ const command = 'hexagram'
 /** The names' read's rejection once a `SIGINT` has ended the run. */
 function notHeard(): void {}
 
-/** The banner's beat: fixed, since `--banner-interval-ms` sets only each half (CLI manual, section 7). */
+/**
+ * The banner's beat: fixed, since `--banner-interval-ms` sets only each
+ * half (CLI manual, section 7).
+ */
 const bannerBeatMs = 108
 
 /**
@@ -218,12 +225,12 @@ async function bannerNamesRead(
   catalogue: ScriptureCatalogue,
   preference: ReadingPreference,
 ): Promise<(hexagram: Hexagram) => BannerNames | undefined> {
-  const named = namingCatalogueFailure(catalogue)
+  const ports = { scriptureCatalogue: namingCatalogueFailure(catalogue) }
   const read = await Promise.all(
     hexagramTable.map(async ({ figure }) => {
       const [number, names] = await Promise.all([
-        named.receivedSequenceNumber(figure),
-        named.hexagramNames(figure, preference),
+        lookUpReceivedSequenceNumber(ports, figure),
+        lookUpHexagramNames(ports, figure, preference),
       ])
       return [
         figure.join(' '),
@@ -256,8 +263,8 @@ type MenuHeard =
 /**
  * Home's menu, `focus` focused, its banner named by `names`: mounted,
  * heard until it ends, a stream does or its screen goes by itself, then
- * taken down, every listener it added removed. `interrupted` is handed the settle a `SIGINT` the run
- * hears ends the menu with.
+ * taken down, every listener it added removed. `interrupted` is handed
+ * the settle a `SIGINT` the run hears ends the menu with.
  */
 async function menu(
   io: CommandIo,
