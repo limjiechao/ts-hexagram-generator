@@ -9254,3 +9254,18 @@ the Line.`
 - Reason: R-647 Q-7, Q-8, Q-9, Q-12, Q-15, Q-17; R-618 (legacy parity);
   R-600 Q-11, Q-12; R-649 Q-20; ADR-0012; AGENTS.md §7.
 - Folded into: not yet
+
+### R-652: two Playground rows that cannot pass under slice 2; Q-M-033-30
+
+- Date: 2026-12-03
+- Raised in: M-033 slice 2's implementer
+- Ruled by: delegate (R-423)
+- Ruling: test-only fixes in `playground.test.tsx`: the frame row's
+  `at('TRANSFORMATION 777777')` becomes `at('STANDING 777777')` (the tab
+  the Readout pane now opens on); the pane-switch rows' check after the
+  scroll to row 3 becomes `toContain('standing 777777 row 1')` (the title
+  has scrolled out). The frame row's `recordLine`, `linesHint` and title
+  lines are slice 3's to revise.
+- Reason: R-647 Q-9, Q-12 B (reversing R-602 Q-41 A); R-651's opening-tab
+  row; ADR-0012. Neither fix weakens its row.
+- Folded into: not yet
