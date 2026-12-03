@@ -123,9 +123,8 @@ export type ScreenMove =
  * `Shift+Tab`, `]` and `[`, and the digits 1 to 4, or 1 to 3 for a
  * Transformation explored, change tab, `↑`, `↓`, `PgUp`, `PgDn`, `g`, `G`,
  * `Home` and `End` scroll by a row, by a viewport less one row, or to an
- * end, and `<` and `>` pan by a column. `Shift+↑` and `Shift+↓` scroll
- * nothing: the Playground chooses a Line with them. `tabs` are the four
- * unless given.
+ * end, and `<` and `>` pan by a column; `Shift+↑` and `Shift+↓` scroll
+ * as `↑` and `↓` do. `tabs` are the four unless given.
  */
 export function screenMoveFor(
   input: string,
@@ -167,8 +166,8 @@ function scrollMoveFor(
   // A page keeps one row of the last view in sight, and moves at least
   // one row on the smallest viewport.
   const page = Math.max(1, viewportRows - 1)
-  if (key.upArrow) return key.shift ? undefined : { move: 'scroll', by: -1 }
-  if (key.downArrow) return key.shift ? undefined : { move: 'scroll', by: 1 }
+  if (key.upArrow) return { move: 'scroll', by: -1 }
+  if (key.downArrow) return { move: 'scroll', by: 1 }
   if (key.pageUp) return { move: 'scroll', by: -page }
   if (key.pageDown) return { move: 'scroll', by: page }
   if (key.home || input === 'g') return { move: 'scroll to', end: 'top' }
