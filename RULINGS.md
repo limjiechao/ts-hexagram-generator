@@ -8977,3 +8977,15 @@ process)`. Home and hexagram-history are left out of the full-screen
 - Reason: R-595 (1), (2); R-597; R-636's preamble; R-637 Q-5, Q-7, Q-10;
   ADR-0012.
 - Folded into: not yet
+
+### R-639: M-031's test-wait fix approved; Q-M-031-16
+
+- Date: 2026-12-03
+- Raised in: M-031's implementer (two rows that could not pass: the 50-column refusal row waited for the whole refusal)
+- Ruled by: delegate (R-423)
+- Ruling: approved as committed (3ece4598): the row types the Query and
+  presses Enter itself and waits for the refusal's start on the last row;
+  every assertion R-638 approved is kept.
+- Reason: R-637 Q-3 (the refusal cut at its end) made the old wait
+  unsatisfiable; R-638; ADR-0012 (a condition wait, no fixed delay).
+- Folded into: not yet
