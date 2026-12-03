@@ -31,13 +31,7 @@ import {
   sgrParameters,
 } from '../support/ink-terminal.js'
 import { waitFor, waitForReady, yieldMacrotask } from '../support/ink-waits.js'
-import {
-  ARROW_DOWN,
-  BACKSPACE,
-  ENTER,
-  ESCAPE,
-  TAB,
-} from '../support/keystrokes.js'
+import { BACKSPACE, ENTER, ESCAPE, SPACE, TAB } from '../support/keystrokes.js'
 import { untouchedPorts } from '../support/untouched-ports.js'
 
 // The Record a Consultation form's footer and its "Leave without
@@ -368,7 +362,7 @@ describe.each([browseRoute, homeRoute])('the Record form $name', (route) => {
         },
         key: 'a',
       },
-      { shown: '↓ on Line 1', setUp: refuseOnLines, key: ARROW_DOWN },
+      { shown: 'Space on an unset Line', setUp: refuseOnLines, key: SPACE },
     ])(
       '$shown types or sets nothing: the refusal stays in the bottom line',
       async ({ setUp, key }) => {
