@@ -9127,3 +9127,61 @@ line`. The six `ink-*.json` lose only their `query` line; the test
   once built; R-597's Catalogue-failure row (no tab while keeping); manual
   §6.8 ("keeps … and opens its Readout"); R-645 (1) (the keeping frame).
 - Folded into: not yet
+
+### R-647: M-033's surface; Q-M-033-1 to -17
+
+- Date: 2026-12-03
+- Raised in: M-033's drafter (`Q-M-033-1` to `-17`)
+- Ruled by: delegate (R-423); Q-3 and Q-5 referred to the owner
+- Ruling:
+  - Q-1 A: the Lines pane draws the Transformation tab's grid without its
+    heading, `›` beside the chosen Line, `─…─▶` to each Changed Line, a
+    blank and the name block; with no Moving Line the Emerging side dim.
+    `›` is the Playground's; R-602 Q-45 A now covers the Record form only.
+  - Q-2 A: the tab's name block exactly; it catches up when the Readout
+    is built, with no stale cue.
+  - Q-4 A: stacked, Lines on top; the active pane `double`-bordered (cyan
+    with colour), the inactive `round` and dim (border and label only);
+    top edges `─ Lines · E ─` and `─ Readout · V ─`.
+  - Q-6 A: `<`/`>` pan the Lines pane while it is active, its own pan and
+    status; R-602 Q-48 replaced.
+  - Q-7 A: `↑↓` choose the Line, wrapping; `→` 7→9→8→6, `←` back, both
+    wrapping; `Space` flips; `6`–`9` set; Shift+arrow acts as the arrow;
+    the tab and scroll keys do nothing in the Lines pane. `screenMoveFor`'s
+    `Shift+↑↓` exception goes: they scroll like `↑↓` in every Readout.
+  - Q-8 A: the legacy extras return as legacy: a digit sets and chooses
+    the Line above, opening a typing run (at Line 6 it stays, later digits
+    ignored); `Backspace`/`Delete` take back the run's last digit; `Escape`
+    reverts an open run, else quits; `r` sets six 7s, Line 1; any other
+    Line key or `V` closes the run.
+  - Q-9 A: the Readout pane takes §6.1's keys; `E`/`e`, `V`/`v` switch from
+    either pane, keeping every scroll, pan, tab and the chosen Line;
+    `Escape` there quits (to Home when opened from it); `Ctrl+C`/SIGINT
+    quit from either.
+  - Q-10 A, reworded: Lines key line `↑↓ focus · Space flip · ←/→ cycle ·
+6-9 type · Del undo · r reset · Esc quit`; Readout pane
+    `keyHints.readout`; `E`/`V` named in the borders only; bottom line
+    unchanged; `linesHint` goes.
+  - Q-11 A: the title is `Playground`; no Query block.
+  - Q-12 B: the Readout pane opens on `2 Standing Hexagram` (revisits the
+    delegate's R-602 Q-41 A); three tabs.
+  - Q-13 A plus: the Record form's Lines take `↑↓` wrapping, `→` 7→9→8→6
+    and `←` back, an unset Line starting at 7 on `→` and 6 on `←`, `Space`
+    on a set Line, a digit sets and chooses the Line above (at Line 6 it
+    stays); no run, undo, revert or `r`; `recordLine` rows and `> ` stay;
+    hint `Type 6, 7, 8 or 9, step with ←/→ or flip with Space. ↑↓ choose
+the Line.`
+  - Q-14 A: the manual wording in this Matter's entry, each edit landing
+    with its slice.
+  - Q-15 A plus rows for: the title; the opening tab; `Shift+↑↓` scrolling;
+    a digit at Line 6 in the form; the Lines key line at 80 columns; the
+    short terminal as Q-5 is answered, reusing `keyHints.tooShort`. The six
+    `ink-*.json` stay byte-unchanged.
+  - Q-16 A (no timer hook unless Q-3 B). Q-17 A: three slices, 360–470
+    lines, recorded, not a budget event.
+- Reason: R-618 (parity, legacy keys "as the audit finds them"), R-620,
+  R-636 ("A difference that is not listed is a defect"; the preamble's
+  `↑↓` "in place of the legacy `Tab`", which wrapped), R-600, R-602, §6.1,
+  §6.8, ADR-0010 (no cue by colour alone), ADR-0012, ADR-0042. The legacy
+  pulse was verified a no-op in the legacy code.
+- Folded into: not yet

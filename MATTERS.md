@@ -745,12 +745,13 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 - Status: in-progress
 - Phase: 4c
-- Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
-- Scope: The legacy side-by-side Figures as the input, with arrows to changed Lines and pulsing Moving Lines; two bordered panes, `E` and `V`; the Line keys of R-620 (2); the Record form's Line input follows. About 300 to 450 lines, in slices.
-- Tier-A surface: manual §6.6; the key line.
-- Free to choose: to be drafted.
-- Acceptance: to be drafted and ratified before it starts.
-- Open questions: none yet.
+- Licensed by: R-618, R-620, R-647; `docs/reviews/2026-12-02-ui-parity-audit.md`
+- Scope: The legacy side-by-side Figures as the input in the Lines pane, with arrows to Changed Lines; two bordered panes, `E` and `V`; the legacy Line keys (R-618 (4)) in R-620 (2)'s order, with the digit run, its undo and revert, and `r`; the legacy title `Playground`; the Record form's Line keys follow (§6.8). Pulsing awaits Q-M-033-3. About 360 to 470 lines, in three slices.
+- Tier-A surface: manual §6.6, §6.8 and the preamble; the two key lines; the short-terminal behaviour (Q-M-033-5).
+- Free to choose: whether the Lines pane reuses `transformationRows` and the name rows or builds its own; whether `ReadoutScreen` gains a bordered, pane-aware mode or the Playground composes its own frame; how the names reach the Lines pane (adapter-internal, no port changes); how the typing run is held in `playground-flow.ts`; the shape and comments of `playground-wording.ts` and `line-stepping.ts`; private names, comments, test helpers.
+- Acceptance: `test -f overhaul/cli-adapter/tests/viewer/line-stepping.test.ts && test -f overhaul/cli-adapter/tests/viewer/playground-panes.test.tsx && pnpm type:check && pnpm lint:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/viewer/line-stepping.test.ts tests/viewer/playground-flow.test.ts tests/viewer/playground.test.tsx tests/viewer/playground-panes.test.tsx tests/viewer/readout-screen-model.test.ts tests/viewer/readout.test.tsx tests/viewer/record-form.test.tsx tests/viewer/record-footer.test.tsx tests/viewer/record-flow.test.ts tests/viewer/home.test.tsx tests/viewer/screen-crash.test.tsx tests/commands/root-script-full-screen.test.ts tests/commands/frame.test.ts tests/ink-section-fixtures.test.ts`
+- Slices: (1) `line-stepping.ts` and the Record form's keys and hint, with the Playground's shared `→` order and wrapping, and §6.8; (2) `playground-flow.ts`: the active pane, `E`/`V`, the Line keys, the typing run, undo, revert, reset; (3) the screen: two panes, the Lines pane's Figures, key lines, title, pan, the short terminal, §6.6 and the preamble.
+- Open questions: Q-M-033-3 (pulse) and Q-M-033-5 (short terminal), referred to the owner; slice 3's frame rows wait on Q-5.
 - Commits: none yet
 
 ### M-034: Home at parity with the legacy menu
