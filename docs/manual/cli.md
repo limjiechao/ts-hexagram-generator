@@ -406,6 +406,9 @@ kept for parity; on-screen text uses the glossary terms (R-331).
 
 - Normal ending: the user quits from the menu. Exit 0.
 - Abnormal ending: stdout is not a TTY, or `CI` is set (6.1). Exit 1.
+- Abnormal ending: the Scripture Catalogue cannot be read for the banner's
+  names: `hexagram: the Scripture Catalogue cannot be read` on stderr, before
+  the menu opens. Exit 1.
 
 ### 6.3 `hexagram-random`: cast with Automatic Division
 
@@ -608,7 +611,7 @@ value is a positive whole number. An unknown option or a bad value is refused
 | `--cast-bounce-ms <n>`                              | `hexagram-random`, `hexagram`                         | how long the slider moves before it settles on the machine's Pick                                                | 1500               |
 | `--cast-reveal-ms <n>`                              | `hexagram-random`, `hexagram`                         | with typed input, the pause before each Pick appears                                                             | 700                |
 | `--manual-reveal-ms <n>`                            | `hexagram-manual`, `hexagram`                         | how long a resolved Round stays highlighted                                                                      | 2500               |
-| `--banner-interval-ms <n>`                          | `hexagram`                                            | the banner animation's pace                                                                                      | 2160               |
+| `--banner-interval-ms <n>`                          | `hexagram`                                            | how long each half of the banner's cycle, still and pulsing, lasts                                               | 2160               |
 | `--script traditional\|simplified`                  | every command that shows a Readout or exports         | the Chinese script (R-340)                                                                                       | traditional        |
 | `--translation <edition>`                           | the same                                              | a Translation to show; repeatable, in order                                                                      | Legge              |
 | `--commentary <work>`                               | the same                                              | a Commentary to show; repeatable, in order                                                                       | 大象, 小象         |
