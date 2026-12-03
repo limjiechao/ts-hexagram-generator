@@ -9035,3 +9035,24 @@ process)`. Home and hexagram-history are left out of the full-screen
 - Reason: R-331, R-375, R-520, R-530, R-618, R-620, R-636; AGENTS.md §2,
   §5, §6.
 - Folded into: not yet
+
+### R-642: M-032's referred items; the clerk runs Phase 4c
+
+- Date: 2026-12-03
+- Raised in: R-641's referrals (Q-M-032-5, Q-M-032-7) and the clerk's question whether to start each Phase 4c Matter without asking
+- Ruled by: owner
+- Owner's words: "5 A, 7 A / yes, run Phase 4c"
+- Ruling: (Q-5 A) all three full-screen Readouts (casting, opened, Recorded)
+  draw R-641 Q-3's Query block and put the Divined At in R-641 Q-1's title;
+  R-520 now holds for plain output, the Markdown body and the Typst export
+  only; M-032's scope widens to the opened and Recorded Readouts; under
+  R-641, Q-6 A (`InkSections.query` and the six `ink-*.json` `query` keys
+  dropped), Q-8's §5, §6.7 and preamble-browser edits as drafted (the
+  preamble item citing R-642), and two slices. (Q-7 A) Physical Division's
+  minimum height is 34 rows: ADR-0010 is amended, manual §2, §6.5 and the
+  preamble's two 32s become 34, with the refusal line and the tests that
+  pin 32; M-038 may lower it. (Phase 4c) the clerk starts each Phase 4c
+  Matter in build order without asking, within the phase's budget; the
+  owner still lands each PR, answers referrals, and sets budgets.
+- Reason: R-618 (3), R-620, R-636; ADR-0010; R-641; `docs/agents/clerk.md` §2 Step 1.
+- Folded into: MATTERS.md (M-032)
