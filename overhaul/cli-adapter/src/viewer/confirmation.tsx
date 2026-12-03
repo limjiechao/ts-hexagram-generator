@@ -72,8 +72,8 @@ export interface ConfirmationProps {
 }
 
 /**
- * A bordered box below the tabs asking before quitting would lose
- * something: its title, its body lines and its key prompt. It answers
+ * A bordered box above the footer asking before quitting or leaving would
+ * lose something: its title, its body lines and its key prompt. It answers
  * only `y`, `n` and `Escape`, case aside; a key held with `Ctrl` or `Meta`,
  * `Ctrl+C` among them, does nothing while it is open, and the screen
  * behind it hears no key.

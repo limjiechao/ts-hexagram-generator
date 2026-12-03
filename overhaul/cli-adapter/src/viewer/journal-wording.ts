@@ -331,9 +331,9 @@ export const transformationHint =
   'Type 6, 7, 8 or 9, or step with ←/→. ↑↓ choose the Line.'
 
 /**
- * Under the form after `Enter`, until the next edit, the first field that
- * fails in `Tab` order, each starting `✗`: the Query's is plain casting's
- * `blankQueryLine` after the mark.
+ * In the form's bottom line after `Enter`, until the next edit, the first
+ * field that fails in `Tab` order, each starting `✗`: the Query's is plain
+ * casting's `blankQueryLine` after the mark.
  */
 export const recordRefusals = {
   date: '✗ Divined At needs a date that exists, written YYYY-MM-DD.',
