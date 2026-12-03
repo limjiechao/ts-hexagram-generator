@@ -358,12 +358,12 @@ describe('the two panes', () => {
     const lines = screen.lines()
     const linesPane = paneOf(lines, linesPaneLabel)
     expect(linesPane.border).toBe('double')
-    expect(linesPane.topEdge).toMatch(/^╔.* Lines · E .*╗$/u)
+    expect(linesPane.topEdge).toMatch(/^╔═+ Lines · E ═+╗$/u)
     expect(linesPane.bottomEdge).toMatch(/^╚═+╝$/u)
     for (const side of linesPane.sides) expect(side).toMatch(/^║.*║$/u)
     const readout = paneOf(lines, readoutPaneLabel)
     expect(readout.border).toBe('round')
-    expect(readout.topEdge).toMatch(/^╭.*─ Readout · V ─.*╮$/u)
+    expect(readout.topEdge).toMatch(/^╭─+ Readout · V ─+╮$/u)
     expect(readout.bottomEdge).toMatch(/^╰─+╯$/u)
     for (const side of readout.sides) expect(side).toMatch(/^│.*│$/u)
   })
@@ -374,11 +374,11 @@ describe('the two panes', () => {
     await borderShown(screen, readoutPaneLabel, 'double')
     let lines = screen.lines()
     expect(paneOf(lines, readoutPaneLabel).topEdge).toMatch(
-      /^╔.* Readout · V .*╗$/u,
+      /^╔═+ Readout · V ═+╗$/u,
     )
     expect(paneOf(lines, linesPaneLabel).border).toBe('round')
     expect(paneOf(lines, linesPaneLabel).topEdge).toMatch(
-      /^╭.*─ Lines · E ─.*╮$/u,
+      /^╭─+ Lines · E ─+╮$/u,
     )
     await press(screen, 'E')
     await borderShown(screen, linesPaneLabel, 'double')
@@ -573,6 +573,20 @@ describe('a narrow terminal: 40 columns', () => {
     expect(fitsTerminal(screen.frame(), 40, 40)).toBe(true)
     await press(screen, '<')
     await waitFor(() => expect(headingRow(screen)).toBe(unpanned))
+  })
+
+  it('with the Lines pane active, the key line’s row ends with its whole pan status, whose first column grows on >', async () => {
+    const screen = await mountPlayground({ columns: 40 })
+    const panStatus = /◀ (\d+)–(\d+) of (\d+) ▶$/u
+    const firstShown = (): number => {
+      const match = panStatus.exec(keyLineOf(screen.lines()))
+      if (match === null)
+        throw new Error('the key line ends with no pan status')
+      return Number(match[1])
+    }
+    const before = firstShown()
+    await press(screen, '>')
+    await waitFor(() => expect(firstShown()).toBeGreaterThan(before))
   })
 
   it('the Lines pane’s pan is its own: < and > in the Readout pane pan the Readout, and E finds the Lines pane as it was left', async () => {
@@ -881,6 +895,8 @@ describe('the run: a short terminal', () => {
     paneOf(lines, readoutPaneLabel)
     expect(lineRowIn(lines, 6)).toContain(lineCell(6, 7))
     expect(lineRowIn(lines, 1)).toContain(lineCell(1, 7))
+    // The Readout's scroll status shows only once its pane is active.
+    expect(playground.plain()).not.toMatch(/▲ .* ▼/u)
     await press(playground, 'V')
     await waitFor(() => expect(playground.plain()).toContain(keyHints.readout))
     const status = textRowsShown(playground.plain())
@@ -888,46 +904,66 @@ describe('the run: a short terminal', () => {
     await quit(started)
   })
 
-  it('shorter, the Lines pane leaves out its names first; a notice naming the rows needed replaces both panes only once the Readout pane would show fewer than 3 rows of its text', async () => {
-    const heights = Array.from({ length: 17 }, (_, index) => 24 - index)
-    const drawn: { readonly rows: number; readonly panes: boolean }[] = []
-    const notices: string[] = []
-    let needed: number | undefined
+  it('shorter, the Lines pane leaves out its names first, once keeping them would leave the Readout pane fewer than 3 rows of its text; a notice naming the rows needed replaces both panes only once the Readout pane would show fewer than 3', async () => {
+    const heights = Array.from({ length: 33 }, (_, index) => 40 - index)
+    const drawn: {
+      readonly rows: number
+      readonly panes: boolean
+      readonly names: boolean
+      readonly plain: string
+    }[] = []
     for (const rows of heights) {
       const started = await startRun(80, rows)
       const { playground } = started
       expect(fitsTerminal(playground.frame(), 80, rows)).toBe(true)
-      const lines = playground.plain().split('\n')
+      const plain = playground.plain()
+      const lines = plain.split('\n')
       const panes =
         paneIn(lines, linesPaneLabel) !== undefined &&
         paneIn(lines, readoutPaneLabel) !== undefined
-      drawn.push({ rows, panes })
-      if (!panes) notices.push(playground.plain())
-      if (panes && (needed === undefined || rows < needed)) needed = rows
-      if (panes && rows === needed) {
-        // The fewest rows that draw both panes: the Lines pane without its
-        // names, each Line still drawn, and the Readout pane with 3 rows.
-        expect(namesShown(lines)).toBe(false)
-        for (const position of linePositions)
-          expect(lineRowIn(lines, position)).toContain(lineCell(position, 7))
-        await press(playground, 'V')
-        await waitFor(() =>
-          expect(playground.plain()).toContain(keyHints.readout),
-        )
-        expect(textRowsShown(playground.plain())).toBe(3)
-      }
+      drawn.push({ rows, panes, names: panes && namesShown(lines), plain })
       await quit(started)
     }
-    expect(needed).toBeDefined()
-    const fewest = needed ?? 0
+    const fewest = Math.min(
+      ...drawn.filter((each) => each.panes).map((each) => each.rows),
+    )
     expect(fewest).toBeLessThanOrEqual(24)
     expect(fewest).toBeGreaterThan(8)
-    expect(drawn).toEqual(
+    expect(drawn.map(({ rows, panes }) => ({ rows, panes }))).toEqual(
       heights.map((rows) => ({ rows, panes: rows >= fewest })),
     )
-    // Each notice names the rows needed.
-    for (const notice of notices)
-      expect(notice).toMatch(new RegExp(String.raw`\b${String(fewest)}\b`, 'u'))
+    // The names, once left out as the rows fall, stay out.
+    const names = drawn.map((each) => each.names)
+    expect(names[0]).toBe(true)
+    const firstWithout = names.indexOf(false)
+    expect(firstWithout).toBeGreaterThan(0)
+    expect(names.slice(firstWithout).every((each) => !each)).toBe(true)
+    const fewestWithNames = heights[firstWithout - 1] ?? 0
+    expect(fewestWithNames).toBeGreaterThan(fewest)
+    // Each notice names the rows there are and the rows needed.
+    for (const { rows, panes, plain } of drawn) {
+      if (panes) continue
+      expect(plain).toContain(
+        `This terminal is ${String(rows)} rows tall; the Playground needs at least ${String(fewest)}.`,
+      )
+      expect(plain).toContain('Make it taller to go on. Nothing is lost.')
+    }
+    // The fewest rows with the names, and the fewest that draw both panes
+    // without them: each leaves the Readout pane exactly 3 rows of text.
+    for (const rows of [fewestWithNames, fewest]) {
+      const started = await startRun(80, rows)
+      const { playground } = started
+      const lines = playground.plain().split('\n')
+      expect(namesShown(lines)).toBe(rows === fewestWithNames)
+      for (const position of linePositions)
+        expect(lineRowIn(lines, position)).toContain(lineCell(position, 7))
+      await press(playground, 'V')
+      await waitFor(() =>
+        expect(playground.plain()).toContain(keyHints.readout),
+      )
+      expect(textRowsShown(playground.plain())).toBe(3)
+      await quit(started)
+    }
   })
 
   it('the notice replaces both panes and the key line is the too-short one; Escape quits', async () => {
@@ -943,7 +979,7 @@ describe('the run: a short terminal', () => {
     await quit(started)
   })
 
-  it('once the terminal is taller, the panes are back with the Lines as set', async () => {
+  it('during the notice 8 and V change nothing; once the terminal is taller, the panes are back with the Lines as set and the Lines pane active', async () => {
     const started = await startRun(80, 40)
     const { playground } = started
     await press(playground, '9', '6')
@@ -957,6 +993,8 @@ describe('the run: a short terminal', () => {
       expect(playground.plain()).toContain(physicalKeyHints.tooShort)
       expect(playground.plain()).not.toContain(linesPaneLabel)
     })
+    // While the notice shows, only Escape and Ctrl+C act.
+    await press(playground, '8', 'V')
     playground.resizeTo(80, 40)
     await waitFor(() => {
       const lines = playground.plain().split('\n')
@@ -967,6 +1005,10 @@ describe('the run: a short terminal', () => {
         new RegExp(`^${escaped(lineCell(2, 6))}`, 'u'),
       )
       expect(lineRowIn(lines, 3).slice(0, 2)).toBe('› ')
+      expect(lineRowIn(lines, 3).slice(2)).toMatch(
+        new RegExp(`^${escaped(lineCell(3, 7))}`, 'u'),
+      )
+      expect(paneOf(lines, linesPaneLabel).border).toBe('double')
     })
     await quit(started)
   })

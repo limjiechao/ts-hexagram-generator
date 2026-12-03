@@ -668,6 +668,26 @@ describe('the screen: choosing and setting a Line', () => {
     )
   })
 
+  it.each([
+    { key: 'Ctrl', right: '\u001B[1;5C', left: '\u001B[1;5D' },
+    { key: 'Meta', right: '\u001B[1;3C', left: '\u001B[1;3D' },
+  ])(
+    '$key+→ and $key+← step the chosen Line as → and ← do',
+    async ({ right, left }) => {
+      const screen = await mountPlayground()
+      for (const [bytes, shown] of [
+        [right, '977777'],
+        [right, '877777'],
+        [left, '977777'],
+      ] as const) {
+        await press(screen, bytes)
+        await waitFor(() =>
+          expect(screen.plain()).toContain(`STANDING ${shown}`),
+        )
+      }
+    },
+  )
+
   it('Space flips the chosen Line, 7 to 8 and back, 9 to 6 and back, and stays on it', async () => {
     const screen = await mountPlayground()
     for (const [key, shown] of [
