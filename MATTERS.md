@@ -769,7 +769,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-035: `Esc` named by its destination
 
-- Status: pending
+- Status: in-progress
 - Phase: 4c
 - Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
 - Scope: Every screen opened from Home names `Esc` as Home, the abandon box included.
