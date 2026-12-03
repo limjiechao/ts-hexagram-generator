@@ -82,6 +82,15 @@ export interface ReadoutScreenProps {
   readonly footer: Omit<FooterContent, 'status'>
   /** While true, every key is left to the confirmation that holds them. */
   readonly keysHeld: boolean
+  /**
+   * Whether the screen takes the key that has just arrived, asked as each
+   * one does, so a key read in one chunk with the key that changed the
+   * answer meets the new one; every key when not given. The Playground's
+   * Readout pane takes them only while it is active.
+   */
+  readonly takesKeys?: () => boolean
+  /** The tab it opens on, else its tabs' first. */
+  readonly openingTab?: TabId
   /** `Escape`. */
   readonly onQuit: () => void
   /** `Ctrl+C`. */
@@ -112,7 +121,9 @@ export function ReadoutScreen(props: ReadoutScreenProps): ReactElement {
     rows - chromeRows - props.queryRows - (box?.rows ?? 0),
   )
   const tabs = tabsOf(sections)
-  const [state, setState] = useState(() => openingScreenOf(tabs))
+  const [state, setState] = useState(() =>
+    openingScreenOf(tabs, props.openingTab),
+  )
   const active: TabId = sections.locked ? 'casting' : state.active
   const wrapWidth = Math.max(1, Math.min(innerColumns, props.wrapWidth))
 
@@ -155,6 +166,7 @@ export function ReadoutScreen(props: ReadoutScreenProps): ReactElement {
 
   useInput(
     (input, key) => {
+      if (props.takesKeys?.() === false) return
       const move = screenMoveFor(input, key, {
         tabs,
         locked: sections.locked,

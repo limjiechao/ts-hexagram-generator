@@ -79,11 +79,14 @@ export interface ScreenState {
 }
 
 /**
- * The screen as it opens on `tabs`: on their first tab, nothing scrolled
- * or panned.
+ * The screen as it opens on `tabs`: on `first`, else their first tab,
+ * nothing scrolled or panned.
  */
-export function openingScreenOf(tabs: Tabs): ScreenState {
-  return { ...openingScreen, active: tabs[0] }
+export function openingScreenOf(
+  tabs: Tabs,
+  first: TabId = tabs[0],
+): ScreenState {
+  return { ...openingScreen, active: first }
 }
 
 /** The screen as it opens: the Casting tab, nothing scrolled or panned. */

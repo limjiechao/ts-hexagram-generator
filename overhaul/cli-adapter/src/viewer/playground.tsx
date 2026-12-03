@@ -1,4 +1,4 @@
-import { Text, useInput } from 'ink'
+import { Text, useInput, type Key } from 'ink'
 import {
   useCallback,
   useEffect,
@@ -21,6 +21,7 @@ import {
   nextPlaygroundState,
   openingPlayground,
   readoutWanted,
+  typingRunOpen,
   type PlaygroundEnding,
   type PlaygroundEvent,
   type PlaygroundSteps,
@@ -71,9 +72,16 @@ export interface PlaygroundProps {
  * the Transformation set, `ReadoutScreen`, with three tabs,
  * Transformation, Standing Hexagram and Emerging Hexagram, and no Casting
  * tab, since nothing is cast (CLI manual, section 5), unlocked from the
- * start, `1` to `3` jumping to them; and the footer, the casting
- * Viewers' `keyHints.readout` over `playgroundNote`. `playground-flow.ts`
- * runs the Lines.
+ * start and opening on the Standing Hexagram tab; and the footer, the
+ * casting Viewers' `keyHints.readout` over `playgroundNote`.
+ * `playground-flow.ts` runs the Lines.
+ *
+ * Two panes take the keys, one at a time, the Lines pane at the start:
+ * the Lines pane the Line keys, and the Readout pane every full-screen
+ * Readout's (CLI manual, section 6.1), `1` to `3` jumping to the tabs.
+ * `E` and `V` switch from either, keeping every scroll, pan and tab and
+ * the chosen Line. `Escape` reverts a typing run, else quits; `Ctrl+C`
+ * quits from either pane.
  *
  * As the Lines change, the Readout updates: both Hexagrams and every
  * Applicable Passage (ADR-0024). The tab shown stays, and each tab's
@@ -119,6 +127,33 @@ const linePositionsTopDown = [6, 5, 4, 3, 2, 1] as const
 
 /** The rows the Lines take in the Query slot: one each, and `linesHint`'s. */
 const linesRows = linePositionsTopDown.length + 1
+
+/**
+ * The event a key asks of the flow, which ignores the Line keys while the
+ * Readout pane is active: `E` and `V`, either case, choose the pane; `↑`
+ * and `↓` choose the Line, `→` and `←` step it, shifted or not; `Space`
+ * flips it; `6` to `9` set it; `Backspace` and `Delete` take back a digit;
+ * `r` resets. A pasted run of digits arrives as one input and sets nothing.
+ */
+function playgroundEventFor(
+  input: string,
+  key: Key,
+): PlaygroundEvent | undefined {
+  if (key.ctrl || key.meta) return undefined
+  if (input === 'e' || input === 'E')
+    return { event: 'pane chosen', pane: 'lines' }
+  if (input === 'v' || input === 'V')
+    return { event: 'pane chosen', pane: 'readout' }
+  if (key.upArrow) return { event: 'line chosen', by: 1 }
+  if (key.downArrow) return { event: 'line chosen', by: -1 }
+  if (key.rightArrow) return { event: 'value stepped', by: 1 }
+  if (key.leftArrow) return { event: 'value stepped', by: -1 }
+  if (key.backspace || key.delete) return { event: 'digit taken back' }
+  if (input === ' ') return { event: 'value flipped' }
+  if (input === 'r') return { event: 'reset' }
+  const value = lineValues.find((each) => String(each) === input)
+  return value === undefined ? undefined : { event: 'value set', value }
+}
 
 /** The screen as drawn, inside its boundary. */
 function PlaygroundBody(props: PlaygroundProps): ReactElement {
@@ -203,22 +238,32 @@ function PlaygroundBody(props: PlaygroundProps): ReactElement {
     onReadoutShown.current?.()
   }, [state.shown, opening.shown, onReadoutShown])
 
-  // The Line keys; the Readout screen owns the rest, and leaves the
-  // shifted arrows and the digits past its tabs to this one.
+  // `E` and `V` from either pane, and the Lines pane's keys; the Readout
+  // screen's handler takes the Readout pane's. Both read the pane from the
+  // ref, not this render, so a key read in one chunk with `E` or `V` meets
+  // the pane it chose, whichever handler hears it first (ADR-0012).
   useInput(
     (input, key) => {
-      if (key.ctrl || key.meta) return
-      if (key.shift && key.upArrow) send({ event: 'line chosen', by: 1 })
-      else if (key.shift && key.downArrow)
-        send({ event: 'line chosen', by: -1 })
-      else if (key.rightArrow) send({ event: 'value stepped', by: 1 })
-      else if (key.leftArrow) send({ event: 'value stepped', by: -1 })
-      else {
-        const value = lineValues.find((each) => String(each) === input)
-        if (value !== undefined) send({ event: 'value set', value })
+      if (stateRef.current.pane === 'lines') {
+        if (key.escape) {
+          if (typingRunOpen(stateRef.current))
+            send({ event: 'typing reverted' })
+          else escape()
+          return
+        }
+        if (key.ctrl && input === 'c') {
+          interrupt()
+          return
+        }
       }
+      const event = playgroundEventFor(input, key)
+      if (event !== undefined) send(event)
     },
     { isActive: !ended },
+  )
+  const readoutPaneActive = useCallback(
+    (): boolean => stateRef.current.pane === 'readout',
+    [],
   )
   // Ready once the Readout screen's handler is bound too, which it says
   // only once drawn at the terminal's own size (ADR-0012).
@@ -253,6 +298,8 @@ function PlaygroundBody(props: PlaygroundProps): ReactElement {
       colour={colour}
       footer={{ keyHints: keyHints.readout, bottomLine: playgroundNote }}
       keysHeld={ended}
+      takesKeys={readoutPaneActive}
+      openingTab="standing"
       onQuit={escape}
       onInterrupt={interrupt}
       onReady={markScreenReady}
