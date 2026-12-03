@@ -358,7 +358,7 @@ describe('the screen: choosing and quitting', () => {
     expect(screen.onEnd).toHaveBeenCalledTimes(1)
   })
 
-  it('Physical Division under 32 rows: the note in place of its own, Home stays; the next key clears it', async () => {
+  it('Physical Division under 34 rows: the note in place of its own, Home stays; the next key clears it', async () => {
     const screen = await mountHome({ rows: 31 })
     await press(screen, ...downTo('physical'))
     screen.stdin.write(ENTER)
@@ -366,7 +366,7 @@ describe('the screen: choosing and quitting', () => {
       expect(screen.plain()).toContain(tooShortForPhysical(31)),
     )
     expect(tooShortForPhysical(31)).toBe(
-      'Physical Division needs a terminal at least 32 rows tall; yours is 31.',
+      'Physical Division needs a terminal at least 34 rows tall; yours is 31.',
     )
     expect(screen.plain()).not.toContain(homeItemNotes.physical)
     expect(screen.onEnd).not.toHaveBeenCalled()
@@ -588,7 +588,7 @@ describe('the run: the menu', () => {
     expect(await ended(started)).toBe(0)
   })
 
-  it('Physical Division under 32 rows: its note, Home stays, no port touched', async () => {
+  it('Physical Division under 34 rows: its note, Home stays, no port touched', async () => {
     const started = start({ rows: 31 })
     const home = await screenAt(started, 0)
     await press(home, ...downTo('physical'))

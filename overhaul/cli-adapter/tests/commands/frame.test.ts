@@ -1014,18 +1014,18 @@ describe('flags that name a mode', () => {
   })
 })
 
-describe('the height check: hexagram-manual needs 32 rows', () => {
+describe('the height check: hexagram-manual needs 34 rows', () => {
   const tooShort = (rows: number): string =>
     line(
-      `hexagram-manual needs a terminal at least 32 rows tall; yours is ${rows}`,
+      `hexagram-manual needs a terminal at least 34 rows tall; yours is ${rows}`,
     )
   const rows = [
     {
-      case: '31 rows on a TTY',
+      case: '33 rows on a TTY',
       run: manualCommand.run,
       argv: [],
-      terminal: tty({}, 31),
-      expected: tooShort(31),
+      terminal: tty({}, 33),
+      expected: tooShort(33),
     },
     {
       case: '1 row on a TTY',
@@ -1035,10 +1035,10 @@ describe('the height check: hexagram-manual needs 32 rows', () => {
       expected: tooShort(1),
     },
     {
-      case: '32 rows on a TTY runs',
+      case: '34 rows on a TTY runs',
       run: manualCommand.run,
       argv: [],
-      terminal: tty({}, 32),
+      terminal: tty({}, 34),
       expected: mounts('full-screen'),
     },
     {

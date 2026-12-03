@@ -29,7 +29,7 @@ import {
 } from '../support/physical-viewer-mount.js'
 import { typeKeys } from '../support/virtual-viewer-mount.js'
 
-// `hexagram-manual` on a terminal that shrinks under 32 rows during a
+// `hexagram-manual` on a terminal that shrinks under 34 rows during a
 // Casting (CLI manual, section 6.5; ADR-0010): a notice to make it taller
 // replaces the Transcription form, or the help overlay, and nothing
 // transcribed is lost. While it shows no key reaches the form, a resolved
@@ -87,13 +87,13 @@ describe('while the user transcribes', () => {
     expect(screen.plain()).not.toContain(physicalKeyHints.transcribing)
   })
 
-  it('names the rows as the terminal changes, until it is 32 rows tall', async () => {
+  it('names the rows as the terminal changes, until it is 34 rows tall', async () => {
     const screen = await passingCountsTyped()
     screen.resizeTo(100, 31)
     await noticeShown(screen, 31)
     screen.resizeTo(100, 20)
     await noticeShown(screen, 20)
-    screen.resizeTo(100, 32)
+    screen.resizeTo(100, 34)
     await waitFor(() => {
       expect(screen.plain()).not.toContain(tooShortNotice(20)[1])
       expect(screen.plain()).toContain(stripText({ strip: 'passes' }))

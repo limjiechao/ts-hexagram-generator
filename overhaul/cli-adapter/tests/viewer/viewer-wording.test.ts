@@ -335,13 +335,13 @@ describe('hexagram-manual’s own strings', () => {
     ])
   })
 
-  it('names the rows a too-short terminal has and the 32 it needs', () => {
+  it('names the rows a too-short terminal has and the 34 it needs', () => {
     expect(tooShortNotice(28)).toEqual([
-      'This terminal is 28 rows tall; Physical Division needs at least 32.',
+      'This terminal is 28 rows tall; Physical Division needs at least 34.',
       'Make it taller to go on. Nothing transcribed is lost.',
     ])
     expect(tooShortNotice(31)[0]).toBe(
-      'This terminal is 31 rows tall; Physical Division needs at least 32.',
+      'This terminal is 31 rows tall; Physical Division needs at least 34.',
     )
   })
 

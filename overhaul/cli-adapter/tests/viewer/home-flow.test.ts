@@ -82,16 +82,16 @@ describe('choosing', () => {
   })
 
   it('Physical Division is chosen on a terminal exactly as tall as it needs', () => {
-    expect(transcriptionMinimumRows).toBe(32)
+    expect(transcriptionMinimumRows).toBe(34)
     expect(
-      nextHomeState(openingHome('physical'), { event: 'chosen', rows: 32 }),
+      nextHomeState(openingHome('physical'), { event: 'chosen', rows: 34 }),
     ).toEqual({ ending: 'chosen', item: 'physical' })
   })
 
   it('Physical Division on a terminal a row too short is not chosen: the note shows, the focus stays', () => {
     expect(
-      nextHomeState(openingHome('physical'), { event: 'chosen', rows: 31 }),
-    ).toEqual({ focus: 'physical', note: { note: 'too short', rows: 31 } })
+      nextHomeState(openingHome('physical'), { event: 'chosen', rows: 33 }),
+    ).toEqual({ focus: 'physical', note: { note: 'too short', rows: 33 } })
   })
 
   it.each(homeItems.filter((item) => item !== 'physical'))(

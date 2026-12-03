@@ -1245,12 +1245,12 @@ describe('through the entry point', () => {
     }
   }
 
-  it('under 32 rows: refused with its line, exit 1, no Viewer mounted, no Journal touched', async () => {
+  it('under 34 rows: refused with its line, exit 1, no Viewer mounted, no Journal touched', async () => {
     const touched: string[] = []
     const result = await refused([], 31, touched)
     expect(result.stderr).toBe(
       line(
-        'hexagram-manual needs a terminal at least 32 rows tall; yours is 31',
+        'hexagram-manual needs a terminal at least 34 rows tall; yours is 31',
       ),
     )
     expect(result.exitCode).toBe(1)
