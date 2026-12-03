@@ -9002,3 +9002,36 @@ process)`. Home and hexagram-history are left out of the full-screen
 - Reason: R-637 Q-2; R-636's preamble (the Record form shares the other
   screens' chrome).
 - Folded into: `docs/manual/cli.md` §6.8
+
+### R-641: M-032's drafted surface; Q-M-032-1 to -11
+
+- Date: 2026-12-03
+- Raised in: M-032's drafter (eleven items)
+- Ruled by: delegate (R-423); Q-5 and Q-7 referred to the owner, with the parts of Q-8 that depend on them
+- Ruling: Q-1 A (the title is today's title, `·`, then `divinedAtText`,
+  cut at its end: `Consultation · Automatic Division · 2026-11-05 07:45`).
+  Q-2 A (the casting title gains the Divined At from the kept frame; in
+  keeping and keep failed it is today's, no placeholder). Q-3 A (from the
+  first frame until the screen closes: `QUERY:`, a blank, the `QueryBox`
+  rows, the blank above the tab bar; once entered `▌` dim and the Query bold
+  white, no cursor; never replaced by the Query section's rows; the heading
+  word from R-530's table; the placeholder's words stay M-036's). Q-4 A
+  (each wrapped row its own `▌`, no cap; a Query with line breaks on an
+  opened Readout shown in full after `shownOnTerminal(…, 'kept')`, under
+  Q-5 A). Q-6 A conditional on Q-5 (under Q-5 A, `InkSections.query` and
+  the six `ink-*.json` `query` keys dropped, no other byte change;
+  otherwise nothing changes; plain, Markdown and Typst fixtures and
+  `divinedAtText` unchanged in every case). Q-8 in part: §6.3 steps 1 and 3
+  and §6.5's last bullet ratified as drafted; §5 as drafted under Q-5 A, or
+  the delegate's variant under Q-5 B; §6.7 and the preamble's browser item
+  only under Q-5 A or C, citing the Ruling that records Q-5; 32 → 34 only
+  under Q-7 A. Q-9 A (`tests/viewer/query-block.test.tsx`; the tab bar on
+  the same row from the first frame through kept and keep failed;
+  `viewer-wording.test.ts` and `record-run.test.tsx` added to the command;
+  under Q-7 A also `home.test.tsx`, `home-flow.test.ts`, `frame.test.ts`).
+  Q-10 ratified whole. Q-11 A (two slices: casting screens; then the
+  opened and Recorded Readouts with `InkSections` and the six fixtures; the
+  manual line-edits land with the slice they describe).
+- Reason: R-331, R-375, R-520, R-530, R-618, R-620, R-636; AGENTS.md §2,
+  §5, §6.
+- Folded into: not yet
