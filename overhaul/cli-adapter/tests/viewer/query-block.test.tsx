@@ -189,7 +189,6 @@ const occurrences = (plain: string, text: string): number =>
 const automaticMounts: { unmount: () => void }[] = []
 
 afterEach(() => {
-  vi.useRealTimers()
   for (const each of automaticMounts.splice(0)) each.unmount()
   unmountAll()
   unmountAllPhysical()
@@ -197,9 +196,9 @@ afterEach(() => {
 
 async function mountAutomatic(columns: number, rows: number): Promise<Screen> {
   const steps = {
-    cast: vi.fn<AutomaticDivisionSteps['cast']>(() => ({
+    cast: vi.fn<AutomaticDivisionSteps['cast']>((typed) => ({
       outcome: 'cast',
-      consultation: xZhiX,
+      consultation: { ...xZhiX, query: typed },
     })),
     readout: vi.fn<AutomaticDivisionSteps['readout']>(() =>
       Promise.resolve({ outcome: 'built', sections }),
@@ -327,7 +326,11 @@ async function keptShown(screen: Screen): Promise<void> {
 describe.each(methods)('$name: the Query block', (method) => {
   it('opens with QUERY:, a blank, the empty box with its placeholder, then a blank above the tab bar', async () => {
     const screen = await mount(method)
-    const block = queryBlockOf(screen.plain())
+    const plain = screen.plain()
+    const block = queryBlockOf(plain)
+    expect(block.heading).toBe(
+      plain.split('\n').findIndex((row) => row.includes(method.title)) + 1,
+    )
     expect(block.box).toHaveLength(1)
     expect(block.box[0]).toContain(queryPlaceholder)
   })
@@ -415,11 +418,12 @@ describe.each(methods)('$name: the Query block', (method) => {
     await screen.enter(query)
     await screen.finish()
     await keptShown(screen)
-    const before = queryBlockOf(screen.plain())
+    const keptFrame = screen.plain()
+    const before = queryBlockOf(keptFrame)
     // Ink binds the newly drawn stage's keys in a passive effect.
     await yieldMacrotask()
     screen.stdin.write(TAB)
-    await waitFor(() => expect(screen.plain()).toContain('<2> '))
+    await waitFor(() => expect(screen.plain()).not.toBe(keptFrame))
     screen.stdin.write(PAGE_DOWN)
     await yieldMacrotask()
     expect(queryBlockOf(screen.plain())).toEqual(before)
