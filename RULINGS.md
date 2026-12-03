@@ -9433,3 +9433,28 @@ lost.` Q-33 A: the names drop when keeping them would leave the Readout
   only.
 - Reason: R-656 Q-5, Q-6, Q-10 and Q-20; ADR-0010; AGENTS.md rules 5 and 6.
 - Folded into: not yet
+
+### R-659: M-034 slice 2's tests; Q-M-034-25 to -31
+
+- Date: 2026-12-04
+- Raised in: M-034 slice 2's tester (a39b4c3)
+- Ruled by: delegate (R-423)
+- Ruling: the tests are approved with one change: `mountHome` stops
+  passing `bannerIntervalMs` to Home, whose pace is `bannerPace` alone;
+  the helper's own option may default `bannerPace.halfMs`. Q-25 a: the
+  run always uses a crypto-backed `random`; only screen rows give Home a
+  fixed one. Q-26 a: the banner's number is read with the names, through
+  the port, before the menu, with the same failure line; unpinned. Q-27 a:
+  an error in the names read that is no port failure is thrown. Q-28 a: an
+  empty names list is no failure; the number alone is shown. Q-29 a: a
+  SIGINT during the names read ends the run, exit 0, nothing written, no
+  screen; streams are watched only once the menu is up; the read's later
+  rejection is dropped unheard. Q-30 a: `bannerPace` replaces Home's
+  `bannerIntervalMs` prop. Q-31 a: the `hexagram-playground` root-script
+  row names the Scripture Catalogue, as its opening Readout always read
+  it; R-617's `touched` is revisited for both rows. For slice 3: the
+  tests' Line-row reader counts any row of nine `━` as a Line, so a
+  divider drawn with `━` would need it tightened.
+- Reason: R-656 Q-5, Q-7, Q-9 and Q-11; R-657 Q-8; manual §6.1, §6.6 and
+  §7; ADR-0012, ADR-0037; AGENTS.md rules 5 and 6.
+- Folded into: not yet
