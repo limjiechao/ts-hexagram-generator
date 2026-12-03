@@ -9,6 +9,7 @@ import {
 } from 'react'
 
 import { textWidth } from '#src/readout/text-width.js'
+import { BorderedPane } from '#src/viewer/bordered-pane.js'
 import {
   following,
   moved,
@@ -59,7 +60,8 @@ export interface ReadoutScreenProps {
   readonly title: string
   /**
    * The slot above the tabs: a Consultation's Query block, the same from
-   * the first frame until the screen closes, or the Playground's Lines.
+   * the first frame until the screen closes, or the Playground's Lines
+   * pane.
    * `queryRows` is the rows it takes, so the tabs sit right below it.
    */
   readonly query: (innerColumns: number) => ReactNode
@@ -89,6 +91,24 @@ export interface ReadoutScreenProps {
    * Readout pane takes them only while it is active.
    */
   readonly takesKeys?: () => boolean
+  /**
+   * The Playground's frame (CLI manual, section 6.6): the tab bar and the
+   * text drawn as the Readout pane, a `BorderedPane` labelled `label`,
+   * right under the slot above the tabs, which is then as wide; and the
+   * footer's status, when given, in place of the screen's own. Its
+   * footer keeps the status whole, cutting the key hints before it.
+   */
+  readonly pane?: {
+    readonly label: string
+    readonly active: boolean
+    readonly status: readonly string[] | undefined
+  }
+  /**
+   * Drawn under the title in place of the slot above the tabs, the tabs
+   * and the box, for as long as it is given; the screen keeps its tabs,
+   * scroll and pan for when it goes.
+   */
+  readonly notice?: ReactNode
   /** The tab it opens on, else its tabs' first. */
   readonly openingTab?: TabId
   /** `Escape`. */
@@ -111,21 +131,28 @@ export interface ReadoutScreenProps {
  * of the Casting or the keep.
  */
 export function ReadoutScreen(props: ReadoutScreenProps): ReactElement {
-  const { sections, box, colour } = props
+  const { sections, box, colour, pane } = props
   const { columns, rows } = useWindowSize()
   const { stdout } = useStdout()
   // The padding's two columns and the scrollbar's one.
   const innerColumns = Math.max(1, columns - 3)
+  // In the pane, its side borders take two columns more.
+  const slotColumns = pane === undefined ? innerColumns : innerColumns + 1
+  const textColumns =
+    pane === undefined ? innerColumns : Math.max(1, innerColumns - 2)
   const viewportRows = Math.max(
     1,
-    rows - chromeRows - props.queryRows - (box?.rows ?? 0),
+    rows -
+      (pane === undefined ? chromeRows : paneChromeRows) -
+      props.queryRows -
+      (box?.rows ?? 0),
   )
   const tabs = tabsOf(sections)
   const [state, setState] = useState(() =>
     openingScreenOf(tabs, props.openingTab),
   )
   const active: TabId = sections.locked ? 'casting' : state.active
-  const wrapWidth = Math.max(1, Math.min(innerColumns, props.wrapWidth))
+  const wrapWidth = Math.max(1, Math.min(textColumns, props.wrapWidth))
 
   const views = useTabViews(sections, wrapWidth)
   const view = views[active]
@@ -135,7 +162,7 @@ export function ReadoutScreen(props: ReadoutScreenProps): ReactElement {
     rows: tab.rows.length,
     columns: tab.columns,
     viewportRows,
-    viewportColumns: innerColumns,
+    viewportColumns: textColumns,
     boxOverflow,
   })
   const extent = extentOf(view)
@@ -208,7 +235,7 @@ export function ReadoutScreen(props: ReadoutScreenProps): ReactElement {
   ).positions[active]
   const shown = view.rows
     .slice(row, row + viewportRows)
-    .map((line) => columnWindow(line, column, innerColumns))
+    .map((line) => columnWindow(line, column, textColumns))
   const status = [
     ...(extent.rows > viewportRows
       ? [
@@ -219,11 +246,11 @@ export function ReadoutScreen(props: ReadoutScreenProps): ReactElement {
           ),
         ]
       : []),
-    ...(extent.columns > innerColumns
+    ...(extent.columns > textColumns
       ? [
           horizontalStatus(
             column + 1,
-            Math.min(column + innerColumns, extent.columns),
+            Math.min(column + textColumns, extent.columns),
             extent.columns,
           ),
         ]
@@ -231,6 +258,49 @@ export function ReadoutScreen(props: ReadoutScreenProps): ReactElement {
     ...(view.wrappedAt === undefined ? [] : [wrapChip(view.wrappedAt)]),
   ]
   const grey = colour ? 'gray' : undefined
+  const tabBar = (
+    <TabBar
+      tabs={tabs}
+      active={active}
+      locked={sections.locked}
+      innerColumns={textColumns}
+    />
+  )
+  const text = (
+    <Box height={viewportRows} flexShrink={0} flexDirection="row">
+      <Box width={textColumns} flexDirection="column" overflow="hidden">
+        {props.dimmed ? (
+          <Text dimColor>{withoutCodes(shown.join('\n'))}</Text>
+        ) : (
+          <Text>{shown.join('\n')}</Text>
+        )}
+      </Box>
+      <Box width={1} flexShrink={0}>
+        <Scrollbar row={row} rows={extent.rows} viewportRows={viewportRows} />
+      </Box>
+    </Box>
+  )
+  const tabsAndText =
+    pane === undefined ? (
+      <>
+        <Box marginTop={1} height={1} flexShrink={0}>
+          {tabBar}
+        </Box>
+        {text}
+      </>
+    ) : (
+      <BorderedPane
+        label={pane.label}
+        active={pane.active}
+        colour={colour}
+        width={slotColumns}
+      >
+        <Box height={1} flexShrink={0}>
+          {tabBar}
+        </Box>
+        {text}
+      </BorderedPane>
+    )
 
   return (
     <Box
@@ -245,45 +315,36 @@ export function ReadoutScreen(props: ReadoutScreenProps): ReactElement {
           {props.title}
         </Text>
       </Box>
-      <Box
-        height={props.queryRows}
-        width={innerColumns}
-        flexShrink={0}
-        flexDirection="column"
-        overflow="hidden"
-      >
-        {props.query(innerColumns)}
-      </Box>
-      <Box marginTop={1} height={1} flexShrink={0}>
-        <TabBar
-          tabs={tabs}
-          active={active}
-          locked={sections.locked}
-          innerColumns={innerColumns}
-        />
-      </Box>
-      <Box height={viewportRows} flexShrink={0} flexDirection="row">
-        <Box width={innerColumns} flexDirection="column" overflow="hidden">
-          {props.dimmed ? (
-            <Text dimColor>{withoutCodes(shown.join('\n'))}</Text>
-          ) : (
-            <Text>{shown.join('\n')}</Text>
+      {props.notice ?? (
+        <>
+          <Box
+            height={props.queryRows}
+            width={slotColumns}
+            flexShrink={0}
+            flexDirection="column"
+            overflow="hidden"
+          >
+            {props.query(slotColumns)}
+          </Box>
+          {tabsAndText}
+          {box === undefined ? null : (
+            <Box
+              marginTop={1}
+              height={box.rows}
+              flexShrink={0}
+              overflow="hidden"
+            >
+              {box.render(innerColumns, Math.min(state.boxPan, boxOverflow))}
+            </Box>
           )}
-        </Box>
-        <Box width={1} flexShrink={0}>
-          <Scrollbar row={row} rows={extent.rows} viewportRows={viewportRows} />
-        </Box>
-      </Box>
-      {box === undefined ? null : (
-        <Box marginTop={1} height={box.rows} flexShrink={0} overflow="hidden">
-          {box.render(innerColumns, Math.min(state.boxPan, boxOverflow))}
-        </Box>
+        </>
       )}
       <Footer
-        content={{ ...props.footer, status }}
+        content={{ ...props.footer, status: pane?.status ?? status }}
         innerColumns={innerColumns}
         colour={colour}
         spaced={box === undefined}
+        statusKept={pane?.status !== undefined}
       />
     </Box>
   )
@@ -295,6 +356,13 @@ export function ReadoutScreen(props: ReadoutScreenProps): ReactElement {
  * blank row and the footer's two below it.
  */
 export const chromeRows = 6
+
+/**
+ * The rows the screen takes besides the slot and the tabs' text when its
+ * tabs are drawn as a pane: the title, the pane's top edge, the tab bar
+ * and its bottom edge, and the blank row and the footer's two.
+ */
+export const paneChromeRows: number = chromeRows + 1
 
 /**
  * A tab's text as the screen scrolls through it: its rows, wrapped or not,
@@ -438,10 +506,16 @@ export function Footer(props: {
   readonly innerColumns: number
   readonly colour: boolean
   readonly spaced: boolean
+  /** Whether the status stays whole, the key hints cut before it. */
+  readonly statusKept?: boolean
 }): ReactElement {
   const { keyHints, status, bottomLine } = props.content
-  const hintRow =
-    status.length === 0 ? keyHints : `${keyHints}   ${status.join('   ')}`
+  const statusText = status.join('   ')
+  const hints =
+    props.statusKept === true && status.length > 0
+      ? cutAtEnd(keyHints, props.innerColumns - textWidth(statusText) - 3)
+      : keyHints
+  const hintRow = status.length === 0 ? hints : `${hints}   ${statusText}`
   return (
     <Box
       marginTop={props.spaced ? 1 : 0}
