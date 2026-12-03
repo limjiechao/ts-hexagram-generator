@@ -9342,3 +9342,54 @@ lost.` Q-33 A: the names drop when keeping them would leave the Readout
 - Reason: AGENTS.md §2 (reviewable commits); CONTEXT.md's Avoid list for
   Line Retraction; R-636 (an unlisted difference is a defect).
 - Folded into: not yet
+
+### R-656: M-034's surface; Q-M-034-1 to -21
+
+- Date: 2026-12-03
+- Raised in: M-034's drafter (`Q-M-034-1` to `-21`)
+- Ruled by: delegate (R-423); Q-2, Q-8, Q-15 and Q-21 referred to the owner
+- Ruling:
+  - Q-1 A: the title `hexagram` on row 1, column 2, bold grey (grey
+    dropped without colour); R-617's note that the identity stands in for
+    a title is revisited.
+  - Q-3 A: centred as the legacy app, each row on its own (`›` moves with
+    its label), within the legacy content width (the padded width less
+    the one-column scrollbar slot).
+  - Q-4 A: a random Hexagram on each opening of Home, its Lines Young;
+    each Line moves with probability 0.4, one forced if none; a cycle is a
+    still half then a pulsing half; the next cycle starts from the Emerging
+    Hexagram. The Scope's wording is corrected to match.
+  - Q-5 A: an injected `random`, crypto-backed in the run, fixed in tests;
+    not the Random Source port (ADR-0037).
+  - Q-6 A: rows top Line first, `<Line Value>  <glyph>`; no labels,
+    arrows or Trigrams; without colour a static bar keeps bold.
+  - Q-7 A: the number with the first Edition's name, then one row per
+    other Edition shown; all grey with colour; no divider or Trigrams
+    (subject to Q-8).
+  - Q-9 A: each half lasts `--banner-interval-ms`; a fixed 108 ms beat
+    between bold red (`1;91`) and dim red (`2;91`); digit and bar together.
+  - Q-10 A: without colour no timer: a random Hexagram on each opening in
+    its pulsing-half frame, Moving Lines as 6 or 9 with their marks.
+  - Q-11 A: a pure banner core; `random` and `bannerPace` props; screen
+    rows use tiny paces and `waitFor`, no fake timers.
+  - Q-12 B: the focused row `› ` + label + two spaces, bold and inverse,
+    also without colour; others bold bright white (bold alone without
+    colour); Home has its own `›`.
+  - Q-13 A: the glossary labels kept, with a preamble bullet.
+  - Q-14: the key line exactly ` ↑/↓ nav · Enter select · Esc quit`, the
+    legacy leading space kept; keys as today.
+  - Q-16 A: the drop ladder (wordmark; gaps to one row; divider and
+    tagline; names; seal and motto; Figure); title, menu and footer never
+    drop; no notice; a 2-row footer.
+  - Q-17 A: never wrap; the wordmark left out below 44 columns; other rows
+    cut at their end.
+  - Q-18: the manual wording in this Matter's entry. Q-19 A plus rows for
+    Q-12 B, the key line's literal, a forced Moving Line, two Translations,
+    the still frame, and those the referrals bring. Q-20 A, amended: comment
+    wording only is Tier B; no fourth Changed Line copy: the next Standing
+    Hexagram comes from the oracle's resolution and Home's `becomes` goes.
+- Reason: R-331, R-333, R-519, R-600, R-618, R-620 (1 A), R-636, R-654;
+  ADR-0010 (bold, inverse and dim kept without colour; no cue by colour
+  alone), ADR-0012, ADR-0037. The legacy pulse was verified drawn and
+  only the first Hexagram random.
+- Folded into: not yet
