@@ -507,7 +507,7 @@ describe('Physical Division at its minimum height', () => {
     expect(titleRow(plain, physicalViewerTitle)).toBe(physicalViewerTitle)
     expect(queryBlockOf(plain).box).toEqual([`▌ ${query}`])
     expect(plain).toContain(countPrompts.pilesLeft)
-    expect(plain).toContain(physicalKeyHints.transcribing)
+    expect(plain).toContain(physicalKeyHints.retractable.slice(0, 59))
     expect(plain).not.toContain(tooShortNotice(34)[1])
   })
 
