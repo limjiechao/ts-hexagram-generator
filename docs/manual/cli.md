@@ -546,8 +546,11 @@ Endings:
 
 - **Record a Consultation** (R-333). A full-screen form, reached from Home
   and from `hexagram-history`, with three fields: the Query, Divined At (a
-  date, or a date and time), and the six Line Values, set as in the
-  Playground. Enter keeps a Recorded Consultation and opens its Readout. A
+  date, or a date and time), and the six Line Values: `↑` and `↓` choose the
+  Line, wrapping; `→` steps its Line Value 7, 9, 8, 6 and `←` back, an unset
+  Line starting at 7 with `→` and at 6 with `←`; `Space` flips a set Line's
+  Polarity; and `6` to `9` set it and choose the Line above, as in the
+  Playground (6.6). Enter keeps a Recorded Consultation and opens its Readout. A
   blank Query, or a Divined At that is not a valid date, is refused, and the
   bottom line says why.
 - **Export** (R-347). `hexagram-history --export <path>`, with an optional
