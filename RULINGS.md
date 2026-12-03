@@ -9458,3 +9458,48 @@ lost.` Q-33 A: the names drop when keeping them would leave the Readout
 - Reason: R-656 Q-5, Q-7, Q-9 and Q-11; R-657 Q-8; manual §6.1, §6.6 and
   §7; ADR-0012, ADR-0037; AGENTS.md rules 5 and 6.
 - Folded into: not yet
+
+### R-660: M-034 slice 3's tests; Q-M-034-32 to -39
+
+- Date: 2026-12-04
+- Raised in: M-034 slice 3's tester (3a7caf2)
+- Ruled by: delegate (R-423)
+- Ruling: the tests are approved with changes: the legacy identity rows
+  and the key line defined once in the shared test support and imported
+  by both files; the narrow rows moved to 45 and 44 columns (Q-32); the
+  cut focused row starts at column 2 (Q-35); a 28-row split row (Q-33);
+  each row's left margin the floor of half the spare (Q-34); a 16-row
+  ladder step (Q-37); the focus bar with no foreground (Q-36); the key
+  line dim, with and without colour (Q-38); "Static Line" capitalised.
+  Q-32 c: the wordmark is left out below 45 columns and shown whole from
+  45, never cut; R-656 Q-17's 44 is revisited, the content width being
+  the columns less 3, and the preamble reads "under 45 columns". Q-33 a:
+  an odd spare row goes below. Q-34: each row centred on its own, the odd
+  spare column on the right. Q-35 a: a row wider than the content is cut
+  to it and starts at column 2. Q-36 a: the focus bar is bold inverse of
+  the default colours. Q-37 a: the identity's gap goes with the seal and
+  motto; the Figure with the menu needs 16 rows. Q-38 a: the key line is
+  dim. Q-39 a: gaps shrink only for height. The names rows read `#N
+<name>` (`#N` alone with no name), as the Playground, Browse and the
+  Readout write a number; the menu is cut at its bottom under 9 rows.
+  ADR-0014's amendment lands in its own docs commit, with this text under
+  its Date: "Amended 2026-12-04 (R-657). The overhaul's Home, the
+  `hexagram` command's first screen (CLI manual, section 6.2), draws this
+  identity as the legacy app's Home did: the screen spaces the name and
+  the tagline with ideographic spaces (U+3000), `易　筮　占` and
+  `黑窗問易　受命終端`, the space standing in the tagline for its comma,
+  over the `HEXAGRAM` wordmark and `Yijing Yarrow Oracle in your
+terminal`. The spacing is the screen's layout, not a competing name: the
+  name and tagline remain 易筮占 and 黑窗問易，受命終端 as written below."
+  Its "Where it's enforced" first bullet becomes "The Home banner / splash
+  and CLI identity copy in `@hexagram/shell` (the legacy app), and the
+  overhaul's Home in `@hexagram/cli-adapter` (CLI manual, section 6.2)."
+  §6.2's two abnormal-ending bullets merge into one: "Abnormal endings,
+  each on stderr with exit 1: stdout is not a TTY, or `CI` is set (6.1);
+  the Scripture Catalogue cannot be read for the banner's names
+  (`hexagram: the Scripture Catalogue cannot be read`), before the menu
+  opens."
+- Reason: R-618, R-656 Q-3, Q-7, Q-12, Q-16 and Q-17, R-657 Q-2 and
+  Q-15, R-659; the legacy `ScreenShell` and its Yoga centring; ADR-0010,
+  ADR-0012, ADR-0014; AGENTS.md rules 2 and 5.
+- Folded into: not yet
