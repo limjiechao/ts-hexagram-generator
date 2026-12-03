@@ -9091,3 +9091,23 @@ process)`. Home and hexagram-history are left out of the full-screen
   R-643; R-638 Q-15 (a key line wider than the terminal is cut at its end);
   manual §4 (Line Retraction).
 - Folded into: not yet
+
+### R-645: M-032 slice 2's tests approved with changes; Q-M-032-19 to -24
+
+- Date: 2026-12-03
+- Raised in: M-032 slice 2's tester (5a9e341b) and five cases it left unasserted
+- Ruled by: delegate (R-423)
+- Ruling: Q-19 approved with two changes: (1) the Recorded Readout's title
+  is pinned as today's (`Consultation · Recorded`) on the keeping and keep
+  failed frames, in `query-block.test.tsx` and `record-run.test.tsx`; (2)
+  the blank-line case pins its box as `▌ First line`, `▌`, `▌ Second…
+line`. The six `ink-*.json` lose only their `query` line; the test
+  commit, which fails `type:check` alone, is folded with the code at
+  landing (R-530). Q-20 A (the Recorded title gains the Divined At once
+  kept, as R-641 Q-2 on the casting screens). Q-21: an empty `▌` row per
+  blank line. Q-22: unasserted beyond each row starting with `▌`. Q-23 A
+  (the footer's file path is not a display of the Divined At). Q-24:
+  unasserted, as R-643 Q-16.
+- Reason: R-534, R-620 (1), R-636's preamble, R-641 Q-1 to Q-4, Q-6, Q-10,
+  R-642, R-643; manual §3; ADR-0012.
+- Folded into: not yet
