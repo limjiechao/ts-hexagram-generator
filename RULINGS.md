@@ -8989,3 +8989,16 @@ process)`. Home and hexagram-history are left out of the full-screen
 - Reason: R-637 Q-3 (the refusal cut at its end) made the old wait
   unsatisfiable; R-638; ADR-0012 (a condition wait, no fixed delay).
 - Folded into: not yet
+
+### R-640: §6.8's refusal sentence; Q-M-031-8
+
+- Date: 2026-12-03
+- Raised in: M-031's drafter, referred by the delegate (R-637)
+- Ruled by: owner
+- Owner's words: "Q-M-031-8: A"
+- Ruling: (A) manual §6.8's "…is refused inline." becomes "…is refused, and
+  the bottom line says why.", stating where M-031 shows the refusal; no
+  §6.1 bullet.
+- Reason: R-637 Q-2; R-636's preamble (the Record form shares the other
+  screens' chrome).
+- Folded into: `docs/manual/cli.md` §6.8
