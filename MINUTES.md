@@ -1062,3 +1062,13 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Verify: gate green in the Matter's worktree (acceptance 15 files; build and test forced 23/23 and 46/46; stress, no FULL TURBO; no `consultations/`); the test commits, which alone fail `type:check`, folded with the stepping at landing (R-530); type:check rerun on matters; `overhaul/` and the manual identical to the gated worktree.
 - Owner touches: 1 (R-648); delegate rulings: 3 (R-647, R-649, R-650) · Brief: about 70 lines (implementer)
 - Landed: 4 commits ending 8615052
+
+### Iteration 74 — M-033 — 2026-12-03
+
+- Attempt: 1/2 (slice 2 of 3) · Outcome: landed on matters
+- Tests: the Playground's flow rewritten (the active pane, the typing run, take-back, revert, reset), the panes' keys asserted through their effects, Shift+↑↓ scrolling in the Readout model, a Home guard; approved with a type fix, one drawing check deferred to slice 3 and three ruled rows (R-651: Backspace with no run does nothing; `E` keeps a run; `r` closes it; Escape from Home returns Home; Home/End do nothing in the Lines pane). The implementer found two rows that could not pass (an opening-tab line left from R-602 Q-41 A; a witness scrolled out); the delegate ruled test-only fixes (R-652).
+- Build: the flow holds `pane` and a run replayed from where it began, as the legacy reducer did; both key handlers stay bound and read the active pane through a ref (ADR-0012); `ReadoutScreen` gains `takesKeys` and `openingTab`; `screenMoveFor`'s Shift+↑↓ exception goes. Review APPROVE, with a 20,000-sequence differential probe against the legacy reducer (0 mismatches); nits for the digest: `linesHint` still names Shift+↑↓ until slice 3 removes it; `reset` and `line chosen` return a new state when nothing changes; Ctrl/Meta+arrows now do nothing where legacy Meta+←/→ stepped (unruled parity). The tester noted the `standing 777777 row 1` witness matches rows 10 to 19 as well; the scroll is pinned separately.
+- Verify: gate green in the slice worktree (acceptance 15 files; build and test forced 23/23 and 46/46; stress, no FULL TURBO; no `consultations/`); the test commits, which alone fail `type:check`, folded with the flow at landing (R-530); type:check rerun on matters; `overhaul/` identical to the gated worktree.
+- Owner touches: 0; delegate rulings: 2 (R-651, R-652) · Brief: about 75 lines (implementer)
+- Landed: 4 commits ending 2dbafa5
+- Notes: the implementer redirected `oxfmt` output to /dev/null once, against the owner's rule; nothing was written.
