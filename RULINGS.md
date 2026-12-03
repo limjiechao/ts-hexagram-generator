@@ -9185,3 +9185,19 @@ the Line.`
   §6.8, ADR-0010 (no cue by colour alone), ADR-0012, ADR-0042. The legacy
   pulse was verified a no-op in the legacy code.
 - Folded into: not yet
+
+### R-648: M-033's pulse and short terminal; Q-M-033-3 and -5
+
+- Date: 2026-12-03
+- Raised in: R-647's referrals
+- Ruled by: owner
+- Owner's answer, verbatim: "3 A, 5 B"
+- Ruling: Q-3 A: "pulsing" leaves M-033's Scope; no timer; a Moving Line
+  is shown by its mark and colour, as in the Readout. Q-5 B: on a terminal
+  too short for both panes the Lines pane first leaves out the names and
+  Trigrams under the Hexagrams; a notice naming the rows needed replaces
+  both panes only when the Readout pane still has fewer than 3 text rows;
+  listed as a difference in the manual's preamble.
+- Reason: the legacy pulse was never drawn (R-647); 80×24 keeps working
+  with two or more Translations; ADR-0010.
+- Folded into: not yet
