@@ -35,8 +35,13 @@ import {
   type Terminal,
 } from '../support/full-screen-terminal.js'
 import {
+  divider,
+  motto,
   mountHome,
+  seal,
+  tagline,
   unmountHomes,
+  wordmark,
   type MountedHome,
 } from '../support/home-screen.js'
 import { colourParameters, fitsTerminal } from '../support/ink-terminal.js'
@@ -95,16 +100,7 @@ function downTo(item: HomeItem): readonly string[] {
 }
 
 /** The legacy app's identity block, row by row (ADR-0014). */
-const legacyIdentity = [
-  '易　筮　占',
-  '黑窗問易　受命終端',
-  '──── ◇ ────',
-  '▗▖ ▗▖▗▄▄▄▖▗▖  ▗▖ ▗▄▖  ▗▄▄▖▗▄▄▖  ▗▄▖ ▗▖  ▗▖',
-  '▐▌ ▐▌▐▌    ▝▚▞▘ ▐▌ ▐▌▐▌   ▐▌ ▐▌▐▌ ▐▌▐▛▚▞▜▌',
-  '▐▛▀▜▌▐▛▀▀▘  ▐▌  ▐▛▀▜▌▐▌▝▜▌▐▛▀▚▖▐▛▀▜▌▐▌  ▐▌',
-  '▐▌ ▐▌▐▙▄▄▖▗▞▘▝▚▖▐▌ ▐▌▝▚▄▞▘▐▌ ▐▌▐▌ ▐▌▐▌  ▐▌',
-  'Yijing Yarrow Oracle in your terminal',
-] as const
+const legacyIdentity = [seal, motto, divider, ...wordmark, tagline] as const
 
 // --- The screen -------------------------------------------------------------
 

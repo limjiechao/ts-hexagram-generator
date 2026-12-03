@@ -14,8 +14,14 @@ import {
 
 import {
   catalogueNames,
+  divider,
+  keyLine,
+  motto,
   mountHome,
+  seal,
+  tagline,
   unmountHomes,
+  wordmark,
   type MountedHome,
 } from '../support/home-screen.js'
 import {
@@ -42,20 +48,6 @@ await vi.hoisted(async () => {
 
 afterEach(unmountHomes)
 
-// --- The legacy app's strings -------------------------------------------------
-
-const seal = '易　筮　占'
-const motto = '黑窗問易　受命終端'
-const divider = '──── ◇ ────'
-const wordmark = [
-  '▗▖ ▗▖▗▄▄▄▖▗▖  ▗▖ ▗▄▖  ▗▄▄▖▗▄▄▖  ▗▄▖ ▗▖  ▗▖',
-  '▐▌ ▐▌▐▌    ▝▚▞▘ ▐▌ ▐▌▐▌   ▐▌ ▐▌▐▌ ▐▌▐▛▚▞▜▌',
-  '▐▛▀▜▌▐▛▀▀▘  ▐▌  ▐▛▀▜▌▐▌▝▜▌▐▛▀▚▖▐▛▀▜▌▐▌  ▐▌',
-  '▐▌ ▐▌▐▙▄▄▖▗▞▘▝▚▖▐▌ ▐▌▝▚▄▞▘▐▌ ▐▌▐▌ ▐▌▐▌  ▐▌',
-] as const
-const tagline = 'Yijing Yarrow Oracle in your terminal'
-const keyLine = ' ↑/↓ nav · Enter select · Esc quit'
-
 // --- Reading a frame ----------------------------------------------------------
 
 /** A frame's `rows` rows, each without its escape codes or trailing blanks. */
@@ -67,7 +59,7 @@ function rowsOf(screen: MountedHome, rows: number): readonly string[] {
   )
 }
 
-/** The middle of a wordmark row: shown whichever end a narrow terminal cuts. */
+/** A wordmark row's middle: enough to find the row, or to prove it left out. */
 const wordmarkMiddle = (row: string): string => row.slice(1, 41)
 
 /** A row's Line Value, if it is drawn as `<Line Value>  <glyph>` and nothing else. */
@@ -357,7 +349,9 @@ describe('centring', () => {
         const { left, width } = placed(row)
         const right = content - width - left
         expect(left, row).toBeGreaterThanOrEqual(0)
-        expect(Math.abs(left - right), row).toBeLessThanOrEqual(1)
+        // The left margin is the floor of half the spare columns.
+        expect(right - left, row).toBeGreaterThanOrEqual(0)
+        expect(right - left, row).toBeLessThanOrEqual(1)
       }
       const focused = rows.find((row) => row.includes(homeItemLabels[focus]))
       expect(focused?.indexOf('›')).toBe(
@@ -365,6 +359,17 @@ describe('centring', () => {
       )
     },
   )
+
+  it('vertically: at 28 rows, the 3 spare rows split one above and two below', async () => {
+    const screen = await mountHome({ animated: false, rows: 28 })
+    const rows = rowsOf(screen, 28).map((row) => row.trim())
+    expect(rows[1]).toBe('')
+    expect(rows[2]).toBe(seal)
+    expect(rows[23]).toBe(homeItemLabels.explore)
+    expect(rows[24]).toBe('')
+    expect(rows[25]).toBe('')
+    expect(rows[26]).toBe(keyLine.trim())
+  })
 
   it('vertically: at 31 rows, the 2 spare rows split one above and one below', async () => {
     const screen = await mountHome({ animated: false, rows: 31 })
@@ -402,7 +407,7 @@ describe('the banner’s rows', () => {
     expect(rows[lastLine + 1 + names.length]).toBe('')
   })
 
-  it('with colour, still: a static Line’s digit grey and its bar bold grey; the names grey', async () => {
+  it('with colour, still: a Static Line’s digit grey and its bar bold grey; the names grey', async () => {
     const screen = await mountHome({
       animated: false,
       random: jiJiLine2Moving(),
@@ -421,7 +426,7 @@ describe('the banner’s rows', () => {
       allDrawnIn(stylesOf(screen.frame(), name), { foreground: 90 })
   })
 
-  it('with colour, moving: a Moving Line’s digit and bar pulse bold red, then dim red; static Lines stay grey', async () => {
+  it('with colour, moving: a Moving Line’s digit and bar pulse bold red, then dim red; Static Lines stay grey', async () => {
     const screen = await mountHome({
       random: jiJiLine2Moving(),
       bannerPace: { halfMs: 60, beatMs: 30 },
@@ -440,7 +445,7 @@ describe('the banner’s rows', () => {
       const staticValue = drawnLines(plainFrame(frame).split('\n')).find(
         (each) => each === 7 || each === 8,
       )
-      if (staticValue === undefined) throw new Error('no static Line drawn')
+      if (staticValue === undefined) throw new Error('no Static Line drawn')
       const still = lineStyles(frame, staticValue)
       expect(still.digit).toMatchObject({ foreground: 90, bold: false })
       allDrawnIn(still.glyph, { foreground: 90, bold: true })
@@ -524,6 +529,7 @@ describe('the focus bar', () => {
       allDrawnIn(stylesOf(frame, `› ${homeItemLabels.record}  `), {
         bold: true,
         inverse: true,
+        foreground: undefined,
       })
       for (const item of homeItems.filter((each) => each !== 'record'))
         allDrawnIn(stylesOf(frame, `  ${homeItemLabels[item]}  `), {
@@ -533,6 +539,16 @@ describe('the focus bar', () => {
         })
     },
   )
+})
+
+describe('the key line', () => {
+  it.each([true, false])('drawn dim, not bold (colour %s)', async (colour) => {
+    const screen = await mountHome({ colour, animated: false })
+    allDrawnIn(stylesOf(screen.frame(), keyLine.trim()), {
+      dim: true,
+      bold: false,
+    })
+  })
 })
 
 describe('the bottom line', () => {
@@ -696,6 +712,11 @@ describe('a short terminal: rows go in order, the title, menu and footer kept', 
       expected: [...times(6, 'line'), 'blank', ...menu],
     },
     {
+      rows: 16,
+      shown: 'the seal and the motto gone, with their gap, exactly fitting',
+      expected: [...times(6, 'line'), 'blank', ...menu],
+    },
+    {
       rows: 15,
       shown: 'the Figure and its gap gone',
       expected: menu,
@@ -717,9 +738,9 @@ describe('a short terminal: rows go in order, the title, menu and footer kept', 
     expect(fitsTerminal(screen.frame(), 120, rows)).toBe(true)
   })
 
-  it('exactly fitting leaves no blank row to centre: 25, 23, 21, 19 and 9 rows', async () => {
+  it('exactly fitting leaves no blank row to centre: 25, 23, 21, 19, 16 and 9 rows', async () => {
     const names = await nameRowsFor(qian)
-    for (const rows of [25, 23, 21, 19, 9]) {
+    for (const rows of [25, 23, 21, 19, 16, 9]) {
       const screen = await mountHome({ animated: false, rows })
       const kinds = rowsOf(screen, rows).map((row, index) =>
         kindOf(row, index, names),
@@ -773,12 +794,12 @@ describe('a narrow terminal: nothing wraps', () => {
     expect(fitsTerminal(screen.frame(), 60, 29)).toBe(true)
   })
 
-  it('44 columns: the wordmark still shown; no row wraps', async () => {
-    const screen = await mountHome({ animated: false, columns: 44, rows: 31 })
+  it('45 columns: the wordmark shown whole; no row wraps', async () => {
+    const screen = await mountHome({ animated: false, columns: 45, rows: 31 })
     const names = await nameRowsFor(qian)
     const rows = rowsOf(screen, 31)
-    for (const each of wordmark)
-      expect(rows.some((row) => row.includes(wordmarkMiddle(each)))).toBe(true)
+    const trimmed = rows.map((row) => row.trim())
+    for (const each of wordmark) expect(trimmed).toContain(each)
     expect(contentKinds(rows, names)).toEqual([
       ...identity,
       'blank',
@@ -788,11 +809,11 @@ describe('a narrow terminal: nothing wraps', () => {
       'blank',
       ...menu,
     ])
-    expect(fitsTerminal(screen.frame(), 44, 31)).toBe(true)
+    expect(fitsTerminal(screen.frame(), 45, 31)).toBe(true)
   })
 
-  it('43 columns: the wordmark left out; a row too wide cut at its end; no row wraps', async () => {
-    const screen = await mountHome({ animated: false, columns: 43, rows: 31 })
+  it('44 columns: the wordmark left out; a row too wide cut at its end; no row wraps', async () => {
+    const screen = await mountHome({ animated: false, columns: 44, rows: 31 })
     const names = await nameRowsFor(qian)
     const rows = rowsOf(screen, 31)
     for (const each of wordmark)
@@ -809,11 +830,12 @@ describe('a narrow terminal: nothing wraps', () => {
       'blank',
       ...menu,
     ])
-    // `› Cast a Consultation · Virtual Division  ` is 42 columns, the content 40.
+    // `› Cast a Consultation · Virtual Division  ` is 42 columns, the content 41.
+    expect(rows.find((row) => row.includes('› '))?.indexOf('›')).toBe(1)
     const focused = rows.find((row) => row.includes('› '))?.trim() ?? ''
     expect(focused.startsWith('› Cast a Consultation · Virtual')).toBe(true)
     expect(focused).not.toContain(`${homeItemLabels.virtual}  `)
-    expect(fitsTerminal(screen.frame(), 43, 31)).toBe(true)
+    expect(fitsTerminal(screen.frame(), 44, 31)).toBe(true)
   })
 
   it.each([

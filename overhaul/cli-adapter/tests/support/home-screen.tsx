@@ -19,6 +19,20 @@ import { waitForReady } from './ink-waits.js'
 // at a chosen size, with a fixed `random` and its banner's names read from
 // the bundled Catalogue, as the run reads them once before the menu.
 
+// The legacy app's identity block, row by row, and its key line (ADR-0014).
+
+export const seal = '易　筮　占'
+export const motto = '黑窗問易　受命終端'
+export const divider = '──── ◇ ────'
+export const wordmark = [
+  '▗▖ ▗▖▗▄▄▄▖▗▖  ▗▖ ▗▄▖  ▗▄▄▖▗▄▄▖  ▗▄▖ ▗▖  ▗▖',
+  '▐▌ ▐▌▐▌    ▝▚▞▘ ▐▌ ▐▌▐▌   ▐▌ ▐▌▐▌ ▐▌▐▛▚▞▜▌',
+  '▐▛▀▜▌▐▛▀▀▘  ▐▌  ▐▛▀▜▌▐▌▝▜▌▐▛▀▚▖▐▛▀▜▌▐▌  ▐▌',
+  '▐▌ ▐▌▐▙▄▄▖▗▞▘▝▚▖▐▌ ▐▌▝▚▄▞▘▐▌ ▐▌▐▌ ▐▌▐▌  ▐▌',
+] as const
+export const tagline = 'Yijing Yarrow Oracle in your terminal'
+export const keyLine = ' ↑/↓ nav · Enter select · Esc quit'
+
 /** The bundled Catalogue's number and names for every Hexagram, under `preference`. */
 export async function catalogueNames(
   preference: ReadingPreference = defaultReadingPreference,
