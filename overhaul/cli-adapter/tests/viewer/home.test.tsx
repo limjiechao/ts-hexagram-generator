@@ -1,7 +1,3 @@
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-
 import type { ScriptureCatalogue } from '@hexagram/application/scripture-catalogue'
 import { bundledScriptureCatalogue } from '@hexagram/catalogue-bundled/bundled-scripture-catalogue'
 import { isUtcOffset } from '@hexagram/consultation-journal/divined-at'
@@ -20,19 +16,12 @@ import {
   type HomeOptions,
 } from '#src/commands/home-full-screen.js'
 import { lineGlyph } from '#src/readout/figure-rows.js'
+import { homeItems, type HomeItem } from '#src/viewer/home-flow.js'
 import {
-  homeItems,
-  type HomeEnding,
-  type HomeItem,
-} from '#src/viewer/home-flow.js'
-import {
-  homeIdentity,
   homeItemLabels,
-  homeItemNotes,
   homeKeyHints,
   tooShortForPhysical,
 } from '#src/viewer/home-wording.js'
-import { Home, type HomeProps } from '#src/viewer/home.js'
 import { recordTitle } from '#src/viewer/journal-wording.js'
 
 import {
@@ -46,11 +35,11 @@ import {
   type Terminal,
 } from '../support/full-screen-terminal.js'
 import {
-  colourParameters,
-  fitsTerminal,
-  plainFrame,
-  renderAt,
-} from '../support/ink-terminal.js'
+  mountHome,
+  unmountHomes,
+  type MountedHome,
+} from '../support/home-screen.js'
+import { colourParameters, fitsTerminal } from '../support/ink-terminal.js'
 import { waitFor, waitForReady, yieldMacrotask } from '../support/ink-waits.js'
 import {
   ARROW_DOWN,
@@ -66,7 +55,8 @@ import { untouchedPorts } from '../support/untouched-ports.js'
 
 // `hexagram`'s Home (CLI manual, section 6.2; ADR-0014), in two parts.
 // First the screen, `Home`, drawn by ink-testing-library: the banner's
-// identity lines, the menu, its footer and its keys. Then the run,
+// identity block, the menu, its footer and its keys; how each is laid out
+// and coloured is `home-layout.test.tsx`'s. Then the run,
 // `homeFullScreenRun` and the command's entry point, driven in process on
 // a recording terminal over ports that fail the row if touched, save the
 // bundled Catalogue, recorded, and those an item it opens needs: Home
@@ -104,102 +94,33 @@ function downTo(item: HomeItem): readonly string[] {
   return Array.from({ length: homeItems.indexOf(item) }, () => ARROW_DOWN)
 }
 
-const adr0014 = readFileSync(
-  path.join(
-    path.dirname(fileURLToPath(import.meta.url)),
-    '..',
-    '..',
-    '..',
-    '..',
-    'docs',
-    'adr',
-    '0014-product-identity.md',
-  ),
-  'utf8',
-)
+/** The legacy app's identity block, row by row (ADR-0014). */
+const legacyIdentity = [
+  '易　筮　占',
+  '黑窗問易　受命終端',
+  '──── ◇ ────',
+  '▗▖ ▗▖▗▄▄▄▖▗▖  ▗▖ ▗▄▖  ▗▄▄▖▗▄▄▖  ▗▄▖ ▗▖  ▗▖',
+  '▐▌ ▐▌▐▌    ▝▚▞▘ ▐▌ ▐▌▐▌   ▐▌ ▐▌▐▌ ▐▌▐▛▚▞▜▌',
+  '▐▛▀▜▌▐▛▀▀▘  ▐▌  ▐▛▀▜▌▐▌▝▜▌▐▛▀▚▖▐▛▀▜▌▐▌  ▐▌',
+  '▐▌ ▐▌▐▙▄▄▖▗▞▘▝▚▖▐▌ ▐▌▝▚▄▞▘▐▌ ▐▌▐▌ ▐▌▐▌  ▐▌',
+  'Yijing Yarrow Oracle in your terminal',
+] as const
 
 // --- The screen -------------------------------------------------------------
 
-function interruptSource() {
-  const listeners = new Set<() => void>()
-  return {
-    signals: {
-      on: (_event: 'SIGINT', listener: () => void) => {
-        listeners.add(listener)
-      },
-      off: (_event: 'SIGINT', listener: () => void) => {
-        listeners.delete(listener)
-      },
-    },
-    interrupt: () => {
-      for (const listener of Array.from(listeners)) listener()
-    },
-    listening: () => listeners.size,
-  }
-}
+afterEach(unmountHomes)
 
-const mountedScreens: { readonly unmount: () => void }[] = []
+type Mounted = MountedHome
 
-afterEach(() => {
-  for (const each of mountedScreens.splice(0)) each.unmount()
-})
-
-async function mountHome(
-  options: {
-    readonly focus?: HomeItem
-    readonly colour?: boolean
-    readonly animated?: boolean
-    readonly bannerIntervalMs?: number
-    readonly random?: () => number
-    readonly bannerPace?: { readonly halfMs: number; readonly beatMs: number }
-    readonly columns?: number
-    readonly rows?: number
-  } = {},
-) {
-  const interrupts = interruptSource()
-  const onReady = vi.fn()
-  const onEnd = vi.fn<(ending: HomeEnding) => void>()
-  const props: HomeProps = {
-    focus: options.focus,
-    colour: options.colour ?? true,
-    animated: options.animated ?? true,
-    // A fixed `random`, so the banner draws the same Hexagram each time.
-    random: options.random ?? (() => 0.3),
-    bannerPace: options.bannerPace ?? {
-      halfMs: options.bannerIntervalMs ?? 2160,
-      beatMs: 108,
-    },
-    signals: interrupts.signals,
-    onEnd,
-    onReady,
-  }
-  const screen = await renderAt(
-    <Home {...props} />,
-    options.columns ?? 120,
-    options.rows ?? 40,
-  )
-  mountedScreens.push(screen)
-  await waitForReady(onReady)
-  const frame = (): string => screen.lastFrame() ?? ''
-  const plain = (): string => plainFrame(frame())
-  return {
-    ...screen,
-    interrupts,
-    onEnd,
-    frame,
-    plain,
-    lines: (): readonly string[] => plain().split('\n'),
-  }
-}
-
-type Mounted = Awaited<ReturnType<typeof mountHome>>
-
-/** What an item's row draws before its label: its marker, if focused. */
+/**
+ * What an item's row draws before its label: its marker, if focused. The
+ * blanks that centre the row are left out, as they differ with each label.
+ */
 function markerOf(plain: string, item: HomeItem): string {
   const label = homeItemLabels[item]
   const row = plain.split('\n').find((each) => each.includes(label))
   if (row === undefined) throw new Error(`no row shows ${label}`)
-  return row.slice(0, row.indexOf(label))
+  return row.slice(0, row.indexOf(label)).trim()
 }
 
 /** The item whose row is marked: the one whose marker differs from the rest. */
@@ -216,18 +137,12 @@ function focusedIn(plain: string): HomeItem {
 }
 
 describe('the screen: the banner', () => {
-  it('shows ADR-0014’s three identity lines, each on a row of its own, in order', async () => {
-    const identity = [
-      homeIdentity.name,
-      homeIdentity.tagline,
-      homeIdentity.englishName,
-    ]
-    for (const text of identity) expect(adr0014).toContain(`**${text}**`)
+  it('shows the legacy identity block, each row on a row of its own, in order, one after another', async () => {
     const screen = await mountHome()
     const rows = screen.lines().map((each) => each.trim())
-    const at = identity.map((text) => rows.indexOf(text))
+    const at = legacyIdentity.map((text) => rows.indexOf(text))
     expect(at.every((index) => index >= 0)).toBe(true)
-    expect(at).toEqual(at.toSorted((left, right) => left - right))
+    expect(at).toEqual(at.map((_each, index) => (at[0] ?? -1) + index))
   })
 
   it('stands still when not animated', async () => {
@@ -263,13 +178,20 @@ function drawing(...numbers: readonly number[]): () => number {
 const young = (...values: readonly (7 | 8)[]): readonly number[] =>
   values.map((value) => (value === 7 ? 0.1 : 0.6))
 
-/** The Line Value of each drawn row that shows a Line, top first. */
+/**
+ * The Line Value of each drawn row that shows a Line, top first: a row
+ * that is `<Line Value>  <glyph>` and nothing else, so no other row drawn
+ * with `━`, such as a divider, counts.
+ */
 function drawnLines(plain: string): readonly LineValue[] {
   const values: readonly LineValue[] = [6, 7, 8, 9]
-  return plain.split('\n').flatMap((row) => {
-    const found = values.filter((value) => row.includes(lineGlyph(value)))
-    return found.length === 1 ? found : []
-  })
+  return plain
+    .split('\n')
+    .flatMap((row) =>
+      values.filter(
+        (value) => row.trim() === `${String(value)}  ${lineGlyph(value)}`,
+      ),
+    )
 }
 
 describe('the screen: the banner’s Hexagram, from the `random` it is given', () => {
@@ -317,46 +239,39 @@ describe('the screen: the menu', () => {
     expect(at.every((index) => index >= 0)).toBe(true)
     expect(at).toEqual(at.toSorted((left, right) => left - right))
     expect(
-      lines.findIndex((each) => each.trim() === homeIdentity.englishName),
+      lines.findIndex((each) => each.trim() === legacyIdentity.at(-1)),
     ).toBeLessThan(at[0] ?? -1)
     expect(focusedIn(screen.plain())).toBe('virtual')
-    expect(markerOf(screen.plain(), 'virtual').trim()).not.toBe('')
+    expect(markerOf(screen.plain(), 'virtual')).toBe('›')
   })
 
-  it('the footer shows the key hints over the focused item’s note', async () => {
+  it('the footer shows the legacy key line over a blank bottom line', async () => {
     const screen = await mountHome()
     const lines = screen.lines()
     const hints = lines.findIndex((each) => each.includes(homeKeyHints))
     expect(hints).toBeGreaterThanOrEqual(0)
-    expect(lines[hints + 1]).toContain(homeItemNotes.virtual)
-    expect(homeKeyHints).toBe('↑↓ move · Enter choose · Esc quit')
+    expect((lines[hints + 1] ?? '').trim()).toBe('')
+    expect(homeKeyHints).toBe(' ↑/↓ nav · Enter select · Esc quit')
   })
 
-  it('↓ moves the focus and its note through every item, wrapping to the first', async () => {
+  it('↓ moves the focus through every item, wrapping to the first', async () => {
     const screen = await mountHome()
     const order: readonly HomeItem[] = [...homeItems.slice(1), 'virtual']
     for (const item of order) {
       await press(screen, ARROW_DOWN)
-      await waitFor(() => {
-        expect(focusedIn(screen.plain())).toBe(item)
-        expect(screen.plain()).toContain(homeItemNotes[item])
-      })
+      await waitFor(() => expect(focusedIn(screen.plain())).toBe(item))
     }
   })
 
   it('↑ wraps from the first item to the last', async () => {
     const screen = await mountHome()
     await press(screen, ARROW_UP)
-    await waitFor(() => {
-      expect(focusedIn(screen.plain())).toBe('explore')
-      expect(screen.plain()).toContain(homeItemNotes.explore)
-    })
+    await waitFor(() => expect(focusedIn(screen.plain())).toBe('explore'))
   })
 
   it.each(homeItems)('opens with %s focused when given it', async (item) => {
     const screen = await mountHome({ focus: item })
     expect(focusedIn(screen.plain())).toBe(item)
-    expect(screen.plain()).toContain(homeItemNotes[item])
   })
 
   it('on a terminal too short for it, keeps the footer and fits the terminal', async () => {
@@ -364,15 +279,13 @@ describe('the screen: the menu', () => {
     await waitFor(() => {
       expect(fitsTerminal(screen.frame(), 60, 12)).toBe(true)
       expect(screen.plain()).toContain(homeKeyHints)
-      expect(screen.plain()).toContain(homeItemNotes.virtual)
     })
   })
 
   it('draws no control character but the line break, in its wording or its frame', async () => {
     for (const text of [
-      ...Object.values(homeIdentity),
+      ...legacyIdentity,
       ...Object.values(homeItemLabels),
-      ...Object.values(homeItemNotes),
       homeKeyHints,
       tooShortForPhysical(31),
     ])
@@ -390,15 +303,6 @@ describe('the screen: a footer note too wide for the terminal', () => {
     if (hints === -1) throw new Error('no key hints shown')
     return (lines[hints + 1] ?? '').trim()
   }
-
-  it('at 60 columns, Record’s note is cut at its end, its start kept', async () => {
-    const screen = await mountHome({ columns: 60, rows: 40 })
-    await press(screen, ...downTo('record'))
-    await waitFor(() => expect(focusedIn(screen.plain())).toBe('record'))
-    const shown = bottomLine(screen)
-    expect(shown.startsWith(homeItemNotes.record.slice(0, 20))).toBe(true)
-    expect(shown).not.toContain(homeItemNotes.record.slice(-12))
-  })
 
   it('at 60 columns, Physical Division’s too-short note is cut at its end, its start kept', async () => {
     const screen = await mountHome({ columns: 60, rows: 31 })
@@ -434,13 +338,12 @@ describe('the screen: choosing and quitting', () => {
     expect(tooShortForPhysical(31)).toBe(
       'Physical Division needs a terminal at least 34 rows tall; yours is 31.',
     )
-    expect(screen.plain()).not.toContain(homeItemNotes.physical)
     expect(screen.onEnd).not.toHaveBeenCalled()
     await yieldMacrotask()
     await press(screen, ARROW_DOWN)
     await waitFor(() => {
       expect(screen.plain()).not.toContain(tooShortForPhysical(31))
-      expect(screen.plain()).toContain(homeItemNotes.record)
+      expect(focusedIn(screen.plain())).toBe('record')
     })
     expect(screen.onEnd).not.toHaveBeenCalled()
   })

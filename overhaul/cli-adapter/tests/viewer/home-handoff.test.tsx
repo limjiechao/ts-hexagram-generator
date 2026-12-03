@@ -110,12 +110,15 @@ function downTo(item: HomeItem): readonly string[] {
   return Array.from({ length: homeItems.indexOf(item) }, () => ARROW_DOWN)
 }
 
-/** The item whose row is marked: the one whose marker differs from the rest. */
+/**
+ * The item whose row is marked: the one whose marker differs from the
+ * rest, the blanks that centre each row left out.
+ */
 function focusedIn(plain: string): HomeItem | undefined {
   const markers = homeItems.map((item) => {
     const label = homeItemLabels[item]
     const row = plain.split('\n').find((each) => each.includes(label)) ?? ''
-    return row.slice(0, row.indexOf(label))
+    return row.slice(0, row.indexOf(label)).trim()
   })
   const marked = homeItems.filter(
     (_item, index) =>
