@@ -85,7 +85,7 @@ await vi.hoisted(async () => {
 
 /** The Lines pane's key line, word for word. */
 const linesKeyLine =
-  '↑↓ focus · Space flip · ←/→ cycle · 6-9 type · Del undo · r reset · Esc quit'
+  '↑↓ focus · Space flip · ←/→ cycle · 6-9 type · Del erase · r reset · Esc quit'
 
 const linePositions: readonly LinePosition[] = [1, 2, 3, 4, 5, 6]
 
