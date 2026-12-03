@@ -731,14 +731,14 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-032: The Query block and the Divined At
 
-- Status: awaiting-ruling
+- Status: in-progress
 - Phase: 4c
 - Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
-- Scope: The casting screens draw the legacy four-row Query block from the first frame, so nothing shifts when the last Line completes; the Divined At moves to the title line.
+- Scope: The casting screens draw the legacy four-row Query block from the first frame, so nothing shifts when the last Line completes; the Divined At moves to the title line; the opened and Recorded Readouts likewise (R-642); Physical's minimum height becomes 34 rows (R-642).
 - Tier-A surface: the title line's wording; manual §6.3 to §6.5.
-- Free to choose: to be drafted.
-- Acceptance: to be drafted and ratified before it starts.
-- Open questions: Q-M-032-5 (the opened and Recorded Readouts), Q-M-032-7 (Physical's minimum height), referred to the owner (R-641).
+- Free to choose: how the kept stage or the shell carries the Query and Divined At; where the heading is drawn; how the heading word reaches the screen from the one wording table; how the title is composed from today's constants; private names, comments, test helpers (R-641 Q-10).
+- Acceptance: `test -f overhaul/cli-adapter/tests/viewer/query-block.test.tsx && pnpm type:check && pnpm lint:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/viewer/query-block.test.tsx tests/viewer/query-box.test.tsx tests/viewer/automatic-viewer.test.tsx tests/viewer/virtual-viewer.test.tsx tests/viewer/manual.test.tsx tests/viewer/physical-short-terminal.test.tsx tests/viewer/random.test.tsx tests/viewer/interactive.test.tsx tests/viewer/manual-run.test.tsx tests/viewer/browse.test.tsx tests/viewer/record-form.test.tsx tests/viewer/record-run.test.tsx tests/viewer/readout.test.tsx tests/viewer/viewer-wording.test.ts tests/viewer/home.test.tsx tests/viewer/home-flow.test.ts tests/commands/frame.test.ts tests/ink-section-fixtures.test.ts tests/readout-query.test.ts tests/plain-readout-fixtures.test.ts tests/markdown-file-fixtures.test.ts` (R-641 Q-9, R-642). Slices: 1 the casting screens and Physical's height; 2 the opened and Recorded Readouts, `InkSections` and the six fixtures.
+- Open questions: none (R-642).
 - Commits: none yet
 
 ### M-033: The Playground in two panes, with the legacy keys
