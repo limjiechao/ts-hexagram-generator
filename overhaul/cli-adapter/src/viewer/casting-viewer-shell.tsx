@@ -1,4 +1,6 @@
+import type { CastConsultation } from '@hexagram/consultation-journal/cast-consultation'
 import { isQuery, type Query } from '@hexagram/consultation-journal/query'
+import { divinedAtText } from '@hexagram/presentation/build-readout'
 import { Box, Text, useInput, useWindowSize } from 'ink'
 import {
   Component,
@@ -13,6 +15,7 @@ import {
 
 import type { CommandSignals } from '#src/commands/entry-point.js'
 import { paletteFor, type Palette } from '#src/readout/palette.js'
+import { wording } from '#src/readout/readout-sections.js'
 import type {
   AutomaticDivisionSteps,
   AutomaticEnding,
@@ -29,7 +32,6 @@ import type {
   ScreenSections,
 } from '#src/viewer/readout-screen-model.js'
 import { ReadoutScreen, type BelowTabsBox } from '#src/viewer/readout-screen.js'
-import { rowsOf } from '#src/viewer/terminal-text.js'
 import { useLatest } from '#src/viewer/use-latest.js'
 import {
   abandonCasting,
@@ -38,6 +40,7 @@ import {
   discardConsultation,
   keepFailedLine,
   keepingLine,
+  keptViewerTitle,
   keyHints,
   leaveQuery,
   queryHint,
@@ -46,7 +49,7 @@ import {
 
 /*
  * The casting Viewers' shared shell (CLI manual, sections 6.1, 6.3 and
- * 6.4): the Query box, the Readout built, the keep and the unlock, the
+ * 6.4): the Query block, the Readout built, the keep and the unlock, the
  * three confirmations before quitting, the footer, and the error boundary
  * that reports a Viewer failing as it is drawn. A Division Method supplies
  * the rest, through `CastingDivision`: what the Query's Enter begins, the
@@ -499,6 +502,17 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
 
   const split = division.split(stage)
   const own = 'own' in split ? split.own : undefined
+  // The `kept` stage carries the Readout and the file alone, so the
+  // Consultation the stages before it carried is held here: its Query stays
+  // in the box, and its Divined At joins the title.
+  const [consultation, setConsultation] = useState<CastConsultation>()
+  const carried =
+    'shell' in split && 'consultation' in split.shell
+      ? split.shell.consultation
+      : undefined
+  if (carried !== undefined && carried !== consultation)
+    setConsultation(carried)
+  const kept = 'shell' in split && split.shell.stage === 'kept'
   const boxHoldsKeys =
     own === undefined ? stage.stage === 'query' : division.holdsKeys(own)
   const heldKeys = boxHoldsKeys && confirming === 'none'
@@ -518,8 +532,6 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
   )
 
   const shown = shownBy(split)
-  const unlockedStage = 'unlocked' in shown ? shown.unlocked : undefined
-  const unlocked = unlockedStage !== undefined
   let sections: ScreenSections
   let follow: number | undefined
   if ('unlocked' in shown)
@@ -530,7 +542,9 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
     follow = casting.follow
   }
   const draft =
-    'own' in split ? division.queryOf(split.own) : queryOf(split.shell)
+    'own' in split
+      ? division.queryOf(split.own)
+      : queryOf(split.shell, consultation)
 
   const queryBox = (columnsInside: number): ReactNode => (
     <QueryBox
@@ -551,11 +565,6 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
       onEnter={onEnter}
     />
   )
-  const queryText =
-    unlockedStage === undefined
-      ? []
-      : rowsOf(unlockedStage.sections.query, innerColumns)
-
   const confirmation =
     confirming === 'none' ? undefined : confirmationWording[confirming]
   const confirmationBox =
@@ -587,19 +596,27 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
 
   return (
     <ReadoutScreen
-      title={division.title}
-      query={(columnsInside) =>
-        unlocked
-          ? queryText.map((row, index) => (
-              <Text key={index} wrap="truncate-end">
-                {row}
-              </Text>
-            ))
-          : queryBox(columnsInside)
+      title={
+        kept && consultation !== undefined
+          ? keptViewerTitle(
+              division.title,
+              divinedAtText(consultation.divinedAt),
+            )
+          : division.title
       }
-      queryRows={
-        unlocked ? queryText.length : queryBoxRows(draft, innerColumns)
-      }
+      // The Query block stays from the first frame until the screen closes,
+      // never replaced by the Readout's Query section, so nothing below it
+      // moves (CLI manual, section 6.3).
+      query={(columnsInside) => (
+        <>
+          <Text bold color={colour ? 'gray' : undefined}>
+            {`${wording.query}:`}
+          </Text>
+          <Box height={1} />
+          {queryBox(columnsInside)}
+        </>
+      )}
+      queryRows={queryHeadingRows + queryBoxRows(draft, innerColumns)}
       sections={sections}
       dimmed={stage.stage === 'query'}
       wrapWidth={props.wrapWidth}
@@ -653,12 +670,18 @@ function shownBy<Own>(
     : { locked: shell }
 }
 
+/** The Query block's rows above the box: `QUERY:` and a blank. */
+const queryHeadingRows = 2
+
 /**
- * The Query entered in the shell's stages, which the Query box shows until
- * the Readout's does.
+ * The Query in the shell's stages, which the Query box shows; once kept,
+ * the kept Consultation's.
  */
-function queryOf(stage: ShellStage): string {
-  if (stage.stage === 'kept') return ''
+function queryOf(
+  stage: ShellStage,
+  consultation: CastConsultation | undefined,
+): string {
+  if (stage.stage === 'kept') return consultation?.query ?? ''
   if (stage.stage === 'query') return stage.draft
   return stage.consultation.query
 }

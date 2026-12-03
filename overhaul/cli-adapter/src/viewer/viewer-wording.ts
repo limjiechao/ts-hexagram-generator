@@ -20,6 +20,16 @@ import { transcriptionMinimumRows } from '#src/viewer/transcription-rows.js'
 export const automaticViewerTitle = 'Consultation · Automatic Division'
 
 /**
+ * A casting Viewer's title line once the Consultation is kept: its title,
+ * ` · `, then the Divined At as `divinedAtText` writes it, `Consultation ·
+ * Automatic Division · 2026-11-05 07:45` (CLI manual, section 6.3). New:
+ * today the Divined At is under the Query.
+ */
+export function keptViewerTitle(title: string, divinedAt: string): string {
+  return `${title} · ${divinedAt}`
+}
+
+/**
  * The Query box's placeholder while it is empty. Today's is `Enter your
  * query for the oracle.`
  */
