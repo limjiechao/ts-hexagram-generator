@@ -65,14 +65,7 @@ import {
   type Terminal,
 } from '../support/full-screen-terminal.js'
 import { waitFor, waitForReady, yieldMacrotask } from '../support/ink-waits.js'
-import {
-  ARROW_DOWN,
-  ARROW_UP,
-  ENTER,
-  ESCAPE,
-  SPACE,
-  TAB,
-} from '../support/keystrokes.js'
+import { ARROW_DOWN, ENTER, ESCAPE, SPACE, TAB } from '../support/keystrokes.js'
 import { xZhiXCounts } from '../support/physical-casting.js'
 import {
   filesIn,
@@ -541,7 +534,7 @@ async function fillWeir(form: MountedScreen): Promise<void> {
     TAB,
     TAB,
     '9',
-    ...Array.from({ length: 5 }, () => [ARROW_UP, '7']).flat(),
+    ...Array.from({ length: 5 }, () => '7'),
   ]) {
     form.stdin.write(key)
     await yieldMacrotask()

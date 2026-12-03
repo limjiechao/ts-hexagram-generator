@@ -92,6 +92,7 @@ import {
   CTRL_C,
   ENTER,
   ESCAPE,
+  SPACE,
   TAB,
 } from '../support/keystrokes.js'
 import {
@@ -373,7 +374,8 @@ interface Typed {
 
 /**
  * Fills the form from its opening, the Query focused, field by field in
- * Tab order; each Line is set, then ↑ chooses the next, from Line 1.
+ * Tab order; the Lines typed from Line 1, each digit choosing the Line
+ * above.
  */
 async function fill(target: Keyed, typed: Typed): Promise<void> {
   await typeText(target, typed.query ?? '')
@@ -387,10 +389,7 @@ async function fill(target: Keyed, typed: Typed): Promise<void> {
     await typeText(target, typed.offset)
   }
   await press(target, TAB)
-  for (const [index, value] of (typed.lines ?? []).entries()) {
-    if (index > 0) await press(target, ARROW_UP)
-    await press(target, String(value))
-  }
+  await press(target, ...(typed.lines ?? []).map(String))
 }
 
 const allSet = [9, 7, 7, 7, 7, 7] as const
@@ -445,6 +444,12 @@ describe('opening the form', () => {
     expect(at).toEqual(at.toSorted((left, right) => left - right))
   })
 
+  it('the Transformation field’s hint names the digits, the steps, the flip and the choosing', () => {
+    expect(transformationHint).toBe(
+      'Type 6, 7, 8 or 9, step with ←/→ or flip with Space. ↑↓ choose the Line.',
+    )
+  })
+
   it('shows the offset placeholder once the offset is emptied', async () => {
     const browser = await browse()
     await openForm(browser, browser.onScreenReady)
@@ -497,11 +502,7 @@ describe('the form’s fields', () => {
     await yieldMacrotask()
     await press(browser, TAB)
     await typeText(browser, '2026-11-02')
-    await press(browser, TAB, TAB, TAB)
-    for (const [index, value] of allSet.entries()) {
-      if (index > 0) await press(browser, ARROW_UP)
-      await press(browser, String(value))
-    }
+    await press(browser, TAB, TAB, TAB, ...allSet.map(String))
     browser.stdin.write(ENTER)
     await waitFor(() =>
       expect(browser.steps.recordReadout).toHaveBeenCalledWith({
@@ -512,28 +513,105 @@ describe('the form’s fields', () => {
     )
   })
 
-  it('6 to 9 set the chosen Line, ↑ and ↓ choose it, from Line 1', async () => {
+  it('6 to 9 set the chosen Line and choose the Line above; ↓ chooses the Line below, from Line 1', async () => {
     const browser = await browse()
     await openForm(browser, browser.onScreenReady)
-    await press(browser, SHIFT_TAB, '8', ARROW_UP, '6', ARROW_DOWN, '9')
+    await press(browser, SHIFT_TAB, '8', '6', ARROW_DOWN, '9')
     await waitFor(() => {
-      expect(browser.plain()).toContain(lineText(1, 9))
-      expect(browser.plain()).toContain(lineText(2, 6))
+      expect(browser.plain()).toContain(lineText(1, 8))
+      expect(browser.plain()).toContain(lineText(2, 9))
       expect(browser.plain()).toContain(lineText(3))
     })
   })
 
-  it('→ steps an unset Line from 6 up, ← from 9 down', async () => {
+  it('a digit on each Line in turn sets all six, Line 1 first', async () => {
+    const values = [9, 8, 7, 6, 9, 8] as const
+    const browser = await browse()
+    await openForm(browser, browser.onScreenReady)
+    await press(browser, SHIFT_TAB, ...values.map(String))
+    await waitFor(() => {
+      for (const [index, value] of values.entries())
+        expect(browser.plain()).toContain(lineText(index + 1, value))
+    })
+  })
+
+  it('a digit on Line 6 sets it and Line 6 stays chosen', async () => {
+    const browser = await browse()
+    await openForm(browser, browser.onScreenReady)
+    // From Line 5: the first digit sets it and chooses Line 6, the second
+    // sets Line 6, and → then steps Line 6, still chosen.
+    await press(browser, SHIFT_TAB, ARROW_UP, ARROW_UP, ARROW_UP, ARROW_UP)
+    await press(browser, '9', '8', ARROW_RIGHT)
+    await waitFor(() => {
+      expect(browser.plain()).toContain(lineText(5, 9))
+      expect(browser.plain()).toContain(lineText(6, 6))
+    })
+    expect(browser.plain()).toContain(lineText(1))
+  })
+
+  it('further digits on Line 6 set it again', async () => {
+    const browser = await browse()
+    await openForm(browser, browser.onScreenReady)
+    // From Line 5: 9 sets it and chooses Line 6; 8, then 7, set Line 6;
+    // → then steps its 7 to 9.
+    await press(browser, SHIFT_TAB, ARROW_UP, ARROW_UP, ARROW_UP, ARROW_UP)
+    await press(browser, '9', '8', '7', ARROW_RIGHT)
+    await waitFor(() => {
+      expect(browser.plain()).toContain(lineText(5, 9))
+      expect(browser.plain()).toContain(lineText(6, 9))
+    })
+  })
+
+  it('→ sets an unset Line to 7, ← an unset Line to 6', async () => {
     const browser = await browse()
     await openForm(browser, browser.onScreenReady)
     await press(browser, SHIFT_TAB, ARROW_RIGHT)
-    await waitFor(() => expect(browser.plain()).toContain(lineText(1, 6)))
-    await press(browser, ARROW_RIGHT)
     await waitFor(() => expect(browser.plain()).toContain(lineText(1, 7)))
     await press(browser, ARROW_UP, ARROW_LEFT)
+    await waitFor(() => expect(browser.plain()).toContain(lineText(2, 6)))
+    expect(browser.plain()).toContain(lineText(1, 7))
+  })
+
+  it('→ steps a set Line 7, 9, 8, 6 and round to 7; ← steps back the other way', async () => {
+    const browser = await browse()
+    await openForm(browser, browser.onScreenReady)
+    await press(browser, SHIFT_TAB, ARROW_RIGHT)
+    await waitFor(() => expect(browser.plain()).toContain(lineText(1, 7)))
+    for (const value of [9, 8, 6, 7] as const) {
+      await press(browser, ARROW_RIGHT)
+      await waitFor(() => expect(browser.plain()).toContain(lineText(1, value)))
+    }
+    for (const value of [6, 8, 9, 7] as const) {
+      await press(browser, ARROW_LEFT)
+      await waitFor(() => expect(browser.plain()).toContain(lineText(1, value)))
+    }
+  })
+
+  it.each([
+    { from: 7, to: 8 },
+    { from: 8, to: 7 },
+    { from: 9, to: 6 },
+    { from: 6, to: 9 },
+  ] as const)(
+    'Space flips a set Line from $from to $to',
+    async ({ from, to }) => {
+      const browser = await browse()
+      await openForm(browser, browser.onScreenReady)
+      // The digit sets Line 1 and chooses Line 2; ↓ comes back to Line 1.
+      await press(browser, SHIFT_TAB, String(from), ARROW_DOWN)
+      await waitFor(() => expect(browser.plain()).toContain(lineText(1, from)))
+      await press(browser, SPACE)
+      await waitFor(() => expect(browser.plain()).toContain(lineText(1, to)))
+      expect(browser.plain()).toContain(lineText(2))
+    },
+  )
+
+  it('Space on an unset Line sets nothing and leaves it chosen', async () => {
+    const browser = await browse()
+    await openForm(browser, browser.onScreenReady)
+    await press(browser, SHIFT_TAB, SPACE, ARROW_UP, '9')
     await waitFor(() => expect(browser.plain()).toContain(lineText(2, 9)))
-    await press(browser, ARROW_LEFT)
-    await waitFor(() => expect(browser.plain()).toContain(lineText(2, 8)))
+    expect(browser.plain()).toContain(lineText(1))
   })
 
   it('Tab moves through the fields in order and wraps; Shift+Tab goes back', async () => {
@@ -1599,28 +1677,28 @@ describe('the Lines at their ends', () => {
     return browser
   }
 
-  it('↓ on Line 1 changes nothing', async () => {
+  it('↓ on Line 1 chooses Line 6', async () => {
     const browser = await onLines()
     await press(browser, ARROW_DOWN, '7')
-    await waitFor(() => expect(browser.plain()).toContain(lineText(1, 7)))
-    expect(browser.plain()).toContain(lineText(6))
-  })
-
-  it('↑ on Line 6 changes nothing', async () => {
-    const browser = await onLines()
-    await press(browser, ARROW_UP, ARROW_UP, ARROW_UP, ARROW_UP, ARROW_UP)
-    await press(browser, ARROW_UP, '8')
-    await waitFor(() => expect(browser.plain()).toContain(lineText(6, 8)))
-    expect(browser.plain()).toContain(lineText(5))
+    await waitFor(() => expect(browser.plain()).toContain(lineText(6, 7)))
     expect(browser.plain()).toContain(lineText(1))
   })
 
-  it('→ on 9 steps to 6, and ← on 6 steps to 9', async () => {
+  it('↑ on Line 6 chooses Line 1', async () => {
     const browser = await onLines()
-    await press(browser, '9', ARROW_RIGHT)
+    await press(browser, ARROW_UP, ARROW_UP, ARROW_UP, ARROW_UP, ARROW_UP)
+    await press(browser, ARROW_UP, '8')
+    await waitFor(() => expect(browser.plain()).toContain(lineText(1, 8)))
+    expect(browser.plain()).toContain(lineText(6))
+  })
+
+  it('→ on 8 steps to 6, and ← on 6 steps to 8', async () => {
+    const browser = await onLines()
+    // The digit sets Line 1 and chooses Line 2; ↓ comes back to Line 1.
+    await press(browser, '8', ARROW_DOWN, ARROW_RIGHT)
     await waitFor(() => expect(browser.plain()).toContain(lineText(1, 6)))
     await press(browser, ARROW_LEFT)
-    await waitFor(() => expect(browser.plain()).toContain(lineText(1, 9)))
+    await waitFor(() => expect(browser.plain()).toContain(lineText(1, 8)))
   })
 })
 
@@ -1765,11 +1843,7 @@ describe('a key that types or sets nothing leaves the check shown', () => {
       toField: [SHIFT_TAB, SHIFT_TAB, SHIFT_TAB],
       key: 'a',
     },
-    {
-      shown: '↑ on Line 6',
-      toField: [ARROW_UP, ARROW_UP, ARROW_UP, ARROW_UP, ARROW_UP],
-      key: ARROW_UP,
-    },
+    { shown: 'Space on an unset Line', toField: [], key: SPACE },
     { shown: '← in the Query', toField: [TAB], key: ARROW_LEFT },
   ])(
     '$shown: the refusal stays; a Tab then clears it',
@@ -1788,6 +1862,18 @@ describe('a key that types or sets nothing leaves the check shown', () => {
       await waitFor(() => expect(browser.plain()).not.toContain(refused.lines))
     },
   )
+
+  it('↑ on Line 6 chooses Line 1, and that clears the refusal', async () => {
+    const browser = await browse()
+    await openForm(browser, browser.onScreenReady)
+    await fill(browser, { query: weirQuery, date: '2026-11-02' })
+    await press(browser, ARROW_UP, ARROW_UP, ARROW_UP, ARROW_UP, ARROW_UP)
+    browser.stdin.write(ENTER)
+    await waitFor(() => expect(browser.plain()).toContain(refused.lines))
+    await yieldMacrotask()
+    browser.stdin.write(ARROW_UP)
+    await waitFor(() => expect(browser.plain()).not.toContain(refused.lines))
+  })
 })
 
 describe('a pasted chunk in the date', () => {
@@ -1803,6 +1889,19 @@ describe('a pasted chunk in the date', () => {
     await yieldMacrotask()
     expect(browser.lastFrame()).toBe(before)
     expect(browser.plain()).toContain(divinedAtPlaceholders.date)
+  })
+})
+
+describe('a pasted chunk in the Transformation field', () => {
+  it('six digits in one chunk set nothing', async () => {
+    const browser = await browse()
+    await openForm(browser, browser.onScreenReady)
+    await press(browser, SHIFT_TAB)
+    const before = browser.lastFrame()
+    browser.stdin.write('977777')
+    await yieldMacrotask()
+    expect(browser.lastFrame()).toBe(before)
+    expect(browser.plain()).toContain(lineText(1))
   })
 })
 

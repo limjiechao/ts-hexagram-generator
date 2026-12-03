@@ -546,19 +546,19 @@ describe('the screen: choosing and setting a Line', () => {
     )
   })
 
-  it('Shift+↑ stops at Line 6', async () => {
+  it('choosing up from Line 6 wraps to Line 1', async () => {
     const screen = await mountPlayground()
-    await press(screen, ...Array.from({ length: 7 }, () => SHIFT_ARROW_UP), '9')
+    await press(screen, ...Array.from({ length: 6 }, () => SHIFT_ARROW_UP), '9')
     await waitFor(() =>
-      expect(screen.readout).toHaveBeenCalledWith([7, 7, 7, 7, 7, 9]),
+      expect(screen.readout).toHaveBeenCalledWith([9, 7, 7, 7, 7, 7]),
     )
   })
 
-  it('Shift+↓ stops at Line 1', async () => {
+  it('choosing down from Line 1 wraps to Line 6', async () => {
     const screen = await mountPlayground()
-    await press(screen, SHIFT_ARROW_UP, SHIFT_ARROW_DOWN, SHIFT_ARROW_DOWN, '9')
+    await press(screen, SHIFT_ARROW_DOWN, '9')
     await waitFor(() =>
-      expect(screen.readout).toHaveBeenCalledWith([9, 7, 7, 7, 7, 7]),
+      expect(screen.readout).toHaveBeenCalledWith([7, 7, 7, 7, 7, 9]),
     )
   })
 
@@ -574,32 +574,33 @@ describe('the screen: choosing and setting a Line', () => {
       expect(screen.plain()).toContain(recordLine(position, 7))
   })
 
-  it('→ steps the chosen Line up through the Line Values and wraps from 9 to 6; ← steps down and wraps from 6 to 9', async () => {
+  it('→ steps the chosen Line 7, 9, 8, 6 and round to 7; ← steps back the other way', async () => {
     const screen = await mountPlayground()
-    await press(screen, ARROW_RIGHT)
-    await waitFor(() => expect(screen.plain()).toContain(recordLine(1, 8)))
-    await press(screen, ARROW_RIGHT)
-    await waitFor(() => expect(screen.plain()).toContain(recordLine(1, 9)))
-    await press(screen, ARROW_RIGHT)
-    await waitFor(() => expect(screen.plain()).toContain(recordLine(1, 6)))
-    await press(screen, ARROW_LEFT)
-    await waitFor(() => expect(screen.plain()).toContain(recordLine(1, 9)))
-    await press(screen, SHIFT_ARROW_UP, ARROW_LEFT)
-    await waitFor(() => expect(screen.plain()).toContain(recordLine(2, 6)))
-    await press(screen, ARROW_LEFT)
-    await waitFor(() => expect(screen.plain()).toContain(recordLine(2, 9)))
+    for (const value of [9, 8, 6, 7] as const) {
+      await press(screen, ARROW_RIGHT)
+      await waitFor(() =>
+        expect(screen.plain()).toContain(recordLine(1, value)),
+      )
+    }
+    await press(screen, SHIFT_ARROW_UP)
+    for (const value of [6, 8, 9, 7] as const) {
+      await press(screen, ARROW_LEFT)
+      await waitFor(() =>
+        expect(screen.plain()).toContain(recordLine(2, value)),
+      )
+    }
   })
 
   it('Shift+→ and Shift+← step the chosen Line as → and ← do, wrapping', async () => {
     const screen = await mountPlayground()
     await press(screen, SHIFT_ARROW_RIGHT)
-    await waitFor(() => expect(screen.plain()).toContain(recordLine(1, 8)))
+    await waitFor(() => expect(screen.plain()).toContain(recordLine(1, 9)))
     await press(screen, SHIFT_ARROW_RIGHT, SHIFT_ARROW_RIGHT)
     await waitFor(() => expect(screen.plain()).toContain(recordLine(1, 6)))
     await press(screen, SHIFT_ARROW_LEFT)
-    await waitFor(() => expect(screen.plain()).toContain(recordLine(1, 9)))
+    await waitFor(() => expect(screen.plain()).toContain(recordLine(1, 8)))
     await waitFor(() =>
-      expect(screen.readout).toHaveBeenCalledWith([9, 7, 7, 7, 7, 7]),
+      expect(screen.readout).toHaveBeenCalledWith([8, 7, 7, 7, 7, 7]),
     )
   })
 

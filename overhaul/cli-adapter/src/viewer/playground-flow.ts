@@ -18,10 +18,10 @@ import { nextLine, steppedValue } from '#src/viewer/line-stepping.js'
  *
  * 1. It opens on `openingTransformation`, Line 1 chosen, with that
  *    Transformation's Readout, which the run builds before mounting.
- * 2. `Shift+↑` and `Shift+↓` choose the Line, stopping at Lines 6 and 1,
- *    as the Record form's `↑` and `↓` do. `6` to `9` set the chosen Line;
- *    `→` and `←` step it through the four Line Values, wrapping, as the
- *    Record form's do (CLI manual, section 6.8, "set as in the
+ * 2. `Shift+↑` and `Shift+↓` choose the Line, wrapping from Line 6 to
+ *    Line 1 and back, as the Record form's `↑` and `↓` do. `6` to `9` set
+ *    the chosen Line; `→` steps it 7, 9, 8, 6 and `←` back, wrapping, as
+ *    the Record form's do (CLI manual, section 6.8, "set as in the
  *    Playground"). A Line is never unset here.
  * 3. Each change asks for the Readout of the Transformation now set,
  *    `readoutWanted`. The Readout on screen stays until the one asked for

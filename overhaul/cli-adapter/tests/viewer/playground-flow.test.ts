@@ -13,9 +13,9 @@ import {
 } from '#src/viewer/playground-flow.js'
 
 // `hexagram-playground`'s Lines as a pure state machine (CLI manual,
-// section 6.6): it opens on six Young Yang 7s, Line 1 chosen; Shift+↑ and
-// Shift+↓ choose the Line, stopping at Lines 6 and 1; 6 to 9 set it; → and
-// ← step it through the four Line Values, wrapping; each change asks for
+// section 6.6): it opens on six Young Yang 7s, Line 1 chosen; choosing the
+// Line wraps from Line 6 to Line 1 and back; 6 to 9 set it; → steps it 7,
+// 9, 8, 6 and ← back, both wrapping; each change asks for
 // the Readout of the Transformation now set, and the Readout on screen
 // stays until that one is built, one built for a Transformation no longer
 // set being dropped. The sections are invented strings that name the
@@ -91,14 +91,14 @@ describe('choosing the Line', () => {
     expect(after(opened(), chooseUp, chooseUp, chooseDown).line).toBe(2)
   })
 
-  it('Shift+↑ stops at Line 6', () => {
+  it('choosing up from Line 6 wraps to Line 1', () => {
     const atSix = after(opened(), ...Array.from({ length: 5 }, () => chooseUp))
     expect(atSix.line).toBe(6)
-    expect(after(atSix, chooseUp)).toEqual(atSix)
+    expect(after(atSix, chooseUp).line).toBe(1)
   })
 
-  it('Shift+↓ stops at Line 1', () => {
-    expect(after(opened(), chooseDown)).toEqual(opened())
+  it('choosing down from Line 1 wraps to Line 6', () => {
+    expect(after(opened(), chooseDown).line).toBe(6)
   })
 
   it('changes no Line Value and wants no Readout', () => {
@@ -140,9 +140,9 @@ describe('setting a Line', () => {
 })
 
 describe('stepping a Line', () => {
-  it('→ steps up through the four Line Values and wraps from 9 to 6', () => {
-    expect(after(opened(), stepRight).transformation[0]).toBe(8)
-    expect(after(opened(), stepRight, stepRight).transformation[0]).toBe(9)
+  it('→ steps 7 to 9, 8, 6 and round to 7', () => {
+    expect(after(opened(), stepRight).transformation[0]).toBe(9)
+    expect(after(opened(), stepRight, stepRight).transformation[0]).toBe(8)
     expect(
       after(opened(), stepRight, stepRight, stepRight).transformation[0],
     ).toBe(6)
@@ -152,17 +152,20 @@ describe('stepping a Line', () => {
     ).toBe(7)
   })
 
-  it('← steps down and wraps from 6 to 9', () => {
+  it('← steps 7 to 6, 8, 9 and round to 7', () => {
     expect(after(opened(), stepLeft).transformation[0]).toBe(6)
-    expect(after(opened(), stepLeft, stepLeft).transformation[0]).toBe(9)
+    expect(after(opened(), stepLeft, stepLeft).transformation[0]).toBe(8)
     expect(
       after(opened(), stepLeft, stepLeft, stepLeft).transformation[0],
-    ).toBe(8)
+    ).toBe(9)
+    expect(
+      after(opened(), stepLeft, stepLeft, stepLeft, stepLeft).transformation[0],
+    ).toBe(7)
   })
 
   it('steps the chosen Line only', () => {
     expect(after(opened(), chooseUp, stepRight).transformation).toEqual([
-      7, 8, 7, 7, 7, 7,
+      7, 9, 7, 7, 7, 7,
     ])
   })
 })

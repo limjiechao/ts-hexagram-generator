@@ -51,7 +51,7 @@ import {
   sgrParameters,
 } from '../support/ink-terminal.js'
 import { waitFor, waitForReady, yieldMacrotask } from '../support/ink-waits.js'
-import { ARROW_UP, ENTER, SPACE, TAB } from '../support/keystrokes.js'
+import { ENTER, SPACE, TAB } from '../support/keystrokes.js'
 import { xZhiXCounts } from '../support/physical-casting.js'
 import {
   commitRound,
@@ -884,9 +884,7 @@ async function recordFrom(
   })
   await yieldMacrotask()
   await press(journal, ...recordQuery, TAB, ...typed.date, TAB, ...typed.time)
-  await press(journal, TAB, TAB, '9')
-  for (let position = 2; position <= 6; position += 1)
-    await press(journal, ARROW_UP, '7')
+  await press(journal, TAB, TAB, '9', '7', '7', '7', '7', '7')
   journal.stdin.write(ENTER)
 }
 

@@ -45,14 +45,7 @@ import {
 } from '../support/full-screen-terminal.js'
 import { colourParameters } from '../support/ink-terminal.js'
 import { waitFor, waitForReady, yieldMacrotask } from '../support/ink-waits.js'
-import {
-  ARROW_UP,
-  BACKSPACE,
-  CTRL_C,
-  ENTER,
-  ESCAPE,
-  TAB,
-} from '../support/keystrokes.js'
+import { BACKSPACE, CTRL_C, ENTER, ESCAPE, TAB } from '../support/keystrokes.js'
 import {
   brokenPipe,
   filesIn,
@@ -279,9 +272,7 @@ async function press(
 async function fillWeir(form: MountedScreen): Promise<void> {
   await press(form, ...weirQuery, TAB, ...'2026-11-02', TAB, ...'21:14', TAB)
   await press(form, ...Array.from({ length: 6 }, () => BACKSPACE), ...'+08:00')
-  await press(form, TAB, '9')
-  for (let position = 2; position <= 6; position += 1)
-    await press(form, ARROW_UP, '7')
+  await press(form, TAB, '9', '7', '7', '7', '7', '7')
 }
 
 async function keptShown(
