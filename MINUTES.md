@@ -1088,3 +1088,12 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - The owner said "Land" after the parity check. `main` fast-forwarded from 49624fb to 598702b (`push origin origin/matters:main`); PR #79 shows merged. The owner's local checkout, clean, was fast-forwarded to match.
 - In it: M-031 (the Record form's footer), M-032 (the Query block and the Divined At), M-033 (the Playground in two panes, with the legacy keys), the records through R-657, and M-034's start.
 - GitHub deleted `matters` on merge; the next push recreates it.
+
+### Iteration 76 — M-034 slice 1 (the Home banner's pure core) — 2026-12-04
+
+- Drafter: Q-M-034-1 to -21; verified the legacy banner's pulse is drawn and only the first Hexagram is random. Delegate: R-656 (17 ruled), four referred; owner R-657 ("2 A, 8 A, 15 A, 21 A").
+- Tester: `home-banner.test.ts`, 19 rows red on the missing module (fa37777); Q-22 to Q-24. Delegate R-658: approved with three changes, every expected value recomputed against the legacy core; Q-22 a, Q-23 a, Q-24 b amended. Tester applied them, 20 rows (560fccd).
+- Implementer: `src/viewer/home-banner.ts`, 117 lines (4019e8a). State holds the planned Transformation; next cycle from `resolve(...).emerging`; no flip table.
+- Reviewer: APPROVE WITH NITS. Nits for the digest: N1 the Young-to-Old helper assumes 7 or 8 under a `LineValue` type; N2 a `.map` parameter named `old` holds Young values too; N3 an unreachable `?? old` fallback (the `noUncheckedIndexedAccess` idiom); N4 `movingRole` computed in the still half; N5 a non-positive pace would stop the pulse (parity with legacy) — slice 2 must keep one from reaching the core.
+- Gate passed (build and test 46/46, stress 0 FULL TURBO, no `consultations/`). Landed folded as 0509cbe (R-530); tree matches the slice branch; `matters` type-checks.
+- Breaches: none. The delegate and reviewer each had a pnpm command refused by the auto-mode classifier and did not work around it.
