@@ -939,7 +939,12 @@ describe.each(recordedCases)(
       const record = vi.fn<JournalSteps['record']>(() => held.promise)
       const journal = await mountJournal(emptyListing, journalSteps({ record }))
       await recordFrom(journal, typed)
-      await waitFor(() => expect(journal.plain()).toContain(keepingLine))
+      // The keeping line shows while the Readout is built too, before the
+      // keep starts; the keep's frame is the one after `record` is called.
+      await waitFor(() => {
+        expect(record).toHaveBeenCalledTimes(1)
+        expect(journal.plain()).toContain(keepingLine)
+      })
       expect(titleRow(journal.plain(), recordedTitle)).toBe(recordedTitle)
       const keeping = queryBlockOf(journal.plain())
       expect(keeping.box).toEqual([`▌ ${recordQuery}`])
