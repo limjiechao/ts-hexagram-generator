@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest'
 
 import { consultationKeptLine } from '#src/commands/plain-casting-wording.js'
 import { paletteFor } from '#src/readout/palette.js'
-import { homeIdentity } from '#src/viewer/home-wording.js'
+import { homeTitle } from '#src/viewer/home-wording.js'
 import { journalTitle } from '#src/viewer/journal-wording.js'
 import { playgroundTitle } from '#src/viewer/playground-wording.js'
 import {
@@ -125,10 +125,9 @@ const screens: readonly {
   readonly titles: readonly string[]
   readonly touched: readonly string[]
 }[] = [
-  // Home has no title line: its banner's identity lines stand for it.
   {
     name: 'hexagram',
-    titles: Object.values(homeIdentity),
+    titles: [homeTitle],
     touched: ['Scripture Catalogue'],
   },
   {
