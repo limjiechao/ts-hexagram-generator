@@ -8961,3 +8961,19 @@ process)`. Home and hexagram-history are left out of the full-screen
 - Reason: R-595 (1), R-597, R-616, R-618, R-620, R-636; ADR-0042 tiers;
   AGENTS.md §2, §6.
 - Folded into: MATTERS.md (M-031; M-027's height)
+
+### R-638: M-031's tests approved; Q-M-031-12 to -15
+
+- Date: 2026-12-03
+- Raised in: M-031's tester (5d6b3ae5) and the three cases it left open
+- Ruled by: delegate (R-423)
+- Ruling: Q-12 approved as it stands: `tests/viewer/record-footer.test.tsx`,
+  26 rows on each of the two routes, 48 red on placement. Q-13: at 80×7
+  with the leave box open the spare row stays unasserted; blank or the
+  form's first row both conform. Q-14 A: under 6 rows with the box open,
+  nothing beyond the prompt on screen, nothing else, the frame fits; the
+  shared confirmation's give-way order stands. Q-15 B: a key line wider
+  than the terminal is cut at its end, as the shared footer cuts it.
+- Reason: R-595 (1), (2); R-597; R-636's preamble; R-637 Q-5, Q-7, Q-10;
+  ADR-0012.
+- Folded into: not yet
