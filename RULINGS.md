@@ -9077,3 +9077,17 @@ process)`. Home and hexagram-history are left out of the full-screen
 - Reason: R-595 (1), R-597, R-618, R-641 Q-1 to Q-4, Q-9, Q-10; R-642;
   ADR-0010; ADR-0012; R-383.
 - Folded into: not yet
+
+### R-644: M-032 slice 1's 34-row test fixes approved; Q-M-032-18
+
+- Date: 2026-12-03
+- Raised in: M-032 slice 1's implementer (one approved row could not pass on any conforming screen)
+- Ruled by: delegate (R-423)
+- Ruling: approved as committed: the 34-row row asserts the focused count's
+  prompt only (db7c83f9), and the start of the Line Retraction key hints up
+  to the last whole hint before the 100-column cut (0db757a8); its fit,
+  title, block and no-notice checks are unchanged.
+- Reason: R-642 (34 rows fit the title, the block, the form and its hints);
+  R-643; R-638 Q-15 (a key line wider than the terminal is cut at its end);
+  manual §4 (Line Retraction).
+- Folded into: not yet
