@@ -601,7 +601,10 @@ describe.each([browseRoute, homeRoute])('the Record form $name', (route) => {
       const columns = 50
       expect(textWidth(refusal.date)).toBeGreaterThan(columns)
       const form = await openOn(route, { columns, rows: 40 })
-      await refuseTheDate(form)
+      // Not `refuseTheDate`: it waits for the whole refusal, which a cut
+      // bottom line never shows; the start below is the witness.
+      await press(form, ...weirQuery)
+      form.stdin.write(ENTER)
       await waitFor(() => {
         expect(rowsOf(form)).toHaveLength(40)
         expect(row(form, 40).trim().startsWith(refusal.date.slice(0, 20))).toBe(
