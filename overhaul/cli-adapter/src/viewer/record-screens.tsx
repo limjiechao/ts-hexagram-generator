@@ -1,7 +1,10 @@
 import { Box, Text, useInput, useWindowSize } from 'ink'
 import type { ReactElement } from 'react'
 
-import { consultationKeptLine } from '#src/commands/plain-casting-wording.js'
+import {
+  blankQueryLine,
+  consultationKeptLine,
+} from '#src/commands/plain-casting-wording.js'
 import type { InkSections } from '#src/readout/ink-sections.js'
 import { paletteFor } from '#src/readout/palette.js'
 import {
@@ -14,12 +17,15 @@ import {
   discardRecorded,
   journalKeyHints,
   recordedConsultationTitle,
+  recordKeyHints,
+  recordRefusals,
 } from '#src/viewer/journal-wording.js'
 import {
+  Footer,
   chromeRows as readoutChromeRows,
   ReadoutScreen,
 } from '#src/viewer/readout-screen.js'
-import type { RecordDraft } from '#src/viewer/record-flow.js'
+import type { RecordDraft, RecordRefusal } from '#src/viewer/record-flow.js'
 import { RecordForm } from '#src/viewer/record-form.js'
 import type {
   RecordEvent,
@@ -27,7 +33,7 @@ import type {
   RecordStage,
   RecordSteps,
 } from '#src/viewer/record-stages.js'
-import { rowsOf } from '#src/viewer/terminal-text.js'
+import { cutAtEnd, rowsOf } from '#src/viewer/terminal-text.js'
 import {
   keepFailedLine,
   keepingLine,
@@ -100,9 +106,12 @@ export async function runRecordStep(
 }
 
 /**
- * The Record a Consultation form, its confirmation below it when leaving
- * would lose an edit. `Escape` and `Ctrl+C` are heard here, the form's
- * own keys by the form; under the confirmation the form hears none.
+ * The Record a Consultation form, filling from the top, and the footer on
+ * the last two rows as on every other screen (CLI manual, section 6.1):
+ * `recordKeyHints`, then a bottom line holding the refusal, if any. When
+ * leaving would lose an edit, `discardRecord` sits directly above the
+ * footer. `Escape` and `Ctrl+C` are heard here, the form's own keys by
+ * the form; under the confirmation the form hears none.
  */
 export function RecordScreen(props: {
   readonly stage: Extract<RecordStage, { readonly stage: 'recording' }>
@@ -121,6 +130,7 @@ export function RecordScreen(props: {
 }): ReactElement {
   const { stage, colour, asking } = props
   const { columns, rows } = useWindowSize()
+  const innerColumns = Math.max(1, columns - 3)
   const keys = props.active && !asking
   useInput(
     (input, key) => {
@@ -129,22 +139,39 @@ export function RecordScreen(props: {
     },
     { isActive: keys },
   )
+  const layout = recordLayout(rows, asking, innerColumns)
+  // The footer keeps no column for a scrollbar, as Home's keeps none. The
+  // refusal is prose, so it is cut at its end; `Footer` then finds it
+  // fitting and leaves it as it is.
+  const footerColumns = Math.max(1, columns - 2)
+  const bottomLine =
+    stage.refusal === undefined
+      ? ''
+      : cutAtEnd(refusalText(stage.refusal), footerColumns)
   return (
     <Box flexDirection="column" width={columns} height={rows} overflow="hidden">
-      <RecordForm
-        draft={stage.draft}
-        refusal={stage.refusal}
-        colour={colour}
-        active={keys}
-        onEdit={props.onEdit}
-        onEnter={props.onEnter}
-        onReady={props.onReady}
-      />
+      {/* Kept mounted at no rows, so its keys stay bound across a resize. */}
+      <Box
+        height={layout.formRows}
+        flexShrink={0}
+        flexDirection="column"
+        overflow="hidden"
+      >
+        <RecordForm
+          draft={stage.draft}
+          colour={colour}
+          active={keys}
+          onEdit={props.onEdit}
+          onEnter={props.onEnter}
+          onReady={props.onReady}
+        />
+      </Box>
       {asking ? (
-        <Box paddingX={1} flexShrink={0}>
+        <Box paddingX={1} height={layout.confirmationRows} flexShrink={0}>
           <Confirmation
             wording={discardRecord}
-            innerColumns={Math.max(1, columns - 3)}
+            innerColumns={innerColumns}
+            maxRows={layout.confirmationRows}
             colour={colour}
             onConfirm={props.onConfirm}
             onCancel={props.onCancel}
@@ -152,9 +179,75 @@ export function RecordScreen(props: {
           />
         </Box>
       ) : null}
+      {layout.footer ? (
+        <Box paddingX={1} flexShrink={0}>
+          <Footer
+            content={{ keyHints: recordKeyHints, status: [], bottomLine }}
+            innerColumns={footerColumns}
+            colour={colour}
+            spaced={layout.spaced}
+          />
+        </Box>
+      ) : null}
     </Box>
   )
 }
+
+/** How the Record screen's rows are shared out among its parts. */
+interface RecordLayout {
+  readonly formRows: number
+  readonly confirmationRows: number
+  readonly footer: boolean
+  /** Whether a blank row sets the footer off from the form. */
+  readonly spaced: boolean
+}
+
+/** The footer's two rows, drawn whole or not at all. */
+const footerRows = 2
+
+/**
+ * The form gives way first, cut from its end; then the footer; then the
+ * confirmation's own title and body, cut from their end, never its
+ * prompt. With no confirmation open, a blank row keeps the form off the
+ * footer while there is room for one.
+ */
+function recordLayout(
+  rows: number,
+  asking: boolean,
+  innerColumns: number,
+): RecordLayout {
+  if (!asking) {
+    const spaced = rows > footerRows
+    return {
+      formRows: Math.max(0, rows - footerRows - (spaced ? 1 : 0)),
+      confirmationRows: 0,
+      footer: true,
+      spaced,
+    }
+  }
+  const whole = confirmationRows(discardRecord, innerColumns)
+  if (rows >= whole + footerRows)
+    return {
+      formRows: rows - whole - footerRows,
+      confirmationRows: whole,
+      footer: true,
+      spaced: false,
+    }
+  const confirmation = Math.max(
+    Math.min(whole, rows),
+    promptRows(discardRecord, innerColumns),
+  )
+  return {
+    formRows: Math.max(0, rows - confirmation),
+    confirmationRows: confirmation,
+    footer: false,
+    spaced: false,
+  }
+}
+
+/** A refusal's line: the Query's is plain casting's, after the mark. */
+const refusalText = (refusal: RecordRefusal): string =>
+  refusal === 'query' ? `✗ ${blankQueryLine}` : recordRefusals[refusal]
 
 /**
  * While a Recorded Consultation's Readout is built, or kept after the

@@ -2,15 +2,12 @@ import type { LineValue } from '@hexagram/oracle/line-value'
 import { Box, Text, useInput, useWindowSize, type Key } from 'ink'
 import type { ReactElement } from 'react'
 
-import { blankQueryLine } from '#src/commands/plain-casting-wording.js'
 import {
   divinedAtHint,
   divinedAtPlaceholders,
   focusMarker,
-  recordKeyHints,
   recordLabels,
   recordLine,
-  recordRefusals,
   recordTitle,
   transformationHint,
   unfocusedMarker,
@@ -21,17 +18,11 @@ import {
   steppedValue,
 } from '#src/viewer/line-stepping.js'
 import { QueryBox, useReadyOnce } from '#src/viewer/playback-boxes.js'
-import type {
-  FormField,
-  RecordDraft,
-  RecordRefusal,
-} from '#src/viewer/record-flow.js'
+import type { FormField, RecordDraft } from '#src/viewer/record-flow.js'
 import { useLatest } from '#src/viewer/use-latest.js'
 
 export interface RecordFormProps {
   readonly draft: RecordDraft
-  /** The refusal shown under the form after `Enter`, until the next edit. */
-  readonly refusal: RecordRefusal | undefined
   readonly colour: boolean
   /**
    * False while a confirmation is open: the form then hears no key. Once
@@ -57,18 +48,18 @@ export interface RecordFormProps {
  * below the `recordTitle` line: the Query, in the casting Viewers' Query
  * box; Divined At's date, time and UTC offset, each with its placeholder
  * while empty, and `divinedAtHint`; the Transformation's six Lines, Line 6
- * at the top, with `transformationHint`; then the refusal, if any, and the
- * footer with `recordKeyHints`. `Tab` and `Shift+Tab` move between the
- * fields, wrapping; in the Transformation field `↑` and `↓` choose the
- * Line, `6` to `9` set it, and `←` and `→` step it through the four Line
- * Values, an unset Line starting at 6 or 9. `Escape` and `Ctrl+C` are the
- * caller's.
+ * at the top, with `transformationHint`. The footer below it, the refusal
+ * in its bottom line, is the caller's, as is cutting the form to the rows
+ * there are. `Tab` and `Shift+Tab` move between the fields, wrapping; in
+ * the Transformation field `↑` and `↓` choose the Line, `6` to `9` set
+ * it, and `←` and `→` step it through the four Line Values, an unset Line
+ * starting at 6 or 9. `Escape` and `Ctrl+C` are the caller's.
  *
  * Shared with Home, which reaches the same form (CLI manual, section 6.2),
  * so it takes no port and knows nothing of the list.
  */
 export function RecordForm(props: RecordFormProps): ReactElement {
-  const { draft, refusal, colour, active, onEdit, onEnter } = props
+  const { draft, colour, active, onEdit, onEnter } = props
   const { columns } = useWindowSize()
   // The padding's two columns and the column kept beside the text, as the
   // Readout's screen keeps one for its scrollbar.
@@ -127,9 +118,9 @@ export function RecordForm(props: RecordFormProps): ReactElement {
       </Text>
     )
   }
-  const refused = refusal === undefined ? '' : refusalText(refusal)
+  // Never shrunk, so a caller short of rows cuts it from its end.
   return (
-    <Box flexDirection="column" paddingX={1} width={columns}>
+    <Box flexDirection="column" flexShrink={0} paddingX={1} width={columns}>
       <Text bold color={grey} wrap="truncate-end">
         {recordTitle}
       </Text>
@@ -181,20 +172,9 @@ export function RecordForm(props: RecordFormProps): ReactElement {
         {unfocusedMarker}
         {transformationHint}
       </Text>
-      <Text> </Text>
-      <Text bold color={colour ? 'red' : undefined} wrap="truncate-end">
-        {refused}
-      </Text>
-      <Text dimColor wrap="truncate-end">
-        {recordKeyHints}
-      </Text>
     </Box>
   )
 }
-
-/** A refusal's line: the Query's is plain casting's, after the mark. */
-const refusalText = (refusal: RecordRefusal): string =>
-  refusal === 'query' ? `✗ ${blankQueryLine}` : recordRefusals[refusal]
 
 /** The cursor after the focused part of Divined At. */
 const fieldCursor = '█'
