@@ -37,7 +37,7 @@ Home (`hexagram`):
 
 - The menu has a fourth item, Record a Consultation (a new feature; §6.8,
   R-333).
-- Physical Division is refused on a terminal under 32 rows, with a note
+- Physical Division is refused on a terminal under 34 rows, with a note
   naming the height needed and the height there is; the legacy app opened it
   and drew it broken (a legacy defect; §2, §6.5, ADR-0010).
 - At 80 × 24 the whole menu fits; the legacy app clipped its top and two of
@@ -69,7 +69,7 @@ stalks, not 49.`; a passed form and a resolved Round say so with `✓`. The
   R-339, R-383).
 - The Set-aside is checked before the conservation of stalks (§4,
   ADR-0011).
-- Under 32 rows the command is refused at its start, and a notice replaces
+- Under 34 rows the command is refused at its start, and a notice replaces
   the form if the terminal shrinks during a Casting; the legacy app drew the
   form broken (a legacy defect; §2, §6.5, R-339).
 
@@ -148,8 +148,8 @@ Applicable Passages and their text, and never tells the user what they mean
   `NO_COLOR` and `CI` count as set when present and non-empty; `CI=false`
   counts as set (R-400).
 
-- **Height.** `hexagram-manual` needs a terminal at least 32 rows tall
-  (ADR-0010, amendment; ADR-0011).
+- **Height.** `hexagram-manual` needs a terminal at least 34 rows tall
+  (ADR-0010, amendments; ADR-0011).
 - **Width.** Content wraps at 120 columns by default (`--wrap-width`), capped
   to the terminal's width. Fixed-width figures never wrap; the user pans them
   with `<` and `>`.
@@ -394,14 +394,15 @@ kept for parity; on-screen text uses the glossary terms (R-331).
 
 ### 6.3 `hexagram-random`: cast with Automatic Division
 
-1. The Viewer opens with an empty Query box. The user types the Query and
+1. The Viewer opens with an empty Query box under a `QUERY:` heading, which
+   stays in place until the Viewer closes. The user types the Query and
    presses Enter; a blank Query is refused.
 2. The machine makes the eighteen Divisions. The Casting tab fills Round by
    Round at a ceremonial pace: a slider that settles on each Pick, or with
    typed input a number that appears (`--cast-bounce-ms`,
    `--cast-reveal-ms`). `Space` skips the rest of the playback.
 3. The Cast Consultation is kept, with Division Method Automatic, and the
-   tabs unlock.
+   tabs unlock; the title line gains its Divined At.
 
 With `--plain`, or when stdout is not a TTY, the CLI asks for the Query on
 one line, casts, prints the Readout and keeps the Consultation.
@@ -451,18 +452,18 @@ STALKS` gauge when `conservation` fails first, are marked ✗; a
   highlighted for a moment (`--manual-reveal-ms`); a second Enter skips the
   wait.
 - `Ctrl+R` is Line Retraction (section 4). `?` opens a help overlay.
-- If the terminal shrinks below 32 rows during a Casting, a notice to make it
+- If the terminal shrinks below 34 rows during a Casting, a notice to make it
   taller replaces the diagram, and nothing transcribed is lost (R-339).
 - After the eighteenth Round, the Cast Consultation is kept with Division
-  Method Physical.
+  Method Physical, and the title line gains its Divined At.
 
 Endings:
 
 - Normal ending: the user quits after the Readout. Exit 0.
 - Abnormal endings, each on stderr with exit 1: stdout is not a TTY, or `CI`
   is set (6.1); the
-  terminal is under 32 rows at start (`hexagram-manual needs a terminal at
-least 32 rows tall; yours is N`). Keeping fails: as 6.1.
+  terminal is under 34 rows at start (`hexagram-manual needs a terminal at
+least 34 rows tall; yours is N`). Keeping fails: as 6.1.
 
 ### 6.6 `hexagram-playground`: explore a Transformation
 

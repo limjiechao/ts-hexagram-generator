@@ -72,8 +72,8 @@ command has no headless meaning ("Two CLI tiers" above). It still refuses.
     still runs;
   - from the 2026-06-06 amendment below: the plain-versus-Ink choice reads
     only whether stdout is a TTY, and `hexagram-manual` refuses to start in a
-    terminal under 32 rows. A terminal that shrinks below 32 rows during a
-    Casting shows a notice instead (R-339).
+    terminal under 34 rows (amended 2026-12-03). A terminal that shrinks below
+    34 rows during a Casting shows a notice instead (R-339).
 - The environment guard above, true only when stdout is a TTY and neither
   `NO_COLOR` nor `CI` is set, no longer decides whether an Ink-only command
   starts. `NO_COLOR` now only removes colour and forces typed input.
@@ -136,3 +136,12 @@ For the overhaul (from ADR-0044):
   manual-only gate: the manual prompt needs ≥32 rows for its diagram + chrome,
   so the bin refuses shorter terminals. It stays in the bin (it needs
   `process.stdout.rows`) but is recorded here as policy.
+
+## Amendment — 2026-12-03: the Physical minimum is 34 rows
+
+The overhaul's casting screens draw the legacy four-row Query block, a
+`QUERY:` heading and a blank above the Query box, from the first frame, so
+nothing shifts when a Casting completes. With the Transcription form as it
+stands, Physical Division then needs 34 rows, not 32: `hexagram-manual`
+refuses to start under 34 rows, and a terminal that shrinks below 34 shows the
+notice (R-642). A redraw of the form may lower the minimum again.
