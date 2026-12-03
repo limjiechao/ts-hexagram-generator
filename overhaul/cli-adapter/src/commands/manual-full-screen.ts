@@ -32,7 +32,7 @@ import {
  *
  * `hexagram-manual`'s `run` calls it once the options parse, the Reading
  * Preference is checked, the terminal table chooses `full-screen` or
- * `full-screen, no colour, typed input`, and the terminal has at least 32
+ * `full-screen, no colour, typed input`, and the terminal has at least 34
  * rows, with `--wrap-width` (120 when not given) and `--manual-reveal-ms`
  * (2500).
  *
@@ -59,7 +59,7 @@ import {
  * - an error that is no port's failure: thrown, once the screen is
  *   restored, the first one met.
  *
- * A terminal shrinking below 32 rows ends nothing (ADR-0010).
+ * A terminal shrinking below 34 rows ends nothing (ADR-0010).
  */
 
 /** The options that shape the Viewer, as `hexagram-manual` parsed them. */

@@ -64,7 +64,7 @@ export const homeKeyHints = '↑↓ move · Enter choose · Esc quit'
 
 /**
  * The footer's bottom line, in place of the focused item's note until
- * the next key, when Physical Division is chosen on a terminal under 32
+ * the next key, when Physical Division is chosen on a terminal under 34
  * rows: `hexagram-manual` refuses to start there (CLI manual, section
  * 6.5), and Home stays on its menu rather than end. New: today opens the
  * manual flow at any height.

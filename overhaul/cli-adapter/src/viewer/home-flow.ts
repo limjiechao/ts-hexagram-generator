@@ -14,7 +14,7 @@ import { transcriptionMinimumRows } from '#src/viewer/transcription-rows.js'
  * 2. `↑` and `↓` move, wrapping at the ends, as the browse list's do.
  * 3. `Enter` chooses the focused item, and Home ends with it, so the run
  *    can take the menu down and open the item. Physical Division on a
- *    terminal under 32 rows is not chosen: the `tooShortForPhysical` note
+ *    terminal under 34 rows is not chosen: the `tooShortForPhysical` note
  *    shows instead, until the next key, and Home stays.
  * 4. `Escape` or `Ctrl+C` quits at once, with no confirmation, since
  *    nothing is lost on the menu; a `SIGINT` from outside is treated

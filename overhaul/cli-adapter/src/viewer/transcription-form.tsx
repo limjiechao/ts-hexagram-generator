@@ -419,7 +419,7 @@ function heapCard(
 /**
  * The form's rows and natural columns, border included: the same for every
  * Round, so the tabs never jump. Its rows leave the ledger at least one
- * row on a 32-row terminal with a one-row Query (ADR-0010).
+ * row on a 34-row terminal with a one-row Query (ADR-0010).
  */
 export const transcriptionFormSize: {
   readonly rows: number

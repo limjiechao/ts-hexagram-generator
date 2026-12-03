@@ -56,7 +56,7 @@ import { roundAwaitedOf } from '#src/viewer/virtual-flow.js'
  *    resolved as any other, then the Readout is built.
  * 5. `building`, `keeping`, `kept` and `keep failed`: the shared shell's.
  *
- * Whether the terminal is under 32 rows is the Viewer's to read, not a
+ * Whether the terminal is under 34 rows is the Viewer's to read, not a
  * stage: the form and its counts stay as they are while the notice shows.
  */
 

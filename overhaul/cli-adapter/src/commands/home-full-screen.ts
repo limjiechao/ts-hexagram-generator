@@ -36,7 +36,7 @@ import type {
  * - Cast a Consultation · Virtual Division: `interactiveFullScreenRun`;
  * - Cast a Consultation · Automatic Division: `randomFullScreenRun`;
  * - Cast a Consultation · Physical Division: `manualFullScreenRun`,
- *   chosen only on a terminal at least 32 rows tall;
+ *   chosen only on a terminal at least 34 rows tall;
  * - Record a Consultation: `recordFullScreenRun`, the Record form alone;
  * - Browse the Journal: `historyFullScreenRun`, its list first;
  * - Explore a Transformation: `playgroundFullScreenRun`.

@@ -319,7 +319,7 @@ export const virtualKeyHints = {
  * Transcription form, the strip naming the first failing check in
  * ADR-0011's order, the `MISSING STALKS` gauge, the resolved Round, the
  * help overlay, the notice that replaces the diagram on a terminal under
- * 32 rows, and the key hints. Each says
+ * 34 rows, and the key hints. Each says
  * whether it is today's or new. Colour never carries a meaning alone: in
  * both colour modes a failure is marked `✗` and a pass `✓` (ADR-0010).
  */
@@ -530,9 +530,9 @@ export const roundResolvedLines: readonly string[] = [
 ]
 
 /**
- * Below the tabs in place of the form while the terminal is under 32 rows
+ * Below the tabs in place of the form while the terminal is under 34 rows
  * during a Casting (ADR-0010): `This terminal is 28 rows tall; Physical
- * Division needs at least 32.` and `Make it taller to go on. Nothing
+ * Division needs at least 34.` and `Make it taller to go on. Nothing
  * transcribed is lost.` New.
  */
 export function tooShortNotice(rows: number): readonly string[] {

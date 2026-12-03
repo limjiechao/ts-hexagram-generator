@@ -4,4 +4,4 @@
  * shows `tooShortNotice` in the form's place while the terminal is under
  * it during a Casting.
  */
-export const transcriptionMinimumRows = 32
+export const transcriptionMinimumRows = 34
