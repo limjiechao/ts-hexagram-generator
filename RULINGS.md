@@ -9503,3 +9503,22 @@ terminal`. The spacing is the screen's layout, not a competing name: the
   Q-15, R-659; the legacy `ScreenShell` and its Yoga centring; ADR-0010,
   ADR-0012, ADR-0014; AGENTS.md rules 2 and 5.
 - Folded into: not yet
+
+### R-661: two approved tests fixed for M-034 slice 3
+
+- Date: 2026-12-04
+- Raised in: M-034 slice 3's implementer
+- Ruled by: delegate (R-423)
+- Ruling: (1) `screen-crash.test.tsx`'s `focusedIn` trims the marker it
+  takes, as its copies in `home-handoff.test.tsx` and `home.test.tsx`
+  already do, its doc comment as theirs: "The item whose row is marked: the
+  one whose marker differs from the rest, the blanks that centre each row
+  left out." (2) The root-script row for `hexagram` checks `titles:
+[homeTitle]` and loses its comment that Home has no title line; the test
+  imports `homeTitle`, not `homeIdentity`, which stays, as Home draws its
+  identity from it.
+- Reason: R-656 Q-1 (Home's title; R-617's note revisited) and Q-3, R-660
+  Q-34; AGENTS.md rule 5; precedents R-646, R-650, R-652, R-654. The clerk
+  had quoted a sentence as R-656 Q-1 that was in the delegate's report but
+  never recorded; this ruling rests on the recorded text.
+- Folded into: not yet
