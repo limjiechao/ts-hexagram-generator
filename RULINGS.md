@@ -9322,3 +9322,23 @@ lost.` Q-33 A: the names drop when keeping them would leave the Readout
 - Reason: R-647 Q-2 (the tab's name block exactly), Q-8, Q-9, Q-15;
   R-651; R-653 Q-39; manual §6.6; ADR-0012; AGENTS.md §2, §4, §5.
 - Folded into: not yet
+
+### R-655: M-033 slice 3's size and the key line's `Del undo`
+
+- Date: 2026-12-03
+- Raised in: M-033 slice 3's implementer (about 640 lines against an
+  estimate of 150 to 200) and `drift:check` (G2: `undo` is an Avoid form of
+  Line Retraction, CONTEXT.md)
+- Ruled by: owner
+- Owner's answer, verbatim: "1 A, 2 A"
+- Ruling: (1) slice 3 lands as one slice in four commits, each
+  type-checking and reviewed on its own: the Transformation grid refactor
+  (bytes unchanged); the bordered pane and `ReadoutScreen`'s optional
+  props; the Lines pane; the Playground's switch. M-033's budget rises to
+  about 1,050 lines. (2) The Lines pane's key line reads
+  `↑↓ focus · Space flip · ←/→ cycle · 6-9 type · Del erase · r reset · Esc quit`
+  (77 columns), replacing R-647 Q-10's `Del undo`; the manual's preamble
+  lists it as a difference from the legacy `Del undo`.
+- Reason: AGENTS.md §2 (reviewable commits); CONTEXT.md's Avoid list for
+  Line Retraction; R-636 (an unlisted difference is a defect).
+- Folded into: not yet
