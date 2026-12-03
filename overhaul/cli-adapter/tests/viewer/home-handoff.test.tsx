@@ -31,6 +31,7 @@ import {
 } from '../support/full-screen-terminal.js'
 import { waitFor, waitForReady, yieldMacrotask } from '../support/ink-waits.js'
 import { ARROW_DOWN, ENTER, ESCAPE } from '../support/keystrokes.js'
+import { recordedCatalogue } from '../support/recorded-catalogue.js'
 import { untouchedPorts } from '../support/untouched-ports.js'
 
 // How `hexagram`'s Home hands the terminal to each item (CLI manual,
@@ -39,7 +40,8 @@ import { untouchedPorts } from '../support/untouched-ports.js'
 // again with the item focused, or ends. The six runs are fakes here, each
 // a stand-in for its command's run that a row scripts, so a row sees
 // exactly what Home passes and does with each outcome. Home itself
-// touches no port. Every key waits for a witness (ADR-0012); no bin is
+// reads only the Catalogue, for its banner's names, before its menu.
+// Every key waits for a witness (ADR-0012); no bin is
 // run.
 
 await vi.hoisted(async () => {
@@ -168,7 +170,9 @@ function start(
       options.mount?.(terminal, screen.mount) ?? terminal.io.mountFullScreen,
   }
   const touched: string[] = []
-  const ports = untouchedPorts(touched)
+  const ports = untouchedPorts(touched, {
+    scriptureCatalogue: recordedCatalogue(touched),
+  })
   const running = Promise.allSettled([
     Promise.resolve().then(() =>
       options.argv === undefined
@@ -232,7 +236,7 @@ async function ended(started: Started): Promise<ExitCode> {
   if (started.terminal.stderr() !== '')
     expectWrittenBelowTheScreen(started.terminal)
   expect(started.terminal.stdout()).toBe('')
-  expect(started.touched).toEqual([])
+  expect(started.touched).toEqual(['Scripture Catalogue'])
   if (outcome.status === 'rejected') throw outcome.reason
   return outcome.value
 }

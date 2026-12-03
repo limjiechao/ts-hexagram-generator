@@ -93,6 +93,16 @@ export function nextBannerFrame(
   return { cycle: planned(emerging, random), frame: 0 }
 }
 
+/**
+ * The cycle's pulsing half, at its first frame: the one frame a banner
+ * that does not move shows, so its Moving Lines still read as 6 or 9
+ * with their marks (CLI manual, section 6.2).
+ */
+export const stillBannerFrame = (
+  state: BannerState,
+  pace: BannerPace,
+): BannerState => ({ ...state, frame: framesPerHalf(pace) })
+
 /** The Standing Hexagram, whose name the banner shows through the cycle. */
 export const namedHexagram = (state: BannerState): Hexagram =>
   resolve(state.cycle).standing.hexagram

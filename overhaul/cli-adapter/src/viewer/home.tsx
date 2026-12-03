@@ -1,5 +1,5 @@
-import type { LineValue } from '@hexagram/oracle/line-value'
-import type { Transformation } from '@hexagram/oracle/transformation'
+import type { Hexagram } from '@hexagram/oracle/hexagram'
+import type { ReceivedSequenceNumber } from '@hexagram/scripture-catalogue/received-sequence-number'
 import { Box, Text, useInput, useStdout, useWindowSize } from 'ink'
 import {
   useCallback,
@@ -10,8 +10,16 @@ import {
 } from 'react'
 
 import type { CommandSignals } from '#src/commands/entry-point.js'
-import { lineGlyph } from '#src/readout/figure-rows.js'
 import { DrawingBoundary } from '#src/viewer/casting-viewer-shell.js'
+import {
+  bannerOpening,
+  drawnBanner,
+  namedHexagram,
+  nextBannerFrame,
+  stillBannerFrame,
+  type BannerPace,
+  type BannerRandom,
+} from '#src/viewer/home-banner.js'
 import {
   homeItems,
   nextHomeState,
@@ -45,8 +53,15 @@ export interface HomeProps {
    * banner then draws one still Figure.
    */
   readonly animated: boolean
-  /** `--banner-interval-ms`, 2160 when not given: the banner's pace. */
-  readonly bannerIntervalMs: number
+  /** Draws the banner's Hexagrams and plans which of their Lines move. */
+  readonly random: BannerRandom
+  /** Each half of the banner's cycle, and one beat of its pulse. */
+  readonly bannerPace: BannerPace
+  /**
+   * The banner's Hexagram's number and names; without them, or for a
+   * Hexagram they leave out, the banner draws its Figure alone.
+   */
+  readonly names?: (hexagram: Hexagram) => BannerNames | undefined
   /**
    * The run's interrupt: a `SIGINT` from outside the terminal's keys
    * quits as `Ctrl+C` does. Home removes its listener as it ends.
@@ -58,17 +73,23 @@ export interface HomeProps {
   readonly onReady?: () => void
 }
 
+/** A Hexagram's number, and its name in each Edition the Reading Preference shows. */
+export interface BannerNames {
+  readonly number: ReceivedSequenceNumber
+  readonly names: readonly string[]
+}
+
 /**
  * Home (CLI manual, section 6.2), full-screen: the banner, then the
  * menu, then the two-line footer, `homeKeyHints` over the focused item's
  * `homeItemNotes`, or the `tooShortForPhysical` note. `home-flow.ts` runs
  * the menu; the terminal's height at `Enter` is read from the screen.
  *
- * The banner draws `homeIdentity`'s three lines over a Figure whose
- * Moving Lines pulse at `bannerIntervalMs`. Which Figure it draws, and
- * how it moves, are the banner's own; it reads no port, so no Random
- * Source failure can end Home. A Moving Line is marked by text as well
- * as colour, as every Figure's is (ADR-0010).
+ * The banner draws `homeIdentity`'s three lines over a random Hexagram,
+ * cycling as `home-banner.ts` says, and its names. `random` is no Random
+ * Source port (ADR-0037), and the names are read before Home is drawn,
+ * so no port failure can end Home. A Moving Line is marked by text as
+ * well as by its pulse (ADR-0010).
  *
  * The menu lists `homeItems` with `homeItemLabels`, the focused one
  * marked by text. Content that does not fit the terminal is cut at the
@@ -200,7 +221,9 @@ function HomeBody(props: HomeProps): ReactElement {
         <Banner
           colour={colour}
           animated={props.animated && !ended}
-          intervalMs={props.bannerIntervalMs}
+          random={props.random}
+          pace={props.bannerPace}
+          names={props.names}
         />
         <Text> </Text>
         {homeItems.map((item) => {
@@ -224,42 +247,32 @@ function HomeBody(props: HomeProps): ReactElement {
 }
 
 /**
- * The Figure the banner draws, Line Position 1 first: two Moving Lines
- * among four that stand still, so the banner shows what moves without
- * standing for any Consultation.
- */
-const bannerFigure: Transformation = [7, 9, 8, 6, 7, 8]
-
-/** The Line each Line Value becomes, which a Moving Line's pulse shows. */
-const becomes: Readonly<Record<LineValue, LineValue>> = {
-  6: 7,
-  7: 7,
-  8: 8,
-  9: 8,
-}
-
-/**
  * `homeIdentity`'s three lines, each on a row of its own, over the
- * banner's Figure, Line 6 at the top. Animated, each Moving Line pulses
- * at `intervalMs` between its own glyph, which carries its mark, and the
- * Line it becomes; still, it shows its own glyph alone (ADR-0010).
+ * banner's Figure, Line 6 at the top, and its names. Animated, it moves
+ * one frame each beat; still, it shows the frame `stillBannerFrame` gives.
  */
 function Banner(props: {
   readonly colour: boolean
   readonly animated: boolean
-  readonly intervalMs: number
+  readonly random: BannerRandom
+  readonly pace: BannerPace
+  readonly names: HomeProps['names']
 }): ReactElement {
-  const { colour, animated, intervalMs } = props
-  const [changed, setChanged] = useState(false)
+  const { colour, animated, random, pace } = props
+  const { halfMs, beatMs } = pace
+  const [state, setState] = useState(() => {
+    const opening = bannerOpening(random)
+    return animated ? opening : stillBannerFrame(opening, pace)
+  })
   useEffect(() => {
     if (!animated) return
     const timer = setInterval(() => {
-      setChanged((was) => !was)
-    }, intervalMs)
+      setState((was) => nextBannerFrame(was, random, { halfMs, beatMs }))
+    }, beatMs)
     return () => {
       clearInterval(timer)
     }
-  }, [animated, intervalMs])
+  }, [animated, random, halfMs, beatMs])
   return (
     <Box flexDirection="column" flexShrink={0}>
       <Text bold color={colour ? 'yellow' : undefined}>
@@ -268,17 +281,25 @@ function Banner(props: {
       <Text>{homeIdentity.tagline}</Text>
       <Text dimColor>{homeIdentity.englishName}</Text>
       <Text> </Text>
-      {bannerFigure.toReversed().map((value, index) => {
-        const moving = value === 6 || value === 9
-        return (
-          <Text
-            key={`line ${String(6 - index)}`}
-            color={colour && moving ? 'yellow' : undefined}
-          >
-            {lineGlyph(moving && changed ? becomes[value] : value)}
-          </Text>
-        )
-      })}
+      {drawnBanner(state, pace).map((row, index) => (
+        <Text key={`line ${String(6 - index)}`}>
+          {`${String(row.value)}  ${row.glyph}`}
+        </Text>
+      ))}
+      {nameRows(props.names?.(namedHexagram(state))).map((row, index) => (
+        <Text key={`name ${String(index)}`} wrap="truncate-end">
+          {row}
+        </Text>
+      ))}
     </Box>
   )
+}
+
+/** The number with the first name, then one row per other name; the number alone when no name is shown. */
+function nameRows(named: BannerNames | undefined): readonly string[] {
+  if (named === undefined) return []
+  const number = String(named.number)
+  const [first, ...others] = named.names
+  if (first === undefined) return [number]
+  return [`${number}  ${first}`, ...others]
 }

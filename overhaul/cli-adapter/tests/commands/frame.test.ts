@@ -35,6 +35,7 @@ import { recordingMount } from '../support/full-screen-mount.js'
 import { waitForReady } from '../support/ink-waits.js'
 import { ESCAPE } from '../support/keystrokes.js'
 import { noFullScreen } from '../support/no-full-screen.js'
+import { recordedCatalogue } from '../support/recorded-catalogue.js'
 import { scriptedTerminal, stdinEnds } from '../support/scripted-terminal.js'
 
 // The command frame, driven in process: each command parses its options,
@@ -54,9 +55,10 @@ import { scriptedTerminal, stdinEnds } from '../support/scripted-terminal.js'
 // over a Catalogue that answers, unrecorded, then mounts the Playground,
 // which is no Viewer, in the mode the table names; `Escape` ends the run
 // with nothing written, exit 0, and no other port touched. `hexagram`
-// full-screen mounts Home, which is no Viewer, in the mode the table
+// full-screen reads its banner's names from a Catalogue that answers,
+// recorded, then mounts Home, which is no Viewer, in the mode the table
 // names; `Escape` on its menu ends the run with nothing written, exit 0,
-// and no port touched. Every
+// and no port touched but the Catalogue. Every
 // other ending writes exactly one line to stderr (after that prompt),
 // nothing to stdout, exits 1, and touches no port, save the
 // built maintenance runs: `--export-journal` and `--export` read the Store,
@@ -429,7 +431,8 @@ async function expectQuitAtPlayground(
  * `hexagram` full-screen: Home mounted once, in the mode named, on a
  * terminal of the row's size, and `Escape` on its menu. The run takes
  * Home down and ends with nothing on stdout or stderr, exit 0, having
- * touched no port, since Home reads none itself.
+ * touched no port but the Catalogue, the bundled one here, which Home
+ * reads for its banner's names (CLI manual, section 6.2).
  */
 async function expectQuitAtHome(
   argv: readonly string[],
@@ -446,7 +449,10 @@ async function expectQuitAtHome(
     const running = homeCommand.run(
       argv,
       fakeIo(recorded, terminal, screen.mount),
-      ports(recorded.portsTouched),
+      {
+        ...ports(recorded.portsTouched),
+        scriptureCatalogue: recordedCatalogue(recorded.portsTouched),
+      },
     )
     const home = await Promise.race([
       screen.mounted(),
@@ -464,7 +470,7 @@ async function expectQuitAtHome(
     expect(recorded.stdout.join('')).toBe('')
     expect(recorded.stderr.join('')).toBe('')
     expect(exitCode).toBe(0)
-    expect(recorded.portsTouched).toEqual([])
+    expect(recorded.portsTouched).toEqual(['Scripture Catalogue'])
   } finally {
     screen.cleanUp()
   }
