@@ -756,7 +756,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-034: Home at parity with the legacy menu
 
-- Status: pending
+- Status: in-progress
 - Phase: 4c
 - Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
 - Scope: The legacy title, centring, a random Hexagram each cycle with value digits, names and red pulsing Moving Lines, the inverse focus bar, and the legacy key words.
