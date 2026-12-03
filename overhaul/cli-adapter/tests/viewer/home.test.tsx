@@ -31,7 +31,6 @@ import {
 } from '#src/viewer/home-wording.js'
 import { Home, type HomeProps } from '#src/viewer/home.js'
 import { recordTitle } from '#src/viewer/journal-wording.js'
-import { linesHint } from '#src/viewer/playground-wording.js'
 
 import {
   recordingMount,
@@ -58,6 +57,7 @@ import {
   ESCAPE,
 } from '../support/keystrokes.js'
 import { brokenPipe } from '../support/plain-casting-ports.js'
+import { linesPaneLabel } from '../support/playground-panes.js'
 import { untouchedPorts } from '../support/untouched-ports.js'
 
 // `hexagram`'s Home (CLI manual, section 6.2; ADR-0014), in two parts.
@@ -610,7 +610,7 @@ describe('the run: an item, its own command’s run', () => {
     home.stdin.write(ENTER)
     const playground = await screenAt(started, 1)
     expect(home.unmounted()).toBe(true)
-    expect(playground.plain()).toContain(linesHint)
+    expect(playground.plain()).toContain(linesPaneLabel)
     playground.stdin.write(ESCAPE)
     const again = await screenAt(started, 2)
     expect(playground.unmounted()).toBe(true)

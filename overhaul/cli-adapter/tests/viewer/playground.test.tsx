@@ -26,13 +26,11 @@ import {
   type ExploredSections,
 } from '#src/readout/ink-sections.js'
 import { textWidth } from '#src/readout/text-width.js'
-import { recordLine } from '#src/viewer/journal-wording.js'
 import type {
   PlaygroundEnding,
   PlaygroundSteps,
 } from '#src/viewer/playground-flow.js'
 import {
-  linesHint,
   playgroundNote,
   playgroundTitle,
 } from '#src/viewer/playground-wording.js'
@@ -78,6 +76,15 @@ import {
   TAB,
 } from '../support/keystrokes.js'
 import { brokenPipe } from '../support/plain-casting-ports.js'
+import {
+  lineCell,
+  lineRowIn,
+  linesPaneLabel,
+  linesPaneText,
+  paneOf,
+  positionLabel,
+  readoutPaneLabel,
+} from '../support/playground-panes.js'
 import { inkSectionsFixture } from '../support/readout-cases.js'
 
 // `hexagram-playground` (CLI manual, sections 5 and 6.6), in three parts.
@@ -334,28 +341,27 @@ async function mountPlayground(
 
 type Mounted = Awaited<ReturnType<typeof mountPlayground>>
 
-/** The frame's row holding Line `position` at `value`. */
+/**
+ * The Lines pane's row for Line `position`, once it shows `value` there,
+ * on the Standing Hexagram's side.
+ */
 function lineRow(
-  screen: Mounted,
+  screen: { readonly plain: () => string },
   position: LinePosition,
   value: LineValue,
 ): string {
-  const row = screen
-    .lines()
-    .find((each) => each.includes(recordLine(position, value)))
-  if (row === undefined)
-    throw new Error(`no row shows ${recordLine(position, value)}`)
+  const row = lineRowIn(screen.plain().split('\n'), position)
+  if (!row.slice(2).startsWith(lineCell(position, value)))
+    throw new Error(`the Lines pane shows no ${lineCell(position, value)}`)
   return row
 }
 
-/** What a Line's row draws before the Line itself: its marker, if chosen. */
-function markerOf(
-  screen: Mounted,
-  position: LinePosition,
-  value: LineValue,
-): string {
-  const row = lineRow(screen, position, value)
-  return row.slice(0, row.indexOf(recordLine(position, value)))
+/**
+ * What a Line's row in the Lines pane draws in its two-column indent: the
+ * chosen Line's mark, or blank.
+ */
+function markerOf(screen: Mounted, position: LinePosition): string {
+  return lineRowIn(screen.lines(), position).slice(0, 2)
 }
 
 const verticalStatus = /▲ (\d+)–(\d+) of (\d+) ▼/u
@@ -381,20 +387,20 @@ const tabBar = [
 ]
 
 describe('the screen: its frame', () => {
-  it('shows the title, the six Lines at 7, Line 6 at the top, the Lines’ hint, the tabs, then the footer', async () => {
+  it('shows the title, the Lines pane with the six Lines at 7, Line 6 at the top, the Readout pane with its tabs, then the note', async () => {
     const screen = await mountPlayground({ columns: 160 })
     const lines = screen.lines()
     const at = (text: string): number =>
       lines.findIndex((each) => each.includes(text))
     const order = [
-      at(playgroundTitle),
+      lines.findIndex((each) => each.trim() === playgroundTitle),
+      at(linesPaneLabel),
       ...linePositions
         .toReversed()
-        .map((position) => at(recordLine(position, 7))),
-      at(linesHint),
+        .map((position) => at(lineCell(position, 7))),
+      at(readoutPaneLabel),
       at(tabBar[0] ?? ''),
       at('STANDING 777777'),
-      at(keyHints.readout),
       at(playgroundNote),
     ]
     expect(order.every((index) => index >= 0)).toBe(true)
@@ -423,8 +429,7 @@ describe('the screen: its frame', () => {
       await yieldMacrotask()
     }
     expect(screen.readout).not.toHaveBeenCalled()
-    for (const position of linePositions)
-      expect(screen.plain()).toContain(recordLine(position, 7))
+    for (const position of linePositions) lineRow(screen, position, 7)
   })
 
   it('opens the Readout pane on the Standing Hexagram tab, 2', async () => {
@@ -452,40 +457,41 @@ describe('the screen: its frame', () => {
     expect(vi.mocked(screen.readout).mock.calls).toEqual([[[8, 7, 7, 7, 7, 7]]])
   })
 
-  it('at 40 columns, each Line takes one row and the Lines’ hint one row, cut at its end', async () => {
+  it('at 40 columns, each Line takes one row of the Lines pane, cut at its window, not wrapped', async () => {
     const screen = await mountPlayground({ columns: 40, rows: 40 })
     expect(fitsTerminal(screen.frame(), 40, 40)).toBe(true)
     const lines = screen.lines()
-    for (const position of linePositions)
-      expect(
-        lines.filter((each) => each.includes(`Line ${String(position)} `)),
-      ).toHaveLength(1)
-    const hintStart = linesHint.slice(0, 12)
-    const hintRows = lines.filter((each) => each.includes(hintStart))
-    expect(hintRows).toHaveLength(1)
-    const row = hintRows[0] ?? ''
-    const rest = row.slice(row.indexOf(hintStart))
-    let shown = 0
-    while (
-      shown < linesHint.length &&
-      rest.startsWith(linesHint.slice(0, shown + 1))
-    )
-      shown += 1
-    expect(shown).toBeLessThan(linesHint.length)
-    expect(screen.plain()).not.toContain(linesHint.slice(-12))
+    const pane = paneOf(lines, linesPaneLabel)
+    for (const position of linePositions) {
+      const rows = lines.filter((each) =>
+        each.includes(positionLabel(position)),
+      )
+      expect(rows).toHaveLength(1)
+      const at = lines.indexOf(rows[0] ?? '')
+      expect(at).toBeGreaterThan(pane.top)
+      expect(at).toBeLessThan(pane.bottom)
+    }
+    // The Emerging Hexagram's side starts past the window: cut, not wrapped.
+    for (const row of linesPaneText(lines))
+      expect(row).not.toContain('Emerging Hexagram')
+    lineRow(screen, 1, 7)
   })
 
-  it('marks the chosen Line by text, Line 1 as it opens', async () => {
+  it('marks the chosen Line by `› ` in its indent, Line 1 as it opens, and no other', async () => {
     const screen = await mountPlayground()
-    const unmarked = markerOf(screen, 2, 7)
-    expect(markerOf(screen, 1, 7)).not.toBe(unmarked)
-    expect(markerOf(screen, 1, 7).trim()).not.toBe('')
-    for (const position of [3, 4, 5, 6] as const)
-      expect(markerOf(screen, position, 7)).toBe(unmarked)
+    expect(markerOf(screen, 1)).toBe('› ')
+    for (const position of [2, 3, 4, 5, 6] as const)
+      expect(markerOf(screen, position)).toBe('  ')
+    await press(screen, ARROW_UP, ARROW_UP)
+    await waitFor(() => expect(markerOf(screen, 3)).toBe('› '))
+    for (const position of [1, 2, 4, 5, 6] as const)
+      expect(markerOf(screen, position)).toBe('  ')
   })
 
-  it('shows the Readout’s key hints over the note that nothing is kept', async () => {
+  it('in the Readout pane, shows the Readout’s key hints over the note that nothing is kept', async () => {
     const screen = await mountPlayground()
+    await press(screen, 'V')
+    await waitFor(() => expect(screen.plain()).toContain(keyHints.readout))
     const lines = screen.lines()
     const hints = lines.findIndex((each) => each.includes(keyHints.readout))
     const note = lines.findIndex((each) => each.includes(playgroundNote))
@@ -517,7 +523,7 @@ describe('the screen: its frame', () => {
   })
 
   it('draws no control character but the line break, in its own wording or its frame', async () => {
-    for (const text of [playgroundTitle, linesHint, playgroundNote])
+    for (const text of [playgroundTitle, playgroundNote])
       expect(text).not.toMatch(controlCharacter)
     const screen = await mountPlayground()
     expect(screen.plain()).not.toMatch(controlCharacter)
@@ -546,9 +552,7 @@ describe('the screen: choosing and setting a Line', () => {
       await waitFor(() =>
         expect(screen.readout).toHaveBeenCalledWith([value, 7, 7, 7, 7, 7]),
       )
-      await waitFor(() =>
-        expect(screen.plain()).toContain(recordLine(1, value)),
-      )
+      await waitFor(() => lineRow(screen, 1, value))
     },
   )
 
@@ -654,11 +658,11 @@ describe('the screen: choosing and setting a Line', () => {
   it('Shift+→ and Shift+← step the chosen Line as → and ← do, wrapping', async () => {
     const screen = await mountPlayground()
     await press(screen, SHIFT_ARROW_RIGHT)
-    await waitFor(() => expect(screen.plain()).toContain(recordLine(1, 9)))
+    await waitFor(() => lineRow(screen, 1, 9))
     await press(screen, SHIFT_ARROW_RIGHT, SHIFT_ARROW_RIGHT)
-    await waitFor(() => expect(screen.plain()).toContain(recordLine(1, 6)))
+    await waitFor(() => lineRow(screen, 1, 6))
     await press(screen, SHIFT_ARROW_LEFT)
-    await waitFor(() => expect(screen.plain()).toContain(recordLine(1, 8)))
+    await waitFor(() => lineRow(screen, 1, 8))
     await waitFor(() =>
       expect(screen.readout).toHaveBeenCalledWith([8, 7, 7, 7, 7, 7]),
     )
@@ -963,7 +967,7 @@ describe('the screen: the Readout as the Lines change', () => {
     const screen = await mountPlayground({ readout: held.readout })
     screen.stdin.write('9')
     await held.started
-    await waitFor(() => expect(screen.plain()).toContain(recordLine(1, 9)))
+    await waitFor(() => lineRow(screen, 1, 9))
     await yieldMacrotask()
     expect(screen.plain()).toContain('STANDING 777777')
     expect(screen.onReadoutShown).not.toHaveBeenCalled()
@@ -1467,13 +1471,12 @@ function unwrappedLines(text: string): readonly string[] {
 }
 
 describe('the run: the opening', () => {
-  it('builds the opening Readout through the Catalogue, then draws six 7s and 乾之乾’s Transformation tab', async () => {
+  it('builds the opening Readout through the Catalogue, then draws six 7s in the Lines pane and 乾之乾’s Transformation tab', async () => {
     const started = startRun()
     const playground = await playgroundOf(started)
     expect(playground.mode).toBe('full-screen')
     expect(started.touched).toContain('Scripture Catalogue')
-    for (const position of linePositions)
-      expect(playground.plain()).toContain(recordLine(position, 7))
+    for (const position of linePositions) lineRow(playground, position, 7)
     await press(playground, 'V', '1')
     await waitFor(() =>
       expect(
@@ -1524,9 +1527,7 @@ describe('the run: the Readout as the Lines change', () => {
       const expected = exploredFixture(fixture)
       await waitFor(() => {
         for (const position of linePositions)
-          expect(playground.plain()).toContain(
-            recordLine(position, transformation[position - 1] ?? 7),
-          )
+          lineRow(playground, position, transformation[position - 1] ?? 7)
       })
       await press(playground, 'V', '1')
       await waitFor(() =>
@@ -1724,7 +1725,7 @@ describe('the run: a stream that ends or fails', () => {
     const started = startRun()
     const playground = await playgroundOf(started)
     playground.resizeTo(90, 30)
-    await waitFor(() => expect(playground.plain()).toContain(linesHint))
+    await waitFor(() => expect(playground.plain()).toContain(linesPaneLabel))
     await yieldMacrotask()
     playground.stdin.write(ESCAPE)
     expect(await ended(started)).toEqual({ exitCode: 0, interrupted: false })
