@@ -9522,3 +9522,41 @@ terminal`. The spacing is the screen's layout, not a competing name: the
   had quoted a sentence as R-656 Q-1 that was in the delegate's report but
   never recorded; this ruling rests on the recorded text.
 - Folded into: not yet
+
+### R-662: M-035's surface; Q-M-035-1 to -11
+
+- Date: 2026-12-04
+- Raised in: M-035's drafter (`Q-M-035-1` to `-11`)
+- Ruled by: delegate (R-423); Q-5, Q-7 item 3 and Q-11 referred to the
+  owner
+- Ruling:
+  - Q-1 A: on a screen opened from Home, `Esc` is named `Home`, in each
+    line's layout: `Esc: Home` in the colon lines (the Query, Automatic,
+    Virtual, Physical with its too-short line, and the Record form),
+    `Esc Home` in the `·` lines (the Journal list and its empty list, the
+    Playground's Lines pane).
+  - Q-2 A: a screen opened by its own command keeps today's wording, byte
+    for byte.
+  - Q-3 A: from Home the kept Readout's line ends `Esc Home` (the three
+    casting Viewers, the Playground's Readout pane, Record's kept
+    Readout); `Esc discard` and the empty building line unchanged; listed
+    in the preamble as a legacy defect fixed.
+  - Q-4 A: from Home, a box `Escape` opens says Home's wording; one
+    `Ctrl+C` or a SIGINT opens keeps today's; the opening key becomes
+    drawn state.
+  - Q-6 A: `Esc` back to a parent is unchanged (the Journal's opened
+    Readout, the filter, the Record form reached by `r` and its Readout,
+    the Physical help, the Playground's typing run); Record-from-Home's
+    kept Readout stops reusing the Journal's Readout line.
+  - Q-7 A, reworded: the manual lines in this Matter's entry.
+  - Q-8 B: one adapter-internal origin value, optional, defaulting to the
+    standalone wording; only Home's `opened()` passes Home's, pinned in
+    `home-handoff.test.tsx`; no React context.
+  - Q-9 A, with rows for the nested `Esc` lines, both Record paths, the
+    Playground's typing run from Home, and standalone lines unchanged.
+  - Q-10 A, with the origin value's name, spelling and default Tier B.
+- Reason: R-600 Q-11/12, R-601 Q-40, R-618, R-620 (audit H12), R-636,
+  R-647 Q-9, R-651 Q-27; the legacy `exitLabel`, the legacy kept
+  Readout's `Esc quit` and the legacy box by opening key, each verified;
+  ADR-0042; AGENTS.md rules 2 and 7.
+- Folded into: not yet
