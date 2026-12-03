@@ -9232,3 +9232,25 @@ the Line.`
   Line), R-649 Q-19 (choosing a Line clears the refusal); R-597 (4) and
   R-637 Q-2 keep a Transformation-field no-op on both routes; ADR-0012.
 - Folded into: not yet
+
+### R-651: M-033 slice 2's tests approved with changes; Q-M-033-24 to -29
+
+- Date: 2026-12-03
+- Raised in: M-033 slice 2's tester (0fa713cd) and five cases it raised
+- Ruled by: delegate (R-423)
+- Ruling: Q-29 approved with changes: (1) `playground.test.tsx`'s
+  `screen.readout.mock.calls` reads made to type-check (`vi.mocked`), the
+  assertions unchanged; (2) the `recordLine(position, 7)` loop in "a digit
+  sets the chosen Line and chooses the Line above" deleted (slice 3's
+  drawing); (3) three flow rows for Q-24, Q-25 and Q-26. The legacy cursor
+  behaviour pinned (a digit taken back chooses its Line again; taking back
+  every digit closes the run; reverting chooses the Line the run began
+  on) is verified against the legacy reducer. The flow's `pane`,
+  `typingRunOpen` and event names are an accepted test seam. Q-24 A:
+  Backspace/Delete with no run do nothing. Q-25 A: `E` in the Lines pane
+  does not close a run. Q-26 A: `r` closes the run. Q-27 A: Escape in the
+  Lines pane with no run, opened from Home, returns to Home. Q-28 A: Home
+  and End do nothing in the Lines pane.
+- Reason: R-647 Q-7, Q-8, Q-9, Q-12, Q-15, Q-17; R-618 (legacy parity);
+  R-600 Q-11, Q-12; R-649 Q-20; ADR-0012; AGENTS.md §7.
+- Folded into: not yet
