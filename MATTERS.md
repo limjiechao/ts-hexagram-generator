@@ -758,11 +758,12 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 - Status: in-progress
 - Phase: 4c
-- Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
-- Scope: The legacy title, centring, a random Hexagram each cycle with value digits, names and red pulsing Moving Lines, the inverse focus bar, and the legacy key words.
-- Tier-A surface: manual §6.2; the banner.
-- Free to choose: to be drafted.
-- Acceptance: to be drafted and ratified before it starts.
+- Licensed by: R-618, R-620, R-656, R-657; `docs/reviews/2026-12-02-ui-parity-audit.md`
+- Scope: The legacy title, identity block (R-620 1 A) and centring; a random Hexagram on each opening of Home, each cycle moving on to its Emerging Hexagram, with Line Values, names and red pulsing Moving Lines; the inverse focus bar; the legacy key words; and a blank bottom line (H10). The banner's names come from the Scripture Catalogue, read once before the menu (R-657). About 1,000 to 1,300 lines in three slices.
+- Tier-A surface: manual §6.2, §7's `--banner-interval-ms` row and the preamble's Home bullets; ADR-0014's amendment (R-657).
+- Free to choose: the banner core's module and names, and whether it sits in `home-flow.ts`; how the names are cached and passed in (adapter-internal, no port change); the crypto generator behind `random`; dim red as Ink `dimColor` or SGR `2;91`; whether Home reuses `Footer` or draws its own 2-row footer; how the drop ladder is computed; comment wording; private names and test helpers. No fourth Changed Line copy: the next Standing Hexagram comes from the oracle's resolution, and Home's `becomes` goes (R-656 Q-20).
+- Acceptance: `test -f overhaul/cli-adapter/tests/viewer/home-banner.test.ts && test -f overhaul/cli-adapter/tests/viewer/home-layout.test.tsx && pnpm type:check && pnpm lint:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/viewer/home-banner.test.ts tests/viewer/home-layout.test.tsx tests/viewer/home.test.tsx tests/viewer/home-flow.test.ts tests/viewer/home-handoff.test.tsx tests/viewer/screen-crash.test.tsx tests/commands/root-script-full-screen.test.ts tests/commands/frame.test.ts tests/commands/cutover.test.ts`
+- Slices: (1) the pure banner core and `home-banner.test.ts`; (2) the run: the names read once with their Catalogue failure, `random` and the pace passed in, the `touched` rows, the first-frame harness and the root-script row, §7 and §6.2's ending; (3) the screen: title, identity, centring, banner drawing and pulse, focus bar, key line, blank bottom line, drop ladder, `home-layout.test.tsx`, the `home.test.tsx` rewrites, §6.2, the preamble and ADR-0014's amendment, in commits that each type-check.
 - Open questions: none yet.
 - Commits: none yet
 

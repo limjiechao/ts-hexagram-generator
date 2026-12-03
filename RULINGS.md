@@ -9393,3 +9393,24 @@ lost.` Q-33 A: the names drop when keeping them would leave the Readout
   alone), ADR-0012, ADR-0037. The legacy pulse was verified drawn and
   only the first Hexagram random.
 - Folded into: not yet
+
+### R-657: M-034's identity, names, bottom line and budget; Q-M-034-2, -8, -15, -21
+
+- Date: 2026-12-03
+- Raised in: R-656's referrals
+- Ruled by: owner
+- Owner's answer, verbatim: "2 A, 8 A, 15 A, 21 A."
+- Ruling: Q-2 A: Home draws the legacy identity block exactly
+  (`易　筮　占`, `黑窗問易　受命終端` with ideographic spaces, the divider, the
+  `HEXAGRAM` wordmark, `Yijing Yarrow Oracle in your terminal`); ADR-0014
+  is amended to name the overhaul's Home and to say the screen spaces the
+  name and tagline with ideographic spaces. Q-8 A: the run reads the 64
+  Hexagrams' names once through the Scripture Catalogue port, before the
+  menu; a failure prints `hexagram: the Scripture Catalogue cannot be read`
+  on stderr, exit 1, and §6.2 gains that ending. Q-15 A: the footer's
+  bottom line is blank, but for the Physical too-short note; the item
+  notes go and M-034's Scope widens to it. Q-21 A: three slices, the
+  pure banner core, the run, then the screen in commits that each
+  type-check (R-655); M-034's budget about 1,000 to 1,300 lines.
+- Reason: R-618, R-620 (1 A), R-636, R-350, ADR-0014, ADR-0037, ADR-0047.
+- Folded into: not yet
