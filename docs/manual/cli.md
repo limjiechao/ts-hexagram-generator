@@ -99,8 +99,15 @@ The Playground (`hexagram-playground`):
 - The screen has two bordered panes, the Lines and the Readout, one active
   at a time: `E` makes the Lines active, as they are at the start, and `V`
   the Readout (R-618, R-620).
-- In the Lines pane `↑` and `↓` choose the Line, in place of the legacy
-  `Tab` and `Shift+Tab` (R-620).
+- In the Lines pane `↑` and `↓` choose the Line, wrapping, in place of the
+  legacy `Tab` and `Shift+Tab` (R-620).
+- Each pane has its own key line, on one row, naming the active pane's keys;
+  the legacy key line named every key and wrapped onto two rows (a legacy
+  defect; §6.6).
+- On a terminal too short for both panes, the Lines pane leaves out the names
+  and Trigrams under the Hexagrams, which the Readout's Transformation tab
+  also shows; shorter still, a notice naming the rows needed and the rows
+  there are replaces both panes until the terminal is taller (new; §6.6).
 - In the Readout pane `↑` and `↓` scroll a row and `PgUp` and `PgDn` a page,
   and `1`, `2` and `3` choose a tab, as `Tab` and `Shift+Tab` also do; the
   legacy `↑` and `PgUp` both scrolled a page (§6.1, R-620, R-636).
@@ -473,10 +480,22 @@ least 34 rows tall; yours is N`). Keeping fails: as 6.1.
 
 ### 6.6 `hexagram-playground`: explore a Transformation
 
-Full-screen only. Shows a Transformation the user changes Line by Line: each
-Line steps through the four Line Values. The Readout updates as the Lines
-change: both Hexagrams and every Applicable Passage, as in section 4. The
-Playground keeps nothing (ADR-0026).
+Full-screen only. Shows a Transformation the user changes Line by Line, in
+two bordered panes, one active at a time: the Lines, active at the start, and
+the Readout. `E` makes the Lines active and `V` the Readout, each pane staying
+as it was. The Lines pane draws the Standing and Emerging Hexagrams side by
+side, each Line with its Line Value, its glyph and its Line Position, `›`
+beside the chosen Line and an arrow from each Moving Line to its Changed Line,
+and under each Hexagram its number, names and Trigrams; with no Moving Line the
+Emerging Hexagram is drawn dim. There `↑` and `↓` choose the Line, wrapping;
+`→` steps its Line Value 7, 9, 8, 6 and `←` back, both wrapping; `Space` flips
+its Polarity; `6` to `9` set it and choose the Line above, `Backspace` taking
+back the last one typed; `r` sets all six back to 7; `<` and `>` pan the
+Hexagrams when the pane is too narrow; and `Escape` first reverts Line Values
+just typed. The Readout pane (section 5), opening on its Standing Hexagram tab,
+takes the keys of 6.1 and updates as the Lines change: both Hexagrams and every
+Applicable Passage, as in section 4. On a short terminal the Lines pane leaves
+out the names and Trigrams. The Playground keeps nothing (ADR-0026).
 
 _Today's app_ shows the Line Statements only when exactly one line moves, and
 offers a save that keeps a Consultation with no Casting. ADR-0024 and
