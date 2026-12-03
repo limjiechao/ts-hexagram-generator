@@ -25,7 +25,9 @@ import { padToColumn, textWidth } from '#src/readout/text-width.js'
 /*
  * The Readout's sections as the terminal shows them: the Query, then one
  * string per tab. Plain output and the Ink sections are both built from
- * these, so the two never drift apart.
+ * these, so the two never drift apart; the Ink sections have no Query, the
+ * full-screen Readouts drawing it in their own Query block (CLI manual,
+ * section 5).
  */
 
 /** Which of the two Hexagram tabs a section belongs to. */
@@ -333,6 +335,16 @@ export function readoutSections(
 ): ReadoutSections {
   return {
     query: querySection(readout, palette),
+    ...tabSections(readout, palette),
+  }
+}
+
+/** A Consultation's Readout's sections, one per tab, without its Query. */
+export function tabSections(
+  readout: ConsultationReadout,
+  palette: Palette,
+): Omit<ReadoutSections, 'query'> {
+  return {
     casting: castingSection(readout.casting, palette),
     ...transformationSections(readout, palette),
   }

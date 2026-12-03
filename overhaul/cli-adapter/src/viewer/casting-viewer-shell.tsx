@@ -1,7 +1,7 @@
 import type { CastConsultation } from '@hexagram/consultation-journal/cast-consultation'
 import { isQuery, type Query } from '@hexagram/consultation-journal/query'
 import { divinedAtText } from '@hexagram/presentation/build-readout'
-import { Box, Text, useInput, useWindowSize } from 'ink'
+import { Box, useInput, useWindowSize } from 'ink'
 import {
   Component,
   useCallback,
@@ -15,7 +15,6 @@ import {
 
 import type { CommandSignals } from '#src/commands/entry-point.js'
 import { paletteFor, type Palette } from '#src/readout/palette.js'
-import { wording } from '#src/readout/readout-sections.js'
 import type {
   AutomaticDivisionSteps,
   AutomaticEnding,
@@ -26,7 +25,7 @@ import type {
   QuitBy,
 } from '#src/viewer/automatic-flow.js'
 import { Confirmation, confirmationRows } from '#src/viewer/confirmation.js'
-import { QueryBox, queryBoxRows } from '#src/viewer/playback-boxes.js'
+import { QueryBlock, queryBlockRows } from '#src/viewer/playback-boxes.js'
 import type {
   FooterContent,
   ScreenSections,
@@ -546,8 +545,8 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
       ? division.queryOf(split.own)
       : queryOf(split.shell, consultation)
 
-  const queryBox = (columnsInside: number): ReactNode => (
-    <QueryBox
+  const queryBlock = (columnsInside: number): ReactNode => (
+    <QueryBlock
       draft={draft}
       // Kept bound while a confirmation is open, its keys then changing
       // nothing in the flow, so it hears the next key the moment the
@@ -607,16 +606,8 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
       // The Query block stays from the first frame until the screen closes,
       // never replaced by the Readout's Query section, so nothing below it
       // moves (CLI manual, section 6.3).
-      query={(columnsInside) => (
-        <>
-          <Text bold color={colour ? 'gray' : undefined}>
-            {`${wording.query}:`}
-          </Text>
-          <Box height={1} />
-          {queryBox(columnsInside)}
-        </>
-      )}
-      queryRows={queryHeadingRows + queryBoxRows(draft, innerColumns)}
+      query={queryBlock}
+      queryRows={queryBlockRows(draft, innerColumns)}
       sections={sections}
       dimmed={stage.stage === 'query'}
       wrapWidth={props.wrapWidth}
@@ -669,9 +660,6 @@ function shownBy<Own>(
     ? { unlocked: shell }
     : { locked: shell }
 }
-
-/** The Query block's rows above the box: `QUERY:` and a blank. */
-const queryHeadingRows = 2
 
 /**
  * The Query in the shell's stages, which the Query box shows; once kept,

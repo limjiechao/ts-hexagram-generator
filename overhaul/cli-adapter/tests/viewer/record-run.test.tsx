@@ -64,6 +64,7 @@ import {
   temporaryJournal as temporaryJournalIn,
   timeCharacters,
 } from '../support/plain-casting-ports.js'
+import { occurrences, queryBlockOf, titleRow } from '../support/query-block.js'
 
 // Record a Consultation from Home, `recordFullScreenRun` (CLI manual,
 // sections 6.2 and 6.8): the Record form alone, no browse list behind it,
@@ -448,6 +449,67 @@ describe('Record from Home: recording', () => {
     expect(await ended(started)).toEqual({ exitCode: 1, interrupted: false })
     expect(started.terminal.stderr()).toBe(randomLine)
     expect(await filesIn(journalFolder)).toEqual([])
+  })
+})
+
+const recordedTitle = 'Consultation · Recorded'
+
+/** The weir's Divined At, 2026-11-02 21:14 +08:00, as `divinedAtText` writes it. */
+const weirDivinedAt = '2026-11-02 21:14'
+
+describe('Record from Home: the Query block and the title', () => {
+  it('once kept: the title with · and its Divined At, shown nowhere else; QUERY: on the row after it, then the box with the Query', async () => {
+    const journalFolder = await temporaryJournal()
+    const started = startRun({ ports: portsOver(journalFolder, []) })
+    const form = await formOf(started)
+    await fillWeir(form)
+    form.stdin.write(ENTER)
+    await keptShown(form, journalFolder, weirAt(1))
+    const plain = form.plain()
+    expect(titleRow(plain, recordedTitle)).toBe(
+      `${recordedTitle} · ${weirDivinedAt}`,
+    )
+    expect(occurrences(plain, weirDivinedAt)).toBe(1)
+    const block = queryBlockOf(plain)
+    expect(block.heading).toBe(
+      plain.split('\n').findIndex((row) => row.includes(recordedTitle)) + 1,
+    )
+    expect(block.box).toEqual([`▌ ${weirQuery}`])
+    expect(occurrences(plain, weirQuery)).toBe(1)
+    form.stdin.write(ESCAPE)
+    expect(await ended(started)).toEqual({ exitCode: 0, interrupted: false })
+  })
+
+  it('when the keep fails: the block and the tab bar unmoved; kept on r, the title gains its Divined At', async () => {
+    const journalFolder = await temporaryJournal()
+    let attempts = 0
+    const started = startRun({
+      ports: withKeep(
+        portsOver(journalFolder, []),
+        (store) => (consultation) => {
+          attempts += 1
+          return attempts === 1
+            ? Promise.reject(new Error('an invented write failure'))
+            : store.keep(consultation)
+        },
+      ),
+    })
+    const form = await formOf(started)
+    await fillWeir(form)
+    form.stdin.write(ENTER)
+    await waitFor(() => expect(form.plain()).toContain(keepFailedLine))
+    expect(titleRow(form.plain(), recordedTitle)).toBe(recordedTitle)
+    const failed = queryBlockOf(form.plain())
+    expect(failed.box).toEqual([`▌ ${weirQuery}`])
+    await yieldMacrotask()
+    form.stdin.write('r')
+    await keptShown(form, journalFolder, weirAt(2))
+    expect(queryBlockOf(form.plain())).toEqual(failed)
+    expect(titleRow(form.plain(), recordedTitle)).toBe(
+      `${recordedTitle} · ${weirDivinedAt}`,
+    )
+    form.stdin.write(ESCAPE)
+    expect(await ended(started)).toEqual({ exitCode: 0, interrupted: false })
   })
 })
 

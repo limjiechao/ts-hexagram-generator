@@ -8,16 +8,17 @@ import type { ConsultationReadout } from '@hexagram/presentation/readout'
 import { defaultReadingPreference } from '@hexagram/scripture-catalogue/default-reading-preference'
 import { describe, expect, it } from 'vitest'
 
-import { inkSections } from '#src/readout/ink-sections.js'
 import { plainReadout } from '#src/readout/plain-readout.js'
 
-// The Readout's Query section, plain and full-screen, shows a Query from
-// the Journal as a terminal may be given it: each control character as
+// The plain Readout's Query section shows a Query from the Journal as a
+// terminal may be given it: each control character as
 // U+FFFD, one for one, and each line break, LF, CR LF or a lone CR, as one
 // LF, the Query's later lines indented as today. Its bytes change only
 // for a Query holding a control character other than LF; the byte
 // fixtures, whose Queries hold none, are unchanged (their own tests pin
-// them). Every Query, Id and date is invented.
+// them). The full-screen Readouts draw the Query in their Query box; its
+// rows are `tests/viewer/query-block.test.tsx`'s. Every Query, Id and
+// date is invented.
 
 const replacement = '�'
 
@@ -130,34 +131,6 @@ describe('the plain Readout shows the Query as a terminal may be given it', () =
     const readout = await readoutAsking(text)
     expect(plainReadout(readout, { colour: false })).toContain(
       '  Should the Greyfen Hold council\n  seat a new reeve this spring?\n',
-    )
-  })
-})
-
-describe('the full-screen Readout’s Query section shows the Query as a terminal may be given it', () => {
-  it.each(shownQueries)(
-    '$shown: the same Query section as the Query shown, with colour and without',
-    async ({ kept, expected }) => {
-      const [keptReadout, expectedReadout] = await Promise.all([
-        readoutAsking(kept),
-        readoutAsking(expected),
-      ])
-      for (const colour of [true, false]) {
-        expect(inkSections(keptReadout, { colour }).query).toBe(
-          inkSections(expectedReadout, { colour }).query,
-        )
-      }
-    },
-  )
-
-  it('holds no escape character from the Query', async () => {
-    const readout = await readoutAsking(
-      'Will the granary\u001B]0;owned\u0007 hold?',
-    )
-    const { query } = inkSections(readout, { colour: false })
-    expect(query).not.toContain('\u001B')
-    expect(query).toContain(
-      `Will the granary${replacement}]0;owned${replacement} hold?`,
     )
   })
 })

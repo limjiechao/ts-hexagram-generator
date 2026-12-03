@@ -21,6 +21,10 @@ import {
   recordRefusals,
 } from '#src/viewer/journal-wording.js'
 import {
+  KeptQueryBlock,
+  keptQueryBlockRows,
+} from '#src/viewer/playback-boxes.js'
+import {
   Footer,
   chromeRows as readoutChromeRows,
   ReadoutScreen,
@@ -33,7 +37,7 @@ import type {
   RecordStage,
   RecordSteps,
 } from '#src/viewer/record-stages.js'
-import { cutAtEnd, rowsOf } from '#src/viewer/terminal-text.js'
+import { cutAtEnd } from '#src/viewer/terminal-text.js'
 import {
   keepFailedLine,
   keepingLine,
@@ -313,7 +317,8 @@ export function RecordedReadout(props: {
     { isActive: props.active && !asking && failed },
   )
   const sections = stage.sections ?? emptySections
-  const queryText = rowsOf(sections.query, innerColumns)
+  const { query } = stage.entry
+  const queryRows = keptQueryBlockRows(query, innerColumns)
   let footer: { readonly keyHints: string; readonly bottomLine: string }
   if (stage.stage === 'keeping')
     footer = { keyHints: '', bottomLine: keepingLine }
@@ -339,7 +344,7 @@ export function RecordedReadout(props: {
   // keeping a row of its tabs, and the whole confirmation do not both fit,
   // the Readout gives way, then the confirmation's own title and body, cut
   // from their end.
-  if (asking && rows < readoutChromeRows + queryText.length + 1 + whole)
+  if (asking && rows < readoutChromeRows + queryRows + 1 + whole)
     return (
       <Box
         flexDirection="column"
@@ -359,14 +364,14 @@ export function RecordedReadout(props: {
   return (
     <ReadoutScreen
       title={recordedConsultationTitle}
-      query={() =>
-        queryText.map((row, index) => (
-          <Text key={index} wrap="truncate-end">
-            {row}
-          </Text>
-        ))
-      }
-      queryRows={queryText.length}
+      query={(columnsInside) => (
+        <KeptQueryBlock
+          query={query}
+          innerColumns={columnsInside}
+          colour={colour}
+        />
+      )}
+      queryRows={queryRows}
       sections={{ locked: false, sections }}
       dimmed={false}
       wrapWidth={props.wrapWidth}
@@ -392,7 +397,6 @@ export function RecordedReadout(props: {
 
 /** No Readout: only while a keep runs after the Catalogue failed. */
 const emptySections: InkSections = {
-  query: '',
   casting: '',
   transformation: '',
   standing: '',

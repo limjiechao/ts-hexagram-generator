@@ -5,6 +5,8 @@ import {
   invalidPickLine,
   pickPrompt,
 } from '#src/commands/plain-casting-wording.js'
+import { wording } from '#src/readout/readout-sections.js'
+import { shownOnTerminal } from '#src/readout/terminal-safe.js'
 import { centre, textWidth } from '#src/readout/text-width.js'
 import type { RoundShown } from '#src/viewer/automatic-flow.js'
 import { columnWindow, rowsOf } from '#src/viewer/terminal-text.js'
@@ -135,6 +137,64 @@ function queryRowsOf(draft: string, innerColumns: number): readonly string[] {
 export function queryBoxRows(draft: string, innerColumns: number): number {
   return queryRowsOf(draft, innerColumns).length
 }
+
+/**
+ * The Query block above a full-screen Readout's tabs, the same on every
+ * one: `QUERY:`, bold and grey, a blank row, then the Query box (CLI
+ * manual, section 5).
+ */
+export function QueryBlock(props: QueryBoxProps): ReactElement {
+  return (
+    <>
+      <Text bold color={props.colour ? 'gray' : undefined}>
+        {`${wording.query}:`}
+      </Text>
+      <Box height={1} />
+      <QueryBox {...props} />
+    </>
+  )
+}
+
+/** The rows `QueryBlock` takes at `innerColumns`, its box never cut. */
+export function queryBlockRows(draft: string, innerColumns: number): number {
+  return queryHeadingRows + queryBoxRows(draft, innerColumns)
+}
+
+/** The Query block's rows above the box: `QUERY:` and a blank. */
+const queryHeadingRows = 2
+
+/**
+ * The Query block of a Consultation already kept, unchangeable: its Query
+ * as a terminal may be given it, a Query of several lines in full, each
+ * line and each wrapped row with its own `▌` (CLI manual, section 3).
+ */
+export function KeptQueryBlock(props: {
+  readonly query: string
+  readonly innerColumns: number
+  readonly colour: boolean
+}): ReactElement {
+  return (
+    <QueryBlock
+      draft={shownOnTerminal(props.query, 'kept')}
+      editing={false}
+      innerColumns={props.innerColumns}
+      colour={props.colour}
+      onDraft={unchangeable}
+      onEnter={unchangeable}
+    />
+  )
+}
+
+/** The rows `KeptQueryBlock` takes at `innerColumns`. */
+export function keptQueryBlockRows(
+  query: string,
+  innerColumns: number,
+): number {
+  return queryBlockRows(shownOnTerminal(query, 'kept'), innerColumns)
+}
+
+/** A kept Query's box never edits: it is bound to no key. */
+const unchangeable = (): void => undefined
 
 /**
  * Calls `onReady` once, the first time `bound` is true. Called after the

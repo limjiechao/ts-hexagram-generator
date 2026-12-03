@@ -50,7 +50,12 @@ import {
   unfocusedMarker,
   unreadableRow,
 } from '#src/viewer/journal-wording.js'
-import { pasted, withoutLastCharacter } from '#src/viewer/playback-boxes.js'
+import {
+  KeptQueryBlock,
+  keptQueryBlockRows,
+  pasted,
+  withoutLastCharacter,
+} from '#src/viewer/playback-boxes.js'
 import { Footer, ReadoutScreen, Scrollbar } from '#src/viewer/readout-screen.js'
 import {
   KeepingScreen,
@@ -58,7 +63,7 @@ import {
   RecordScreen,
   runRecordStep,
 } from '#src/viewer/record-screens.js'
-import { cutAtEnd, rowsOf } from '#src/viewer/terminal-text.js'
+import { cutAtEnd } from '#src/viewer/terminal-text.js'
 import { useLatest } from '#src/viewer/use-latest.js'
 import type { ConfirmationWording } from '#src/viewer/viewer-wording.js'
 
@@ -463,7 +468,6 @@ function OpenedReadout(props: {
   // The Query slot gets the screen's columns less its padding and
   // scrollbar, as the screen gives its tabs.
   const innerColumns = Math.max(1, columns - 3)
-  const queryText = rowsOf(stage.sections.query, innerColumns)
   const { consultation } = stage
   return (
     <ReadoutScreen
@@ -472,14 +476,14 @@ function OpenedReadout(props: {
           ? consultation.divisionMethod
           : undefined,
       )}
-      query={() =>
-        queryText.map((row, index) => (
-          <Text key={index} wrap="truncate-end">
-            {row}
-          </Text>
-        ))
-      }
-      queryRows={queryText.length}
+      query={(columnsInside) => (
+        <KeptQueryBlock
+          query={consultation.query}
+          innerColumns={columnsInside}
+          colour={props.colour}
+        />
+      )}
+      queryRows={keptQueryBlockRows(consultation.query, innerColumns)}
       sections={{ locked: false, sections: stage.sections }}
       dimmed={false}
       wrapWidth={props.wrapWidth}

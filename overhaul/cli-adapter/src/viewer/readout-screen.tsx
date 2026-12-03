@@ -58,10 +58,9 @@ export interface ReadoutScreenProps {
   /** The line above the Query. */
   readonly title: string
   /**
-   * The Query slot above the tabs: the Query box while the Query is typed
-   * and the Casting plays back, then the Readout's Query section, Divined
-   * At included. `queryRows` is the rows it takes, so the tabs do not jump
-   * when one replaces the other.
+   * The slot above the tabs: a Consultation's Query block, the same from
+   * the first frame until the screen closes, or the Playground's Lines.
+   * `queryRows` is the rows it takes, so the tabs sit right below it.
    */
   readonly query: (innerColumns: number) => ReactNode
   readonly queryRows: number

@@ -5,19 +5,20 @@ import type {
 
 import { paletteFor } from '#src/readout/palette.js'
 import {
-  readoutSections,
+  tabSections,
   transformationSections,
 } from '#src/readout/readout-sections.js'
 
 /**
- * The strings the full-screen Readout shows: the Query above the tabs, and
- * one string for each of the four tabs. The Emerging Hexagram tab is always
- * present, holding no passage for X之X; it ends with the Yilin Verse when
- * shown and the closing list of Editions with their Witnesses. The Viewer
- * wraps and scrolls them; their bytes are the fixtures' (ADR-0013).
+ * The strings the full-screen Readout shows in its four tabs, one for
+ * each; the Query is no section, each Readout drawing it in its own Query
+ * block above the tabs (CLI manual, section 5). The Emerging Hexagram tab
+ * is always present, holding no passage for X之X; it ends with the Yilin
+ * Verse when shown and the closing list of Editions with their Witnesses.
+ * The Viewer wraps and scrolls them; their bytes are the fixtures'
+ * (ADR-0013).
  */
 export interface InkSections {
-  readonly query: string
   readonly casting: string
   readonly transformation: string
   readonly standing: string
@@ -34,17 +35,17 @@ export function inkSections(
   readout: ConsultationReadout,
   options: { readonly colour: boolean },
 ): InkSections {
-  return readoutSections(readout, paletteFor(options.colour))
+  return tabSections(readout, paletteFor(options.colour))
 }
 
 /**
  * The strings the Playground's Readout shows: a Transformation explored,
- * so no Query above the tabs and no Casting tab, only the Transformation
- * tab and the two Hexagram tabs, each the same bytes a Consultation's
- * Readout of that Transformation shows in the same tab (ADR-0013), the
- * Emerging Hexagram tab ending as `InkSections`' does.
+ * so no Casting tab, only the Transformation tab and the two Hexagram
+ * tabs, each the same bytes a Consultation's Readout of that
+ * Transformation shows in the same tab (ADR-0013), the Emerging Hexagram
+ * tab ending as `InkSections`' does.
  */
-export type ExploredSections = Omit<InkSections, 'query' | 'casting'>
+export type ExploredSections = Omit<InkSections, 'casting'>
 
 /**
  * The Ink section strings of a Transformation's Readout, as `inkSections`

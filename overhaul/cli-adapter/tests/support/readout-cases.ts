@@ -179,33 +179,28 @@ export function readoutFixture(fileName: string): string {
   return readFileSync(path.join(fixtureFolder, fileName), 'utf8')
 }
 
-/** An `ink-*.json` fixture: the Query and the four tabs' strings. */
+/** An `ink-*.json` fixture: the four tabs' strings. */
 export function inkSectionsFixture(fileName: string): InkSections {
   const parsed: unknown = JSON.parse(readoutFixture(fileName))
   if (
     typeof parsed !== 'object' ||
     parsed === null ||
-    !('query' in parsed) ||
     !('casting' in parsed) ||
     !('transformation' in parsed) ||
     !('standing' in parsed) ||
     !('emerging' in parsed)
   )
-    throw new Error(`${fileName} is not five sections`)
-  const {
-    query: queryText,
-    casting,
-    transformation,
-    standing,
-    emerging,
-  } = parsed
+    throw new Error(`${fileName} is not four sections`)
+  // The Query is drawn in its own block above the tabs, never from the
+  // sections, so a fixture holding one is stale.
+  if ('query' in parsed) throw new Error(`${fileName} still holds a query`)
+  const { casting, transformation, standing, emerging } = parsed
   if (
-    typeof queryText !== 'string' ||
     typeof casting !== 'string' ||
     typeof transformation !== 'string' ||
     typeof standing !== 'string' ||
     typeof emerging !== 'string'
   )
     throw new Error(`${fileName} holds a section that is not a string`)
-  return { query: queryText, casting, transformation, standing, emerging }
+  return { casting, transformation, standing, emerging }
 }

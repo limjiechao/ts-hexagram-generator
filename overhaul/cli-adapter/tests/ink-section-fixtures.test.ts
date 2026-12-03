@@ -8,24 +8,25 @@ import { inkSections } from '#src/readout/ink-sections.js'
 import { inkSectionsFixture, readoutCases } from './support/readout-cases.js'
 
 // The Ink section strings' exact bytes (ADR-0013), compared with the
-// fixtures derived from today's Ink sections: the Query, then one
-// string per tab, the Emerging Hexagram tab always present and closing with
-// the list of Editions. Each Readout is gathered through the bundled
+// fixtures derived from today's Ink sections: one string per tab, the
+// Emerging Hexagram tab always present and closing with the list of
+// Editions. The Query is no section: each full-screen Readout draws it in
+// its own block above the tabs. Each Readout is gathered through the bundled
 // Catalogue with the default Reading Preference.
 
 const ports = { scriptureCatalogue: bundledScriptureCatalogue }
 
 describe('inkSections over the fixtures', () => {
   for (const { name, consultation, inkWithoutColour } of readoutCases) {
-    it(`${name}, with colour`, async () => {
+    it(`${name}, with colour: the four tabs, no Query section`, async () => {
       const readout = await consultationReadoutFor(
         ports,
         consultation,
         defaultReadingPreference,
       )
-      expect(inkSections(readout, { colour: true })).toEqual(
-        inkSectionsFixture(`ink-${name}.json`),
-      )
+      const sections = inkSections(readout, { colour: true })
+      expect(sections).toEqual(inkSectionsFixture(`ink-${name}.json`))
+      expect(sections).not.toHaveProperty('query')
     })
 
     if (inkWithoutColour)
