@@ -104,6 +104,8 @@ The Playground (`hexagram-playground`):
 - Each pane has its own key line, on one row, naming the active pane's keys;
   the legacy key line named every key and wrapped onto two rows (a legacy
   defect; §6.6).
+- The Lines pane's key line names `Backspace` as `Del erase`; the legacy
+  key line said `Del undo` (§6.6, R-655).
 - On a terminal too short for both panes, the Lines pane leaves out the names
   and Trigrams under the Hexagrams, which the Readout's Transformation tab
   also shows; shorter still, a notice naming the rows needed and the rows
