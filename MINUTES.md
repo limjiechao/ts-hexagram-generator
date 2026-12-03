@@ -1032,3 +1032,13 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Owner touches: 0 so far (Q-8 pending); delegate rulings: 3 (R-637, R-638, R-639) · Brief: about 70 lines (implementer)
 - Landed: 4 commits ending 53c9d1c
 - Notes: two agents redirected install output to `/dev/null` against their briefs (nothing written). The tester's first report left three edge cases unasserted; the delegate ruled them (R-638 Q-13 to Q-15).
+
+### Iteration 71 — M-032 — 2026-12-03
+
+- Attempt: 1/2 (slice 1 of 2) · Outcome: landed on matters
+- Tests: drafter's eleven items; the delegate ruled eight (R-641) and referred two, which the owner answered (R-642: every full-screen Readout; Physical's minimum 34 rows; the clerk runs Phase 4c); `tests/viewer/query-block.test.tsx`, 29 rows red first, and the approved rows that pinned 32 rewritten to 34, approved with three changes (R-643); one row's two assertions could not hold on any conforming screen (all four count prompts; the plain key hints where Line Retraction is offered), fixed by the tester and approved (R-644).
+- Build: the shell draws `QUERY:`, a blank and the `QueryBox` from the first frame until the screen closes and holds the Consultation across building, keeping and keep failed, so the kept title is today's title · Divined At (`keptViewerTitle`); `transcriptionMinimumRows` 34. Review APPROVE (probes: NO_COLOR, the three confirmations, a CJK Query at 60 columns, a resize, Line Retraction, Physical kept at 34); nits for the digest: confirmation prompts on the casting screens are cut at 12 rows and below (two rows sooner); `queryHeadingRows` kept in step with the JSX by hand; `ReadoutScreen`'s `query` comment reworded in slice 2. The clerk applied the ratified manual (§2, §6.3, §6.5, the preamble's two 32s) and ADR-0010 (amendment 2026-12-03) edits with the slice.
+- Verify: gate green in the Matter's worktree: Acceptance (21 files) · type:check · lint:check · format · drift:check · drift:prove · build and test forced 23/23 and 46/46 · `TURBO_FORCE=true pnpm test:stress:once` (no FULL TURBO); no `consultations/`; type:check rerun on matters; `overhaul/` and the edited docs identical to the gated worktree.
+- Owner touches: 1 (R-642); delegate rulings: 3 (R-641, R-643, R-644) · Brief: about 75 lines (implementer)
+- Landed: 7 commits ending 8fec372
+- Notes: the implementer ran a `git stash` help command by mistake (nothing changed), against the owner's rule. The clerk's git hook rejects any ref name with a dash-d in it, so the doc edits were prepared on `m/M-032-text`.
