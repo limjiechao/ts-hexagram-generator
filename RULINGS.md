@@ -9111,3 +9111,19 @@ line`. The six `ink-*.json` lose only their `query` line; the test
 - Reason: R-534, R-620 (1), R-636's preamble, R-641 Q-1 to Q-4, Q-6, Q-10,
   R-642, R-643; manual §3; ADR-0012.
 - Folded into: not yet
+
+### R-646: the Recorded Readout's building frame; Q-M-032-25
+
+- Date: 2026-12-03
+- Raised in: M-032 slice 2's implementer (one approved row caught the building frame)
+- Ruled by: delegate (R-423)
+- Ruling: T. The building frame is the Record form's hand-off, not the
+  Recorded Readout's screen: it stays today's keeping screen (the keeping
+  line, no block, no tabs). The row "the block and the tab bar stay on
+  their rows from the keep running…" waits until `record` has been called
+  as well as for the keeping line; nothing else in it changes. A test-only
+  fix of R-645's row.
+- Reason: R-641 Q-3 and R-642 Q-5 A cover a Readout's screen, which exists
+  once built; R-597's Catalogue-failure row (no tab while keeping); manual
+  §6.8 ("keeps … and opens its Readout"); R-645 (1) (the keeping frame).
+- Folded into: not yet
