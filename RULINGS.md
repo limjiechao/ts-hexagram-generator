@@ -9302,3 +9302,23 @@ lost.` Q-33 A: the names drop when keeping them would leave the Readout
   verified in the legacy keymap, display rows and panning); R-647 Q-1,
   Q-2, Q-4, Q-6, Q-15; R-648 Q-5 B; ADR-0010; ADR-0012; AGENTS.md §2, §6.
 - Folded into: not yet
+
+### R-654: M-033 slice 3's quit helper and the Lines pane's names; Q-M-033-44, -45
+
+- Date: 2026-12-03
+- Raised in: M-033 slice 3's implementer
+- Ruled by: delegate (R-423)
+- Ruling: Q-44 (a), a test fix in `playground-panes.test.tsx`: a helper
+  `quitWithRunOpen` presses `V`, waits for `keyHints.readout`, then quits
+  with Escape; the seven rows that quit with a typing run open (the four
+  "set Line by Line" rows, "the Lines change at once…", "without colour…",
+  "during the notice 8 and V change nothing…") use it; no assertion
+  changes. Q-45: the Lines pane reads its names back from the built
+  Transformation tab (`transformationTabNames`), not threaded through the
+  flow; `lines-pane.tsx` keeps its own 6→7, 9→8 table rather than import
+  Home's. A follow-up is recorded: one authoritative Changed Line helper
+  for `build-readout.ts`, Home and the Lines pane (a public surface, so a
+  Matter of its own).
+- Reason: R-647 Q-2 (the tab's name block exactly), Q-8, Q-9, Q-15;
+  R-651; R-653 Q-39; manual §6.6; ADR-0012; AGENTS.md §2, §4, §5.
+- Folded into: not yet
