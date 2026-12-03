@@ -393,7 +393,7 @@ describe('the screen: its frame', () => {
         .map((position) => at(recordLine(position, 7))),
       at(linesHint),
       at(tabBar[0] ?? ''),
-      at('TRANSFORMATION 777777'),
+      at('STANDING 777777'),
       at(keyHints.readout),
       at(playgroundNote),
     ]
@@ -802,7 +802,7 @@ describe('the screen: the two panes', () => {
       await waitFor(() => expect(firstRowShown(screen)).toBe(3))
       await press(screen, lines, readout)
       await waitFor(() => expect(firstRowShown(screen)).toBe(3))
-      expect(screen.plain()).toContain('STANDING 777777')
+      expect(screen.plain()).toContain('standing 777777 row 1')
       await press(screen, lines, '9')
       await waitFor(() =>
         expect(screen.readout).toHaveBeenCalledWith([7, 7, 9, 7, 7, 7]),
