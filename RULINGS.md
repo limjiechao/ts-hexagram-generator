@@ -9056,3 +9056,24 @@ process)`. Home and hexagram-history are left out of the full-screen
   owner still lands each PR, answers referrals, and sets budgets.
 - Reason: R-618 (3), R-620, R-636; ADR-0010; R-641; `docs/agents/clerk.md` §2 Step 1.
 - Folded into: MATTERS.md (M-032)
+
+### R-643: M-032 slice 1's tests approved with changes; Q-M-032-12 to -17
+
+- Date: 2026-12-03
+- Raised in: M-032 slice 1's tester (ccda6e9c) and five cases it left unasserted
+- Ruled by: delegate (R-423)
+- Ruling: Q-12 approved with three changes: (1) the Automatic fake's `cast`
+  returns the Consultation with the Query it was given; (2) the "another
+  tab and a scroll" row waits for the frame to change, not for `<2> `; (3)
+  the first row of each Division Method pins `QUERY:` on the row right
+  after the title. The rewrites for the 34-row minimum (31 → 33 for "a row
+  too short"; "yours is 31" kept under "at least 34") stand. Q-13: no row
+  between the title and `QUERY:` (pinned by change 3). Q-14: the box row
+  reading exactly `▌ <Query>` with no SGR 4, 5 or 7 is enough. Q-15 A: the
+  Query block stays while a confirmation is open; the box goes where it
+  goes today. Q-16: left unasserted (NO_COLOR removes only colour; a long
+  title is cut at its end as today). Q-17 D: Physical at 34 rows with a
+  wrapped Query left to M-038.
+- Reason: R-595 (1), R-597, R-618, R-641 Q-1 to Q-4, Q-9, Q-10; R-642;
+  ADR-0010; ADR-0012; R-383.
+- Folded into: not yet
