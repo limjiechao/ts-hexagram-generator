@@ -708,6 +708,19 @@ async function quit(started: Started): Promise<void> {
 }
 
 /**
+ * Closes the typing run the row's digits opened by making the Readout pane
+ * active, since Escape with a run open reverts it (CLI manual, section 6.6),
+ * then quits with Escape there.
+ */
+async function quitWithRunOpen(started: Started): Promise<void> {
+  await press(started.playground, 'V')
+  await waitFor(() =>
+    expect(started.playground.plain()).toContain(keyHints.readout),
+  )
+  await quit(started)
+}
+
+/**
  * What the Lines pane draws of a Transformation tab, `tab`: the tab's grid
  * without its `TRANSFORMATION:` heading, the six Line rows directly under
  * the Hexagrams' headings, the chosen Line's indent `› `, a blank, then the
@@ -803,7 +816,7 @@ describe('the run: the Lines pane’s Figures and names', () => {
           expected,
         ),
       )
-      await quit(started)
+      await quitWithRunOpen(started)
     },
   )
 
@@ -824,7 +837,7 @@ describe('the run: the Lines pane’s Figures and names', () => {
     expect(linesPaneText(lines()).slice(7)).toEqual(['', ...namesOf(before)])
     started.catalogue.release()
     await waitFor(() => expect(linesPaneText(lines())).toEqual(pending))
-    await quit(started)
+    await quitWithRunOpen(started)
   })
 
   it('without colour, with no Moving Line the Emerging Hexagram’s names are dim and the Standing Hexagram’s not; once a Line moves, neither', async () => {
@@ -874,7 +887,7 @@ describe('the run: the Lines pane’s Figures and names', () => {
     for (let row = pane.top + 1; row < pane.bottom; row += 1)
       for (const style of stylesOf(frame.split('\n')[row] ?? ''))
         expect(style.dim).toBe(false)
-    await quit(started)
+    await quitWithRunOpen(started)
   })
 })
 
@@ -1010,7 +1023,7 @@ describe('the run: a short terminal', () => {
       )
       expect(paneOf(lines, linesPaneLabel).border).toBe('double')
     })
-    await quit(started)
+    await quitWithRunOpen(started)
   })
 })
 
