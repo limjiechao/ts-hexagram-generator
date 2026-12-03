@@ -328,7 +328,7 @@ export const unfocusedMarker = '  '
 
 /** The dim hint under the Transformation field. */
 export const transformationHint =
-  'Type 6, 7, 8 or 9, or step with ←/→. ↑↓ choose the Line.'
+  'Type 6, 7, 8 or 9, step with ←/→ or flip with Space. ↑↓ choose the Line.'
 
 /**
  * In the form's bottom line after `Enter`, until the next edit, the first

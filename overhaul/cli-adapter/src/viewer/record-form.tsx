@@ -13,6 +13,7 @@ import {
   unfocusedMarker,
 } from '#src/viewer/journal-wording.js'
 import {
+  flippedValue,
   lineValues,
   nextLine,
   steppedValue,
@@ -50,10 +51,9 @@ export interface RecordFormProps {
  * while empty, and `divinedAtHint`; the Transformation's six Lines, Line 6
  * at the top, with `transformationHint`. The footer below it, the refusal
  * in its bottom line, is the caller's, as is cutting the form to the rows
- * there are. `Tab` and `Shift+Tab` move between the fields, wrapping; in
- * the Transformation field `↑` and `↓` choose the Line, `6` to `9` set
- * it, and `←` and `→` step it through the four Line Values, an unset Line
- * starting at 6 or 9. `Escape` and `Ctrl+C` are the caller's.
+ * there are. `Tab` and `Shift+Tab` move between the fields, wrapping; the
+ * Transformation field takes the Line keys of `withLine`. `Escape` and
+ * `Ctrl+C` are the caller's.
  *
  * Shared with Home, which reaches the same form (CLI manual, section 6.2),
  * so it takes no port and knows nothing of the list.
@@ -244,9 +244,12 @@ function edited(
 }
 
 /**
- * A key on the Transformation field: `↑` and `↓` choose the Line, stopping
- * at Lines 6 and 1; `6` to `9` set it; `→` and `←` step it through the four
- * Line Values, wrapping, an unset Line starting at 6 or 9.
+ * A key on the Transformation field, the Playground's Line keys (CLI
+ * manual, section 6.8): `↑` and `↓` choose the Line, wrapping; `→` steps
+ * it 7, 9, 8, 6 and `←` back, wrapping, an unset Line starting at 7 on `→`
+ * and at 6 on `←`; `Space` flips a set Line; `6` to `9` set it and choose
+ * the Line above, Line 6 staying chosen. With `Shift` an arrow acts as
+ * itself. A pasted chunk of several characters sets nothing.
  */
 function withLine(
   draft: RecordDraft,
@@ -254,17 +257,21 @@ function withLine(
   key: Pick<Key, 'upArrow' | 'downArrow' | 'leftArrow' | 'rightArrow'>,
 ): RecordDraft {
   const { line } = draft
-  if (key.upArrow)
-    return line === 6 ? draft : { ...draft, line: nextLine(line, 1) }
-  if (key.downArrow)
-    return line === 1 ? draft : { ...draft, line: nextLine(line, -1) }
+  if (key.upArrow) return { ...draft, line: nextLine(line, 1) }
+  if (key.downArrow) return { ...draft, line: nextLine(line, -1) }
   const current = draft.lines[line - 1]
   let value: LineValue | undefined
+  let next = line
   if (key.rightArrow)
-    value = current === undefined ? 6 : steppedValue(current, 1)
+    value = current === undefined ? 7 : steppedValue(current, 1)
   else if (key.leftArrow)
-    value = current === undefined ? 9 : steppedValue(current, -1)
-  else value = lineValues.find((each) => String(each) === input)
+    value = current === undefined ? 6 : steppedValue(current, -1)
+  else if (input === ' ')
+    value = current === undefined ? undefined : flippedValue(current)
+  else {
+    value = lineValues.find((each) => String(each) === input)
+    if (line !== 6) next = nextLine(line, 1)
+  }
   if (value === undefined) return draft
   const lines: [
     LineValue | undefined,
@@ -275,5 +282,5 @@ function withLine(
     LineValue | undefined,
   ] = [...draft.lines]
   lines[line - 1] = value
-  return { ...draft, lines }
+  return { ...draft, lines, line: next }
 }

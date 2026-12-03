@@ -31,8 +31,8 @@ export const playgroundTitle = 'Playground · Explore a Transformation'
 /**
  * The dim hint under the six Lines, which the Playground draws where a
  * Consultation's Readout draws its Query: how a Line is set and chosen,
- * in the order of the Record form's `transformationHint`. The keys that
- * set a Line Value are the Record form's; a Line is chosen with
+ * in the order of the Record form's `transformationHint`. The digits and
+ * arrows that set a Line Value are the Record form's; a Line is chosen with
  * `Shift+↑` and `Shift+↓` instead of the form's `↑` and `↓`, which
  * scroll every full-screen Readout here (CLI manual, section 6.1).
  */
