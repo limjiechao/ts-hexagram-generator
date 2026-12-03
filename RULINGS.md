@@ -9269,3 +9269,36 @@ the Line.`
 - Reason: R-647 Q-9, Q-12 B (reversing R-602 Q-41 A); R-651's opening-tab
   row; ADR-0012. Neither fix weakens its row.
 - Folded into: not yet
+
+### R-653: M-033 slice 3's tests approved with changes; Q-M-033-31 to -43
+
+- Date: 2026-12-03
+- Raised in: M-033 slice 3's tester (064520ca) and twelve cases it raised
+- Ruled by: delegate (R-423)
+- Ruling: Q-43 approved with eight changes: the height scan finds N
+  first and checks the threshold at N only (as written it could not
+  pass); it starts at 40 rows and checks the names drop once, the Readout
+  then at exactly 3 text rows; the notice's two lines exact; the border
+  regexes as Q-31; a 40-column row for Q-35; no Readout status before `V`
+  at 80×24 (Q-40); Ctrl/Meta+←/→ rows (Q-37); `8` and `V` during the
+  notice change nothing (Q-39).
+  Q-31 A: the active pane's label edge is `═ Lines · E ═`, the round one
+  `─ … ─`. Q-32 A: the notice reads `This terminal is N rows tall; the
+Playground needs at least M.` then `Make it taller to go on. Nothing is
+lost.` Q-33 A: the names drop when keeping them would leave the Readout
+  fewer than 3 text rows. Q-34 A: the Lines pane's height follows the
+  names drawn. Q-35 A: in the Playground's footer the pan status stays
+  whole and the key line is cut before it. Q-36 A: `› ` and the arrows pan
+  with the row, as legacy. Q-37 A: Ctrl and Meta+←/→ act as ←/→, as
+  legacy. Q-38 A: stale names, dim included, stay until the new Readout
+  is built. Q-39 A: during the notice only Esc and Ctrl+C act. Q-40 A: the
+  Readout's status is hidden while the Lines pane is active. Q-41 A:
+  reuse `physicalKeyHints.tooShort`. Q-42 B: the `Emerging Hexagram`
+  heading keeps the tab's heading style; only the Emerging cells, labels
+  and names dim, as legacy.
+  The preamble's short-terminal item reads "a notice naming the rows
+  needed and the rows there are".
+- Reason: R-586, R-587 (the Physical notice); R-618 (legacy parity,
+  verified in the legacy keymap, display rows and panning); R-647 Q-1,
+  Q-2, Q-4, Q-6, Q-15; R-648 Q-5 B; ADR-0010; ADR-0012; AGENTS.md §2, §6.
+- Folded into: not yet
