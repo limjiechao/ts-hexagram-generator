@@ -743,7 +743,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-033: The Playground in two panes, with the legacy keys
 
-- Status: done-on-matters
+- Status: done
 - Phase: 4c
 - Licensed by: R-618, R-620, R-647, R-648, R-655; `docs/reviews/2026-12-02-ui-parity-audit.md`
 - Scope: The legacy side-by-side Figures as the input in the Lines pane, with arrows to Changed Lines; two bordered panes, `E` and `V`; the legacy Line keys (R-618 (4)) in R-620 (2)'s order, with the digit run, its undo and revert, and `r`; the legacy title `Playground`; the Record form's Line keys follow (§6.8). No pulse (R-648); on a short terminal the Lines pane drops its names first, then a notice (R-648). About 1,050 lines in three slices, slice 3 in four commits (R-655; first estimated 360 to 470).

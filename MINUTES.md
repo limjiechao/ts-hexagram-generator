@@ -1082,3 +1082,9 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Owner touches: 1 (R-655); delegate rulings: 2 (R-653, R-654) · Brief: about 80 lines (implementer)
 - Landed: 10 commits ending 7722830
 - Notes: the tester ran `git stash list` once and tried an output redirection (blocked), against the owner's rules. The reviewer left four detached review worktrees under the job's tmp folder (`rv-s3`, `rv-8a73e28d`, `rv-c7fa8eb1`, `rv-head`) that it was not permitted to remove.
+
+### Landing — PR #79 (M-031 to M-033) — 2026-12-03
+
+- The owner said "Land" after the parity check. `main` fast-forwarded from 49624fb to 598702b (`push origin origin/matters:main`); PR #79 shows merged. The owner's local checkout, clean, was fast-forwarded to match.
+- In it: M-031 (the Record form's footer), M-032 (the Query block and the Divined At), M-033 (the Playground in two panes, with the legacy keys), the records through R-657, and M-034's start.
+- GitHub deleted `matters` on merge; the next push recreates it.
