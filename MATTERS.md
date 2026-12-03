@@ -752,7 +752,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 - Acceptance: `test -f overhaul/cli-adapter/tests/viewer/line-stepping.test.ts && test -f overhaul/cli-adapter/tests/viewer/playground-panes.test.tsx && pnpm type:check && pnpm lint:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/viewer/line-stepping.test.ts tests/viewer/playground-flow.test.ts tests/viewer/playground.test.tsx tests/viewer/playground-panes.test.tsx tests/viewer/readout-screen-model.test.ts tests/viewer/readout.test.tsx tests/viewer/record-form.test.tsx tests/viewer/record-footer.test.tsx tests/viewer/record-flow.test.ts tests/viewer/home.test.tsx tests/viewer/screen-crash.test.tsx tests/commands/root-script-full-screen.test.ts tests/commands/frame.test.ts tests/ink-section-fixtures.test.ts`
 - Slices: (1) `line-stepping.ts` and the Record form's keys and hint, with the Playground's shared `→` order and wrapping, and §6.8; (2) `playground-flow.ts`: the active pane, `E`/`V`, the Line keys, the typing run, undo, revert, reset; (3) the screen: two panes, the Lines pane's Figures, key lines, title, pan, the short terminal, §6.6 and the preamble.
 - Open questions: none yet.
-- Commits: none yet
+- Commits: slice 1 ending 8615052
 
 ### M-034: Home at parity with the legacy menu
 

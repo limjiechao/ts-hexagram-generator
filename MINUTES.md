@@ -1052,3 +1052,13 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Owner touches: 0; delegate rulings: 2 (R-645, R-646) · Brief: about 80 lines (implementer)
 - Landed: 4 commits ending 4b59e96
 - Notes: the tester ran `git stash list` once by mistake (nothing changed), against the owner's rule.
+
+### Iteration 73 — M-033 — 2026-12-03
+
+- Attempt: 1/2 (slice 1 of 3) · Outcome: landed on matters
+- Surface: drafter's 17 questions; the delegate ruled 15 (R-647) and referred two; the owner answered "3 A, 5 B" (R-648: no pulse; on a short terminal the Lines pane drops its names before a notice). The drafter found the legacy pulse was never drawn, so "pulsing" left the Scope.
+- Tests: `line-stepping.test.ts` (new) and rows in `record-form`, `playground-flow`, `playground`, with the form fillers in three files typing six digits in a row; approved with a stronger Space row and three more (R-649: further digits on Line 6 set it again; choosing a Line clears the refusal; a pasted chunk sets nothing). An approved M-031 footer row became untrue under the wrap; the delegate ruled it `Space` on an unset Line (R-650).
+- Build: `line-stepping.ts` steps 7, 9, 8, 6 and wraps, with `flippedValue`; the Record form's Lines take the Playground's keys and the ruled hint. Review APPROVE; nits for the digest: `playground-wording.ts`'s comment pairs `linesHint` with the form's hint (goes in slice 3), and `line-stepping.ts` names `Space` for the Playground before slice 2 gives it. The clerk applied §6.8's ratified wording with the slice.
+- Verify: gate green in the Matter's worktree (acceptance 15 files; build and test forced 23/23 and 46/46; stress, no FULL TURBO; no `consultations/`); the test commits, which alone fail `type:check`, folded with the stepping at landing (R-530); type:check rerun on matters; `overhaul/` and the manual identical to the gated worktree.
+- Owner touches: 1 (R-648); delegate rulings: 3 (R-647, R-649, R-650) · Brief: about 70 lines (implementer)
+- Landed: 4 commits ending 8615052
