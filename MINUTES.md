@@ -1022,3 +1022,13 @@ ephemeral-tier material: it may be cited by people, never by source code.
 ### Ratification — the manual's list of differences from the legacy app — 2026-12-03
 
 - The clerk drafted the "Differences from the legacy app" section of `docs/manual/cli.md` (8d5c4a9b) from the parity audit's licensed rows, less the three R-620 gave back to the legacy app, plus the differences R-618 and R-620 decide; partly licensed rows listed by their licensed half. The owner ratified it with three answers (R-636): the "not listed is a defect" sentence kept; no romanisation on any screen (R-519 Q-14 confirmed); `Tab` changes the tab in the Playground's Readout pane. Phase 4c's gate is met; M-031 is next. Owner touches: 2.
+
+### Iteration 70 — M-031 — 2026-12-03
+
+- Attempt: 1/2 (one slice) · Outcome: landed on matters; Q-M-031-8 (the §6.8 line-edit) with the owner
+- Tests: drafter's eleven items ruled R-637 (Q-8 referred); `tests/viewer/record-footer.test.tsx`, 26 rows on each of two routes, 48 red on placement, approved R-638 with three open cases ruled; one row's wait could not pass (it waited for the whole refusal, which R-637 cuts at 50 columns), fixed by the tester, approved R-639.
+- Build: `RecordScreen` draws the shared `Footer` on the last two rows (`recordKeyHints`, then a blank bottom line or the refusal cut at its end), the leave box directly above, a private `recordLayout` giving rows way in R-637's order; `RecordForm` loses its `refusal` prop; stale comments fixed. Review APPROVE (probes: the 80×24 frame, resizes to 0 rows and back with keys bound, the box across resizes, CJK Queries at 30 and 31 columns); three nits for the digest: `recordLayout` restates `askingLayout`'s give-way rule; a one-row terminal clips the refusal; under three rows the box cannot show its prompt, as every confirmation.
+- Verify: gate green in the Matter's worktree: Acceptance (3 files, 156 tests) · type:check · lint:check · format · drift:check · drift:prove · build and test forced 23/23 and 46/46 · `TURBO_FORCE=true pnpm test:stress:once` (no FULL TURBO); no `consultations/`; type:check rerun on matters; the `overhaul/` tree identical to the gated branch.
+- Owner touches: 0 so far (Q-8 pending); delegate rulings: 3 (R-637, R-638, R-639) · Brief: about 70 lines (implementer)
+- Landed: 4 commits ending 53c9d1c
+- Notes: two agents redirected install output to `/dev/null` against their briefs (nothing written). The tester's first report left three edge cases unasserted; the delegate ruled them (R-638 Q-13 to Q-15).

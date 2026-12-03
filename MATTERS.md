@@ -727,7 +727,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 - Free to choose: whether to reuse `Footer` and how the cut line reaches it; how the form is clipped; where the refusal and key line are drawn; comments, private names, test helpers (R-637 Q-10).
 - Acceptance: `test -f overhaul/cli-adapter/tests/viewer/record-footer.test.tsx && pnpm type:check && pnpm lint:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/viewer/record-footer.test.tsx tests/viewer/record-form.test.tsx tests/viewer/record-run.test.tsx` (R-637 Q-9). One slice (Q-11).
 - Open questions: Q-M-031-8 (the §6.8 line-edit), referred to the owner.
-- Commits: none yet
+- Commits: one slice ending 53c9d1c (on matters; the §6.8 line-edit waits on Q-8)
 
 ### M-032: The Query block and the Divined At
 
