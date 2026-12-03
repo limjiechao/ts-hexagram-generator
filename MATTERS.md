@@ -719,7 +719,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-031: The Record form's footer
 
-- Status: in-progress
+- Status: done
 - Phase: 4c
 - Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
 - Scope: The key line and a bottom line on the last two rows, the "Leave without recording?" box above them, as every other screen; the frame corrupted at 80×24 with the box open is fixed (a defect).
@@ -731,7 +731,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-032: The Query block and the Divined At
 
-- Status: in-progress
+- Status: done
 - Phase: 4c
 - Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
 - Scope: The casting screens draw the legacy four-row Query block from the first frame, so nothing shifts when the last Line completes; the Divined At moves to the title line; the opened and Recorded Readouts likewise (R-642); Physical's minimum height becomes 34 rows (R-642).
