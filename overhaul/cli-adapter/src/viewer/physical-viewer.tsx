@@ -525,9 +525,10 @@ function RevealWait(props: {
 
 /**
  * The notice in place of the form, or of the help overlay, while the
- * terminal is under `transcriptionMinimumRows` (ADR-0010). It hears no key.
+ * terminal is under `transcriptionMinimumRows` (ADR-0010); the Playground
+ * draws its own in place of its panes. It hears no key.
  */
-function ShortNotice(props: {
+export function ShortNotice(props: {
   readonly lines: readonly string[]
   readonly innerColumns: number
   readonly colour: boolean

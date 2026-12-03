@@ -1,7 +1,8 @@
-import { Text, useInput, type Key } from 'ink'
+import { useInput, useWindowSize, type Key } from 'ink'
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactElement,
@@ -9,13 +10,12 @@ import {
 
 import type { CommandSignals } from '#src/commands/entry-point.js'
 import type { ExploredSections } from '#src/readout/ink-sections.js'
+import { paletteFor } from '#src/readout/palette.js'
+import { transformationTabNames } from '#src/readout/readout-sections.js'
 import { DrawingBoundary } from '#src/viewer/casting-viewer-shell.js'
-import {
-  focusMarker,
-  recordLine,
-  unfocusedMarker,
-} from '#src/viewer/journal-wording.js'
 import { lineValues } from '#src/viewer/line-stepping.js'
+import { LinesPane, linesPaneRows } from '#src/viewer/lines-pane.js'
+import { ShortNotice } from '#src/viewer/physical-viewer.js'
 import { useReadyOnce } from '#src/viewer/playback-boxes.js'
 import {
   nextPlaygroundState,
@@ -27,13 +27,20 @@ import {
   type PlaygroundSteps,
 } from '#src/viewer/playground-flow.js'
 import {
-  linesHint,
+  linesKeyHints,
+  paneLabels,
   playgroundNote,
   playgroundTitle,
+  playgroundTooShortNotice,
 } from '#src/viewer/playground-wording.js'
-import { ReadoutScreen } from '#src/viewer/readout-screen.js'
+import { paneChromeRows, ReadoutScreen } from '#src/viewer/readout-screen.js'
+import { columnsOf } from '#src/viewer/terminal-text.js'
 import { useLatest } from '#src/viewer/use-latest.js'
-import { keyHints } from '#src/viewer/viewer-wording.js'
+import {
+  horizontalStatus,
+  keyHints,
+  physicalKeyHints,
+} from '#src/viewer/viewer-wording.js'
 
 export interface PlaygroundProps {
   /**
@@ -66,22 +73,30 @@ export interface PlaygroundProps {
 
 /**
  * The Playground's screen (CLI manual, section 6.6): the
- * `playgroundTitle` line; where a Consultation's Readout draws its Query,
- * the six Lines, Line 6 at the top, each `recordLine`'s row, the chosen
- * one marked by text, then `linesHint`; then the full-screen Readout of
- * the Transformation set, `ReadoutScreen`, with three tabs,
- * Transformation, Standing Hexagram and Emerging Hexagram, and no Casting
- * tab, since nothing is cast (CLI manual, section 5), unlocked from the
- * start and opening on the Standing Hexagram tab; and the footer, the
- * casting Viewers' `keyHints.readout` over `playgroundNote`.
+ * `playgroundTitle` line, then two stacked `BorderedPane`s. On top the
+ * Lines pane, `linesPaneRows`: the Transformation tab's grid drawn from
+ * the Lines set, the chosen one marked `› `, and the names of the Readout
+ * shown. Below it the Readout pane, the full-screen Readout of the
+ * Transformation set, `ReadoutScreen`, with three tabs, Transformation,
+ * Standing Hexagram and Emerging Hexagram, and no Casting tab, since
+ * nothing is cast (CLI manual, section 5), opening on the Standing
+ * Hexagram tab. Then the footer: the active pane's key hints, the Lines
+ * pane's `linesKeyHints` with its own pan status or the casting Viewers'
+ * `keyHints.readout` with the Readout's, over `playgroundNote`.
  * `playground-flow.ts` runs the Lines.
  *
  * Two panes take the keys, one at a time, the Lines pane at the start:
- * the Lines pane the Line keys, and the Readout pane every full-screen
- * Readout's (CLI manual, section 6.1), `1` to `3` jumping to the tabs.
- * `E` and `V` switch from either, keeping every scroll, pan and tab and
- * the chosen Line. `Escape` reverts a typing run, else quits; `Ctrl+C`
- * quits from either pane.
+ * the Lines pane the Line keys and `<` and `>`, which pan it, and the
+ * Readout pane every full-screen Readout's (CLI manual, section 6.1), `1`
+ * to `3` jumping to the tabs. `E` and `V` switch from either, keeping
+ * every scroll, pan and tab and the chosen Line. `Escape` reverts a
+ * typing run, else quits; `Ctrl+C` quits from either pane.
+ *
+ * On a short terminal the Lines pane leaves out its names once keeping
+ * them would leave the Readout pane fewer than `fewestReadoutRows` rows
+ * of text; shorter still, `playgroundTooShortNotice` replaces both panes
+ * and the tab bar, and only `Escape` and `Ctrl+C` act, both quitting,
+ * until the terminal is taller. Nothing is lost.
  *
  * As the Lines change, the Readout updates: both Hexagrams and every
  * Applicable Passage (ADR-0024). The tab shown stays, and each tab's
@@ -122,24 +137,30 @@ export function Playground(props: PlaygroundProps): ReactElement {
   )
 }
 
-/** The Lines, Line 6 at the top, as the Readout draws a Figure. */
-const linePositionsTopDown = [6, 5, 4, 3, 2, 1] as const
+/** The fewest rows of text the Readout pane shows beside the Lines pane. */
+const fewestReadoutRows = 3
 
-/** The rows the Lines take in the Query slot: one each, and `linesHint`'s. */
-const linesRows = linePositionsTopDown.length + 1
+/**
+ * The rows the Lines pane takes: its two edges, the headings and the six
+ * Lines, and, when drawn, a blank and `nameRows` names.
+ */
+const linesPaneHeight = (nameRows: number): number =>
+  2 + 7 + (nameRows > 0 ? 1 + nameRows : 0)
 
 /**
  * The event a key asks of the flow, which ignores the Line keys while the
  * Readout pane is active: `E` and `V`, either case, choose the pane; `↑`
- * and `↓` choose the Line, `→` and `←` step it, shifted or not; `Space`
- * flips it; `6` to `9` set it; `Backspace` and `Delete` take back a digit;
- * `r` resets. A pasted run of digits arrives as one input and sets nothing.
+ * and `↓` choose the Line, `→` and `←` step it, shifted or with `Ctrl` or
+ * `Meta` or not; `Space` flips it; `6` to `9` set it; `Backspace` and
+ * `Delete` take back a digit; `r` resets. A pasted run of digits arrives
+ * as one input and sets nothing.
  */
 function playgroundEventFor(
   input: string,
   key: Key,
 ): PlaygroundEvent | undefined {
-  if (key.ctrl || key.meta) return undefined
+  if ((key.ctrl || key.meta) && !key.leftArrow && !key.rightArrow)
+    return undefined
   if (input === 'e' || input === 'E')
     return { event: 'pane chosen', pane: 'lines' }
   if (input === 'v' || input === 'V')
@@ -238,12 +259,59 @@ function PlaygroundBody(props: PlaygroundProps): ReactElement {
     onReadoutShown.current?.()
   }, [state.shown, opening.shown, onReadoutShown])
 
+  const { columns, rows } = useWindowSize()
+  const names = useMemo(
+    () => transformationTabNames(state.shown.sections.transformation),
+    [state.shown.sections.transformation],
+  )
+  // The names go first, then both panes, as the terminal grows shorter.
+  const readoutRowsBeside = (nameRows: number): number =>
+    rows - paneChromeRows - linesPaneHeight(nameRows)
+  const withNames = readoutRowsBeside(names.rows.length) >= fewestReadoutRows
+  const neededRows = paneChromeRows + linesPaneHeight(0) + fewestReadoutRows
+  const tooShort = rows < neededRows
+  const tooShortRef = useRef(tooShort)
+  tooShortRef.current = tooShort
+  const linesRows = linesPaneRows({
+    transformation: state.transformation,
+    chosen: state.line,
+    names,
+    namesOf: state.shown.transformation,
+    withNames,
+    palette: paletteFor(colour),
+  })
+  // The panes are as wide as the screen less its padding, the Lines
+  // pane's window that less its side borders.
+  const paneColumns = Math.max(3, columns - 2)
+  const linesWindow = paneColumns - 2
+  const linesColumns = Math.max(0, ...linesRows.map(columnsOf))
+  const linesPanMost = Math.max(0, linesColumns - linesWindow)
+  const linesPanMostRef = useRef(linesPanMost)
+  linesPanMostRef.current = linesPanMost
+  const [linesPan, setLinesPan] = useState(0)
+  const linesPanShown = Math.min(linesPan, linesPanMost)
+  const linesStatus =
+    linesPanMost === 0
+      ? []
+      : [
+          horizontalStatus(
+            linesPanShown + 1,
+            linesPanShown + linesWindow,
+            linesColumns,
+          ),
+        ]
+
   // `E` and `V` from either pane, and the Lines pane's keys; the Readout
   // screen's handler takes the Readout pane's. Both read the pane from the
   // ref, not this render, so a key read in one chunk with `E` or `V` meets
   // the pane it chose, whichever handler hears it first (ADR-0012).
   useInput(
     (input, key) => {
+      if (tooShortRef.current) {
+        if (key.escape) escape()
+        else if (key.ctrl && input === 'c') interrupt()
+        return
+      }
       if (stateRef.current.pane === 'lines') {
         if (key.escape) {
           if (typingRunOpen(stateRef.current))
@@ -255,6 +323,15 @@ function PlaygroundBody(props: PlaygroundProps): ReactElement {
           interrupt()
           return
         }
+        if (input === '<' || input === '>') {
+          const by = input === '<' ? -1 : 1
+          // From the pan shown, which a resize may have clamped.
+          const most = linesPanMostRef.current
+          setLinesPan((pan) =>
+            Math.max(0, Math.min(Math.min(pan, most) + by, most)),
+          )
+          return
+        }
       }
       const event = playgroundEventFor(input, key)
       if (event !== undefined) send(event)
@@ -262,7 +339,7 @@ function PlaygroundBody(props: PlaygroundProps): ReactElement {
     { isActive: !ended },
   )
   const readoutPaneActive = useCallback(
-    (): boolean => stateRef.current.pane === 'readout',
+    (): boolean => stateRef.current.pane === 'readout' && !tooShortRef.current,
     [],
   )
   // Ready once the Readout screen's handler is bound too, which it says
@@ -273,30 +350,50 @@ function PlaygroundBody(props: PlaygroundProps): ReactElement {
   }, [])
   useReadyOnce(screenReady, props.onReady)
 
+  const linesActive = state.pane === 'lines'
+  // The Readout's own status shows only while its pane is active.
+  let footerHints: string = keyHints.readout
+  let footerStatus: readonly string[] | undefined
+  if (tooShort) {
+    footerHints = physicalKeyHints.tooShort
+    footerStatus = []
+  } else if (linesActive) {
+    footerHints = linesKeyHints
+    footerStatus = linesStatus
+  }
   return (
     <ReadoutScreen
       title={playgroundTitle}
-      query={() => [
-        ...linePositionsTopDown.map((position) => {
-          const chosen = state.line === position
-          return (
-            <Text key={position} bold={chosen} wrap="truncate-end">
-              {chosen ? focusMarker : unfocusedMarker}
-              {recordLine(position, state.transformation[position - 1])}
-            </Text>
-          )
-        }),
-        <Text key="hint" dimColor wrap="truncate-end">
-          {unfocusedMarker}
-          {linesHint}
-        </Text>,
-      ]}
-      queryRows={linesRows}
+      query={(width) => (
+        <LinesPane
+          rows={linesRows}
+          label={paneLabels.lines}
+          active={linesActive}
+          colour={colour}
+          width={width}
+          pan={linesPanShown}
+        />
+      )}
+      queryRows={linesPaneHeight(withNames ? names.rows.length : 0)}
+      pane={{
+        label: paneLabels.readout,
+        active: !linesActive,
+        status: footerStatus,
+      }}
+      notice={
+        tooShort ? (
+          <ShortNotice
+            lines={playgroundTooShortNotice(rows, neededRows)}
+            innerColumns={paneColumns}
+            colour={colour}
+          />
+        ) : undefined
+      }
       sections={{ locked: false, explored: state.shown.sections }}
       dimmed={false}
       wrapWidth={props.wrapWidth}
       colour={colour}
-      footer={{ keyHints: keyHints.readout, bottomLine: playgroundNote }}
+      footer={{ keyHints: footerHints, bottomLine: playgroundNote }}
       keysHeld={ended}
       takesKeys={readoutPaneActive}
       openingTab="standing"
