@@ -1,4 +1,5 @@
 import { narrowedBy } from '@hexagram/application/browse-consultations'
+import { divinedAtText } from '@hexagram/presentation/build-readout'
 import { Box, Text, useInput, useStdout, useWindowSize, type Key } from 'ink'
 import {
   useCallback,
@@ -65,7 +66,10 @@ import {
 } from '#src/viewer/record-screens.js'
 import { cutAtEnd } from '#src/viewer/terminal-text.js'
 import { useLatest } from '#src/viewer/use-latest.js'
-import type { ConfirmationWording } from '#src/viewer/viewer-wording.js'
+import {
+  keptViewerTitle,
+  type ConfirmationWording,
+} from '#src/viewer/viewer-wording.js'
 
 export interface JournalBrowserProps {
   /** The Journal as the run listed it before mounting. */
@@ -471,10 +475,13 @@ function OpenedReadout(props: {
   const { consultation } = stage
   return (
     <ReadoutScreen
-      title={openedTitle(
-        consultation.origin === 'cast'
-          ? consultation.divisionMethod
-          : undefined,
+      title={keptViewerTitle(
+        openedTitle(
+          consultation.origin === 'cast'
+            ? consultation.divisionMethod
+            : undefined,
+        ),
+        divinedAtText(consultation.divinedAt),
       )}
       query={(columnsInside) => (
         <KeptQueryBlock

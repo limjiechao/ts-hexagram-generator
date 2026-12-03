@@ -1,3 +1,4 @@
+import { divinedAtText } from '@hexagram/presentation/build-readout'
 import { Box, Text, useInput, useWindowSize } from 'ink'
 import type { ReactElement } from 'react'
 
@@ -41,6 +42,7 @@ import { cutAtEnd } from '#src/viewer/terminal-text.js'
 import {
   keepFailedLine,
   keepingLine,
+  keptViewerTitle,
   keyHints,
 } from '#src/viewer/viewer-wording.js'
 
@@ -363,7 +365,14 @@ export function RecordedReadout(props: {
     )
   return (
     <ReadoutScreen
-      title={recordedConsultationTitle}
+      title={
+        stage.stage === 'recorded' && stage.keep.outcome === 'kept'
+          ? keptViewerTitle(
+              recordedConsultationTitle,
+              divinedAtText(stage.keep.consultation.divinedAt),
+            )
+          : recordedConsultationTitle
+      }
       query={(columnsInside) => (
         <KeptQueryBlock
           query={query}
