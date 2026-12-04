@@ -803,19 +803,19 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 - Free to choose: R-671 Q-14: how the status reaches the key line; how the coloured segments are drawn; how the rows are windowed to whole rows; how the empty state is centred; whether the filter row is its own component; private names; comment wording; test helpers. Bound by: each line of wording defined once, in `journal-wording.ts`; one status format (`verticalStatus`); `keyHintsEscapingTo` still names `Esc`; the flow pure; `ConfirmationWording` keeps its shape; box heights from `confirmationRows`; `focusMarker` kept for the Record form; the focused Unreadable row's padding ruled (not padded).
 - Acceptance: `test -f overhaul/cli-adapter/tests/viewer/journal-details.test.tsx && pnpm type:check && pnpm lint:check && pnpm format:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/viewer/journal-details.test.tsx tests/viewer/browse.test.tsx tests/viewer/journal-flow.test.ts tests/viewer/escape-home.test.tsx tests/viewer/home-handoff.test.tsx tests/viewer/record-form.test.tsx tests/viewer/record-footer.test.tsx tests/viewer/record-run.test.tsx tests/viewer/query-block.test.tsx tests/viewer/confirmation.test.tsx tests/viewer/readout.test.tsx tests/viewer/screen-crash.test.tsx tests/commands/root-script-full-screen.test.ts`. A revision list goes to the delegate before each slice's implementer.
 - Slices: (1) the filter: R-671 Q-5, Q-6, the filter words, §6.7; (2) the list's drawing: Q-1 to Q-4, Q-10, Q-11 (a), the `Cannot open —` note; (3) the wording: the list words, Q-8, Q-9, the preamble.
-- Open questions: none (R-673). Deferred to a Phase 4c follow-up Matter (R-673 Q-11 A): the bottom line's absolute path; the Unreadable row's form (B6); the no-match line (B12); the delete box's prompt and path line (B13); paging by a viewport (R-589 Q-10); Unreadable rows under a filter (R-592 Q-38). Also deferred: the Query cursor's blink (R-669 Q-10 B); the confirmation title's red (31, legacy 91).
+- Open questions: none (R-673). Deferred to a Phase 4c follow-up Matter (R-673 Q-11 A): the bottom line's absolute path; the Unreadable row's form (B6); the no-match line (B12); the delete box's prompt and path line (B13); paging by a viewport (R-589 Q-10); Unreadable rows under a filter (R-592 Q-38). Also deferred: the Query cursor's blink (R-669 Q-10 B); the confirmation title's red (31, legacy 91); the legacy list window and the bright red `cannot be written` note (R-678).
 - Commits: slice 1 a484228, 9b3f45c, 649bb74, 13a333d (the filter); slice 2 d52af35, 4349f64, 509c951 (the list's drawing); slice 3 406235a, d10664c, cea9abc, a572693 (the wording)
 
 ### M-038: Physical Division's form and help
 
 - Status: in-progress
 - Phase: 4c
-- Licensed by: R-618, R-620, R-676; `docs/reviews/2026-12-02-ui-parity-audit.md`
+- Licensed by: R-618, R-620, R-676, R-677, R-678; `docs/reviews/2026-12-02-ui-parity-audit.md`
 - Scope: The legacy form's wording and layout, and a full-screen help.
 - Tier-A surface: wording; the help's 繫辭 quotations from the owner's source.
 - Free to choose: R-676 Q-17 A.
 - Acceptance: `test -f overhaul/cli-adapter/tests/viewer/physical-details.test.tsx && pnpm type:check && pnpm lint:check && pnpm format:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/viewer/physical-details.test.tsx tests/viewer/manual.test.tsx tests/viewer/manual-run.test.tsx tests/viewer/physical-help.test.tsx tests/viewer/physical-short-terminal.test.tsx tests/viewer/physical-flow.test.ts tests/viewer/line-retraction.test.tsx tests/viewer/viewer-wording.test.ts tests/viewer/escape-home.test.tsx tests/viewer/home-handoff.test.tsx tests/viewer/query-block.test.tsx tests/viewer/casting-details.test.tsx tests/viewer/screen-crash.test.tsx tests/viewer/playground-panes.test.tsx tests/commands/root-script-full-screen.test.ts`. Slices: 1, the form; 2, the help.
-- Open questions: Q-M-038-13 (the 繫辭 slots), -14 (the Chinese terms and two English names), -18 (the budget), with the owner.
+- Open questions: none (R-678: the quotation places left empty for a later Matter; the glossary's terms only, 周易 named, "Hang one"; budget 1,000 to 1,400, stop at 1,400).
 - Commits: none yet
 
 ### M-039: Direct tests of `processIo` and `journalFolder()`

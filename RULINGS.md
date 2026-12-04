@@ -10088,3 +10088,23 @@ and return to Home.`) / `Press Y to discard · N to keep casting`.
   legacy `manual-prompt.tsx:622`, `output-palette.ts`,
   `manual-diagram-heap-cards.ts`.
 - Folded into: not yet
+
+### R-678: the owner's answers on M-038 and the follow-up Matter
+
+- Date: 2026-12-04
+- Raised in: R-676 (Q-M-038-13, -14, -18); R-674 (the follow-up Matter)
+- Ruled by: the owner
+- Ruling (verbatim): "13 B, 14 C (14.1 ii, 14.2 ii), 18 B, 1"
+  - Q-13 B: slice 2 ships the help's headed text with the six quotation
+    places left empty; a later Matter fills them from the owner's source.
+  - Q-14 C: the help keeps only the Chinese terms `CONTEXT.md` already
+    gives, for the owner to check, and drops the rest, the plant's among
+    them; no romanisation.
+    - 14.1 ii: the help names the Work as `CONTEXT.md` gives it, 周易.
+    - 14.2 ii: operation 2 is named "Hang one".
+  - Q-18 B: M-038's budget is 1,000 to 1,400 lines; the clerk stops at
+    1,400.
+  - "1": the Phase 4c follow-up Matter also takes the legacy list window
+    (R-674 Q-21) and the bright red `cannot be written` note (R-674 Q-22).
+- Reason: the owner's call.
+- Folded into: not yet
