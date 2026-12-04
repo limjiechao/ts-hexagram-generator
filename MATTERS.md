@@ -795,7 +795,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-037: The Journal browser's details
 
-- Status: pending
+- Status: in-progress
 - Phase: 4c
 - Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
 - Scope: The audit's browse rows: blank row, inverse focus bar and colours, scroll status, the filter row and two-step `Esc`, hint words, `Esc back to history`, the centred empty state.
