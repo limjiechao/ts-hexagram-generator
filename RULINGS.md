@@ -9666,3 +9666,47 @@ leave`; Record's prompts unchanged; M-036 rewords the abandon box later,
   R-569, R-618, R-620 (1), R-636; the legacy code, each claim verified;
   CONTEXT.md; ADR-0042; AGENTS.md §6.
 - Folded into: not yet
+
+### R-668: M-036 slice 1's tests; the revision list; Q-M-036-15
+
+- Date: 2026-12-04
+- Raised in: M-036 slice 1's tester (20fcdb70)
+- Ruled by: delegate (R-423)
+- Ruling:
+  - The tests are approved, with rows for Q-15 added before the
+    implementer starts.
+  - The revision list (R-306), under `overhaul/cli-adapter/tests/viewer/`:
+    - `virtual-viewer.test.tsx:267-268` reads `'·'` and 0 while shown,
+      and `'1'` and 1 after the show; its title at :257 is reworded.
+    - `virtual-viewer.test.tsx:296` reads 0.
+    - `virtual-viewer.test.tsx:333-334` reads 0 and `'·'`; its title
+      becomes "asks to abandon the Casting, the shown Pick not yet
+      counted".
+    - `virtual-viewer.test.tsx:503-504` reads 17 and `'·'` while shown,
+      with no check for 18 after.
+    - `manual.test.tsx:819-820` reads 0 and `'·'`; its title at :810 is
+      reworded.
+    - `manual.test.tsx:898` reads 0; its title at :897 becomes "the Round
+      shown not yet counted".
+    - `manual.test.tsx:1095` reads 17.
+    - `manual.test.tsx:1177` reads 0.
+    - `line-retraction.test.tsx:357` reads 4.
+    - `line-retraction.test.tsx:372` reads 17.
+    - `manual-run.test.tsx:876` reads 17.
+    - `manual.test.tsx:765` and `:1041` end the wait with a second Enter,
+      not `revealMs: 0`.
+  - The deferral is preferred in the viewer, with the flow functions
+    unchanged. Moving it into the flow functions is Tier B and is
+    allowed only if:
+    - a revision list for `virtual-flow` and `physical-flow` is approved
+      first;
+    - `picksTaken` keeps its meaning, or is renamed;
+    - the "already in the Casting" titles are reworded.
+  - Q-15 A: while a Pick or Round is shown, the whole ledger shows the
+    Casting as of the Rounds counted. A completed Line's Line Value
+    appears with its third Round's cell. No manual line.
+- Reason:
+  - The legacy ledger was drawn whole from `partialCasting`, which
+    changed only at `splitCommitted` after the show (`viewer-flow.ts`).
+  - R-667 Q-7 and Q-12; R-306; ADR-0012.
+- Folded into: not yet
