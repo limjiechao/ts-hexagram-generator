@@ -763,7 +763,7 @@ type ListKey = Pick<
 
 /**
  * The event a key on the list sends, quitting aside: `Escape` here only
- * clears and closes an open filter. While the filter is open, a printable
+ * clears an open filter's text, or closes the filter when it is empty. While the filter is open, a printable
  * key, the list's own among them, or a pasted chunk by the Query box's
  * rule, is typed into it, and `Backspace` takes its last character, one on
  * an empty filter changing nothing.

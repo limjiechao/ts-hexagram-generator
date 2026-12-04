@@ -27,8 +27,8 @@ import { ARROW_DOWN, ESCAPE } from '../support/keystrokes.js'
 // closes it; the focused row stays focused both times. Under NO_COLOR the
 // bold and dim stay (ADR-0010).
 //
-// Drawn by ink-testing-library at 80 by 12, or 14, over a listing the test gives,
-// with steps that fail the row if run; no Journal is read and no bin is
+// Drawn by ink-testing-library at 80 by 12, or 14, over a listing the test
+// gives, with steps that fail the row if run; no Journal is read and no bin is
 // run. Every key waits for a witness (ADR-0012). Every Query, Id and file
 // name is invented.
 
