@@ -651,6 +651,9 @@ function ListScreen(props: {
         </Box>
       )}
       {layout.footer ? (
+        // The list draws its own footer, not the Readout's: its status comes
+        // first, its arrows may be grey inside the dim line, and its bottom
+        // line can carry a red note.
         <Box height={footerRows} flexShrink={0} flexDirection="column">
           <Text dimColor>
             {drawnRuns(
@@ -914,6 +917,7 @@ function statusRuns(
       ? verticalStatus(0, 0, counted(listed))
       : verticalStatus(before + 1, before + inView, counted(listed))
   const arrow = listed.length <= rowsInView ? ('gray' as const) : undefined
+  // The status's first and last characters are its two arrows.
   return [
     { text: status.slice(0, 1), color: arrow },
     { text: status.slice(1, -1) },
@@ -953,6 +957,8 @@ function listedLines(
     .map((row): ListEntry => {
       const focused =
         focus?.row === 'consultation' && focus.id === row.consultation.id
+      // Each part is the wording's own text, cut where the shorter call ends,
+      // since the wording builds each line by appending.
       const divinedAt = rowHeadline(row.consultation.divinedAt, '')
       const query = headlineOf(row).slice(divinedAt.length)
       // oxlint-disable-next-line no-useless-undefined -- the Standing Hexagram alone, to colour the rest
