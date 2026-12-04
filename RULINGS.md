@@ -9612,3 +9612,17 @@ leave`; Record's prompts unchanged; M-036 rewords the abandon box later,
 - Reason: R-662 Q-6 and Q-8, R-663 Q-5, R-664; M-035's Free to choose;
   ADR-0012, ADR-0015.
 - Folded into: not yet
+
+### R-666: two corrections to M-035's manual wording
+
+- Date: 2026-12-04
+- Raised in: M-035 slice 2's implementer
+- Ruled by: delegate (R-423)
+- Ruling: (1) §6.8's inserted clause ends at "…`back` from the Journal."
+  and the field list begins "It has three fields: …", so the fields
+  describe the form, not the key line. (2) The preamble's Throughout
+  merges its two key notes into "The keys are named `Space` and `Esc`, not
+  `SPACE` and `ESC`."
+- Reason: the approved clause and R-663 Q-7.3 A kept word for word; only
+  the joining punctuation and a repeated phrase change (ADR-0042).
+- Folded into: not yet
