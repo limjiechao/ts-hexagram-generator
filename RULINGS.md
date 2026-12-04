@@ -9987,3 +9987,65 @@ and return to Home.`) / `Press Y to discard · N to keep casting`.
 - Reason: R-671 Q-7 to Q-12; R-618; legacy `history-list-footer.tsx:79`,
   `viewer-layout.ts:93-98` and `viewer-chrome.tsx:276-286`; R-306.
 - Folded into: not yet
+
+### R-676: M-038's surface
+
+- Date: 2026-12-04
+- Raised in: M-038's drafter (`m038-items.md`, Q-M-038-1 to -18)
+- Ruled by: delegate (R-423); Q-13, Q-14 and Q-18 referred to the owner
+- Ruling:
+  - Q-1 A: the title is `Line N/6 · Round R/3 · Step P/4`, centred and
+    dim; P follows the focused count.
+  - Q-2 A: the prompts are `How many piles of 4 stalks in the LEFT heap?`
+    and `What Remainder is left in the LEFT heap?` (and `RIGHT`); the
+    hints `(valid 0 to N)` and `(valid 1 to 4)`, dim.
+  - Q-3 A: the resolved pane reads `Resolved.` and
+    `Enter to advance (or wait N s)`, N the run's `--manual-reveal-ms` in
+    seconds in shortest decimal form (`2.5` at the default).
+  - Q-4 B: the key line is
+    `Enter: commit   Tab/Shift+Tab: field   Esc: quit   Ctrl+C: quit`,
+    then `   · Ctrl+R retract Line` within R-581's window, then
+    `   · ?: help`; `Esc: Home` from Home (R-662). No `</>: pan`. Flag at
+    landing: at 100 columns the retractable line is cut by 2 columns.
+  - Q-5 A: `?` opens the help during a resolved Round's wait, which starts
+    again in full when the help closes; the key line there is
+    `Enter: advance   Esc: quit   Ctrl+C: quit   · ?: help`.
+  - Q-6 A: the 95-column body is centred in the box's inner width, the
+    title centred on its own, both clamping to 0; the strip starts at the
+    body's left edge; the pane moves down one row (prompt beside `Piles`,
+    hint beside `Fours`, box beside `Subtotal` to the Hung Stalk row,
+    dots beside `Total`).
+  - Q-7 C: today's card value column stays, listed in the preamble.
+  - Q-8 A: legacy's colours (computed values cyan; unfocused counts and
+    their `?` bold bright white; green and red bright, 92 and 91); bold
+    stays without colour. Flag at landing.
+  - Q-9 A: `Shift+Tab: go back`, plain, right-aligned to the box's inner
+    edge on the strip's third row, in every state but resolved; the form
+    stays 24 rows and the minimum 34.
+  - Q-10 A: the help is a full screen of its own: no border, one column
+    of padding, the title bold grey, the text windowed to `rows − 2` with
+    the `Scrollbar`, a dim key line with `verticalStatus` when the text
+    overflows, cut at its end. Revisits the delegate's R-580 Q-14 A ("in
+    the form's box") and R-586 Q-48 A.
+  - Q-11 A: `?` opens it, `?` or `Esc` closes it, from Home too; drawn at
+    any height, the notice replacing only the form (revisits R-586 Q-47
+    A); `Ctrl+C` opens the abandon box on the help's screen, `N`
+    returning to the help at its top (R-587); it reopens at its top.
+  - Q-12 A: the legacy guide's English with edits E1 to E25 as the
+    delegate amended them (amendments listed in MINUTES iteration 86); headings bold bright white, quotation lines and
+    their English grey; slots hold only the owner's text.
+  - Q-15 A as adjusted: §6.5's help sentence and five preamble bullets,
+    worded in the delegate's report.
+  - Q-16 A: one new file,
+    `overhaul/cli-adapter/tests/viewer/physical-details.test.tsx`, a
+    revision list before each implementer, and one row pinning the slots'
+    bytes.
+  - Q-17 A, bound also by the form's 24 rows, the hint's place, Q-3's
+    format, Q-12's styles and no agent-written text in a slot.
+  - Slices: 1, the form (Q-1 to Q-9, preamble bullets 1 to 4), may start
+    now; 2, the help (Q-10 to Q-12, the slots, §6.5, bullet 5), waits on
+    Q-13 and Q-14.
+- Reason: R-618, R-331, R-580, R-581, R-586, R-587, R-636, R-662, R-674;
+  ADR-0011; legacy `manual-prompt.tsx`, `manual-diagram*.ts`,
+  `help-overlay.tsx`, `output-palette.ts`.
+- Folded into: not yet
