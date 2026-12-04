@@ -244,6 +244,15 @@ async function ended(started: Started): Promise<ExitCode> {
   return outcome.value
 }
 
+/**
+ * Home's origin value, which only Home's hand-off passes: a casting run
+ * opened from Home names `Esc` as Home, and says so in each box `Escape`
+ * opens (CLI manual, section 6.1). Each command run on its own passes
+ * none, and keeps its own wording. Its name and spelling are the
+ * adapter's own; renaming it changes this one line.
+ */
+const openedFromHome = { escapeTo: 'Home' } as const
+
 /** What Home passes each item's run after the io and the ports. */
 function expectedArguments(
   item: HomeItem,
@@ -260,6 +269,7 @@ function expectedArguments(
           mode: castingMode,
           wrapWidth: options.wrapWidth,
           pace: options.virtualPace,
+          ...openedFromHome,
         },
       ]
     case 'automatic':
@@ -268,6 +278,7 @@ function expectedArguments(
           mode: castingMode,
           wrapWidth: options.wrapWidth,
           pace: options.automaticPace,
+          ...openedFromHome,
         },
       ]
     case 'physical':
@@ -276,6 +287,7 @@ function expectedArguments(
           mode: options.mode,
           wrapWidth: options.wrapWidth,
           pace: options.physicalPace,
+          ...openedFromHome,
         },
       ]
     case 'record':
