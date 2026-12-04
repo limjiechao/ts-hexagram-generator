@@ -1,3 +1,4 @@
+import { lineValueOf } from '@hexagram/oracle/line-value'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type {
@@ -149,6 +150,20 @@ const filledRounds = (plain: string): number =>
 /** The 左 Heap cell of Line 1's Round 1: the ledger's last Round 1 row. */
 const lineOneFirstPick = (plain: string): string | undefined =>
   ledgerRows(plain).findLast((cells) => cells[1] === '1')?.[3]
+
+/**
+ * The 營 Tally cell, the last, of Line 2's Round 3 row: `⇒` and Line 2's
+ * Line Value once that Round is in the ledger, `·` while it is to come.
+ */
+const lineTwoTally = (plain: string): string | undefined =>
+  plain
+    .split('\n')
+    .map(cellsOf)
+    .find((cells) => cells[0]?.endsWith('二2') === true && cells[1] === '3')
+    ?.findLast((cell) => cell !== '')
+
+/** Line 2's Tally cell once its third Round is in the ledger. */
+const lineTwoValue = `⇒ ${String(lineValueOf(xZhiX.casting.rounds[1]))}`
 
 /** The Casting tab's vertical scroll position, as the key line reads it. */
 const scrollOf = (plain: string): string | undefined =>
@@ -576,6 +591,101 @@ describe('the Round count in Physical Division (CLI manual, section 6.5)', () =>
     await commitRound(screen, xZhiXCounts(18))
     await waitFor(() => expect(screen.steps.readout).toHaveBeenCalled())
     expect(screen.steps.build).toHaveBeenCalledTimes(1)
+  })
+})
+
+// While a Pick or a Round is shown, the whole ledger shows the Casting as
+// of the Rounds counted: a Line's Line Value appears with its third
+// Round's cell, once that Round counts. Wide and tall enough for the whole
+// ledger, its Tally column included.
+
+describe('the ledger’s Line Value with the sweeping slider (CLI manual, section 6.4)', () => {
+  it('while the Pick that completes Line 2 is shown, Line 2’s Line Value is not yet in the ledger', async () => {
+    const screen = await mountVirtualViewer(
+      {
+        typedInput: false,
+        pace: sliderPace(longMs),
+        steps: fakeVirtualSteps(xZhiXAfter(5)),
+      },
+      160,
+      60,
+    )
+    await beginCasting(screen)
+    expect(lineTwoTally(screen.plain())).toBe('·')
+    await stopSlider(screen)
+    expect(lineTwoTally(screen.plain())).toBe('·')
+  })
+
+  it('once that Pick has been shown, Line 2’s Line Value is in the ledger', async () => {
+    const screen = await mountVirtualViewer(
+      {
+        typedInput: false,
+        pace: sliderPace(shortMs),
+        steps: fakeVirtualSteps(xZhiXAfter(5)),
+      },
+      160,
+      60,
+    )
+    await beginCasting(screen)
+    screen.stdin.write(SPACE)
+    await waitFor(() => {
+      expect(screen.plain()).toContain('Line 3/6 · Round 1/3')
+      // The slider's Pick, not X之X's, makes Line 2's Line Value.
+      // Only a result that returned carries a typed value.
+      const result = screen.steps.divide.mock.results.at(-1)
+      if (result?.type !== 'return' || result.value.outcome !== 'next')
+        throw new Error('no Round was taken')
+      const lineTwo = result.value.casting.rounds[1]
+      if (lineTwo?.length !== 3) throw new Error('Line 2 is not complete')
+      expect(lineTwoTally(screen.plain())).toBe(
+        `⇒ ${String(lineValueOf(lineTwo))}`,
+      )
+    })
+  })
+})
+
+describe('the ledger’s Line Value in Physical Division (CLI manual, section 6.5)', () => {
+  it('while the Round that completes Line 2 is shown resolved, Line 2’s Line Value is not yet in the ledger', async () => {
+    const screen = await mountPhysicalViewer(
+      { pace: revealPace(longMs), steps: fakePhysicalSteps(xZhiXAfter(5)) },
+      160,
+      80,
+    )
+    await beginTranscribing(screen)
+    expect(lineTwoTally(screen.plain())).toBe('·')
+    await resolve(screen, 5)
+    expect(lineTwoTally(screen.plain())).toBe('·')
+  })
+
+  it('once that Round’s wait ends, Line 2’s Line Value is in the ledger', async () => {
+    const screen = await mountPhysicalViewer(
+      { pace: revealPace(shortMs), steps: fakePhysicalSteps(xZhiXAfter(5)) },
+      160,
+      80,
+    )
+    await beginTranscribing(screen)
+    await commitRound(screen, xZhiXCounts(6))
+    await waitFor(() => {
+      expect(screen.plain()).toContain(transcriptionTitle(3, 1))
+      expect(lineTwoTally(screen.plain())).toBe(lineTwoValue)
+    })
+  })
+
+  it('at the second Enter on that Round, Line 2’s Line Value is in the ledger', async () => {
+    const screen = await mountPhysicalViewer(
+      { pace: revealPace(longMs), steps: fakePhysicalSteps(xZhiXAfter(5)) },
+      160,
+      80,
+    )
+    await beginTranscribing(screen)
+    await resolve(screen, 5)
+    // Ink binds the newly drawn stage's keys in a passive effect.
+    await yieldMacrotask()
+    screen.stdin.write(ENTER)
+    await waitFor(() => {
+      expect(screen.plain()).toContain(transcriptionTitle(3, 1))
+      expect(lineTwoTally(screen.plain())).toBe(lineTwoValue)
+    })
   })
 })
 
