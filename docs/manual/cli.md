@@ -95,6 +95,16 @@ stalks, not 49.`; a passed form and a resolved Round say so with `✓`. The
 - Under 34 rows the command is refused at its start, and a notice replaces
   the form if the terminal shrinks during a Casting; the legacy app drew the
   form broken (a legacy defect; §2, §6.5, R-339).
+- The card values sit one column further right than the legacy form's, so
+  that `Hung Stalk` fits its card (R-331).
+- `Shift+Tab: go back` is on the strip's last row, since a check's text may
+  take two rows (R-339).
+- While a resolved Round is shown, `Tab` and `Ctrl+R` do nothing, and the key
+  line names only `Enter`, `Esc`, `Ctrl+C` and `?`; the legacy form still
+  moved between counts and retracted, and its key line named them (R-580).
+- A Remainder from 5 to 9, and a pile count above the Round's stalks divided
+  by four, can be typed, and the checks name them; the legacy form refused
+  the key (§6.5, R-580).
 
 The Journal browser (`hexagram-history`):
 
