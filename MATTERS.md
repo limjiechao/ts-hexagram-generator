@@ -782,7 +782,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-036: The casting screens' details
 
-- Status: pending
+- Status: in-progress
 - Phase: 4c
 - Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
 - Scope: The audit's casting rows: placeholder, the leave-Query box, initial scroll, `+ 1 suspended`, spinners, progress count, the typed box, the key line while keeping, abandon wording. The abandon wording keeps the two variants by opening key that M-035 adds (R-663).
