@@ -1,3 +1,4 @@
+import { Box } from 'ink'
 import type { ReactElement } from 'react'
 
 import type { CommandSignals } from '#src/commands/entry-point.js'
@@ -228,33 +229,38 @@ function virtualDivision(
           key,
           rows: typedPickRows,
           columns: innerColumns,
+          // A refusal takes the blank row above the box, so the box grows
+          // upward and its bottom, like the tabs, stays put.
           render: (columnsInside) => (
-            <TypedPick
-              key={key}
-              round={round}
-              typed={stage.typed}
-              refused={stage.refused}
-              innerColumns={columnsInside}
-              colour={colour}
-              active={!asking}
-              onTyped={(edit) => {
-                // Applied to the Pick the last event left, not this render's.
-                const latest = controls.stage()
-                if (latest.stage === 'dividing')
-                  controls.send({
-                    event: 'pick typed',
-                    typed: edit(latest.typed),
-                  })
-              }}
-              onEnter={() => {
-                const latest = controls.stage()
-                if (latest.stage !== 'dividing') return
-                const pick = pickAmong(latest.typed, latest.round.validPicks)
-                if (pick === undefined) controls.send({ event: 'pick refused' })
-                else take(pick, controls)
-              }}
-              onReady={props.onRoundReady}
-            />
+            <Box marginTop={stage.refused ? 0 : 1}>
+              <TypedPick
+                key={key}
+                round={round}
+                typed={stage.typed}
+                refused={stage.refused}
+                innerColumns={columnsInside}
+                colour={colour}
+                active={!asking}
+                onTyped={(edit) => {
+                  // Applied to the Pick the last event left, not this render's.
+                  const latest = controls.stage()
+                  if (latest.stage === 'dividing')
+                    controls.send({
+                      event: 'pick typed',
+                      typed: edit(latest.typed),
+                    })
+                }}
+                onEnter={() => {
+                  const latest = controls.stage()
+                  if (latest.stage !== 'dividing') return
+                  const pick = pickAmong(latest.typed, latest.round.validPicks)
+                  if (pick === undefined)
+                    controls.send({ event: 'pick refused' })
+                  else take(pick, controls)
+                }}
+                onReady={props.onRoundReady}
+              />
+            </Box>
           ),
         }
       }

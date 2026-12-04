@@ -145,20 +145,20 @@ const standalone: Wording = {
   readout: 'Tab switch · ↑↓ scroll · </> pan · g/G ends · Esc quit',
   keepFailed: 'r retry · Tab switch · ↑↓ scroll · </> pan · Esc discard',
   leaveQuery: {
-    title: 'Leave this Query?',
+    title: 'Discard this Query?',
     body: [
       'The Query typed has not been cast.',
-      'Confirming quits and keeps nothing.',
+      'Confirming will discard it and quit.',
     ],
-    prompt: 'Press Y to quit · N to go on typing',
+    prompt: 'Press Y to discard · N to keep typing',
   },
   abandonCasting: {
-    title: 'Abandon this Casting?',
+    title: 'Discard this Consultation?',
     body: [
-      'The Casting in progress will not be kept.',
-      'Confirming quits and keeps nothing.',
+      'The Casting in progress has not been kept.',
+      'Confirming will discard it and quit.',
     ],
-    prompt: 'Press Y to quit · N to go on',
+    prompt: 'Press Y to discard · N to keep casting',
   },
   discardConsultation: {
     title: 'Discard this Consultation?',
@@ -172,9 +172,8 @@ const standalone: Wording = {
 
 /**
  * From Home: `Esc` named `Home` in each line's own layout; in each box
- * `Escape` opens, only the line saying where `Y` goes and a prompt's
- * `quit` change. The failed keep's `Esc discard` names the box it opens,
- * so it stays.
+ * `Escape` opens, only the line saying where `Y` goes changes. The failed
+ * keep's `Esc discard` names the box it opens, so it stays.
  */
 const fromHome: Wording = {
   query: 'Esc: Home   Ctrl+C: quit',
@@ -191,20 +190,20 @@ const fromHome: Wording = {
   readout: 'Tab switch · ↑↓ scroll · </> pan · g/G ends · Esc Home',
   keepFailed: 'r retry · Tab switch · ↑↓ scroll · </> pan · Esc discard',
   leaveQuery: {
-    title: 'Leave this Query?',
+    title: 'Discard this Query?',
     body: [
       'The Query typed has not been cast.',
-      'Confirming returns to Home and keeps nothing.',
+      'Confirming will discard it and return to Home.',
     ],
-    prompt: 'Press Y to leave · N to go on typing',
+    prompt: 'Press Y to discard · N to keep typing',
   },
   abandonCasting: {
-    title: 'Abandon this Casting?',
+    title: 'Discard this Consultation?',
     body: [
-      'The Casting in progress will not be kept.',
-      'Confirming returns to Home and keeps nothing.',
+      'The Casting in progress has not been kept.',
+      'Confirming will discard it and return to Home.',
     ],
-    prompt: 'Press Y to leave · N to go on',
+    prompt: 'Press Y to discard · N to keep casting',
   },
   discardConsultation: {
     title: 'Discard this Consultation?',

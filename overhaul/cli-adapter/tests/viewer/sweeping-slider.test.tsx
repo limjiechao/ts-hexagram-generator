@@ -122,13 +122,13 @@ async function slider(overrides: Partial<SweepingSliderProps> = {}) {
 
 /** The heaps row while it moves: a turning glyph in each heap. */
 const movingHeaps =
-  /Stalks: 49 \| Left Heap: {2}\p{Script=Braille} \| Right Heap: {2}\p{Script=Braille} \| Hung Stalk: 1/u
+  /Stalks: 49 \| Left Heap: {2}\p{Script=Braille} \| Right Heap: {2}\p{Script=Braille} \+ 1 Hung Stalk/u
 
 const pickHeaps = (round: RoundAwaited, pick: number): string =>
   sliderHeaps(round.stalks, {
     settled: true,
     leftHeap: pick,
-    rightHeap: round.stalks - pick,
+    rightHeap: round.stalks - 1 - pick,
   })
 
 describe('the sweeping slider as it opens', () => {
@@ -261,14 +261,14 @@ describe('Space', () => {
 })
 
 describe('the Pick shown', () => {
-  it('keeps the cursor on the Pick and shows its heaps, the Right Heap holding the Hung Stalk', async () => {
+  it('keeps the cursor on the Pick and shows its heaps, the Right Heap without the Hung Stalk', async () => {
     const box = await slider()
     for (const expected of [2, 3, 4, 5]) await box.stepTo(expected)
     box.rerender({ pick: 5 })
     await waitFor(() => {
       expect(box.cursor()).toBe(5)
       expect(box.plain()).toContain(
-        'Stalks: 49 | Left Heap:  5 | Right Heap: 44 | Hung Stalk: 1',
+        'Stalks: 49 | Left Heap:  5 | Right Heap: 43 + 1 Hung Stalk',
       )
     })
     box.unmount()
@@ -443,7 +443,11 @@ describe('sweepingSliderSize', () => {
   it('is as wide as its widest row and its border', () => {
     const title = 'Line 2/6 · Round 1/3 — press Space to divide the stalks'
     const bar = `▕${'░'.repeat(47)}▏`
-    const heaps = sliderHeaps(49, { settled: false, glyph: '⠋' })
+    const heaps = sliderHeaps(49, {
+      settled: false,
+      leftGlyph: '⠋',
+      rightGlyph: '⠋',
+    })
     expect(sweepingSliderSize(firstRound).columns).toBe(
       Math.max(textWidth(title), textWidth(bar), textWidth(heaps)) + 2,
     )

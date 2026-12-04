@@ -117,7 +117,7 @@ const shownHeaps = (stalks: number, pick: number): string =>
   sliderHeaps(stalks, {
     settled: true,
     leftHeap: pick,
-    rightHeap: stalks - pick,
+    rightHeap: stalks - 1 - pick,
   })
 
 describe('the Viewer as it opens', () => {

@@ -31,10 +31,10 @@ export function keptViewerTitle(title: string, divinedAt: string): string {
 }
 
 /**
- * The Query box's placeholder while it is empty. Today's is `Enter your
- * query for the oracle.`
+ * The Query box's placeholder while it is empty, the Record form's too.
+ * Today's is `Enter your query for the oracle.`
  */
-export const queryPlaceholder = 'Enter your Query.'
+export const queryPlaceholder = 'Enter your Query for the oracle.'
 
 /**
  * The footer's bottom line while the Query is typed. Today's is `Type your
@@ -109,24 +109,27 @@ export function sliderTitle(line: LinePosition, round: 1 | 2 | 3): string {
 /**
  * The row under the settling slider. While it moves, each heap shows a
  * turning glyph, never a number: `Stalks: 49 | Left Heap:  ⠋ | Right Heap:
- *  ⠋ | Hung Stalk: 1`; once it settles, the Pick's heaps: `Stalks: 49 |
- * Left Heap: 24 | Right Heap: 25 | Hung Stalk: 1`. The Right Heap still
- * holds the Hung Stalk, as the ledger's 右 Heap column does. Today's reads
- * `… | Right Heap: 24 + 1 suspended`.
+ *  ⠋ + 1 Hung Stalk`; once it settles, the Pick's heaps, the Right Heap
+ * without the Hung Stalk: `Stalks: 49 | Left Heap: 24 | Right Heap: 24 + 1
+ * Hung Stalk`. Today's names the Hung Stalk `suspended`.
  */
 export function sliderHeaps(
   stalks: number,
   heaps:
-    | { readonly settled: false; readonly glyph: string }
+    | {
+        readonly settled: false
+        readonly leftGlyph: string
+        readonly rightGlyph: string
+      }
     | {
         readonly settled: true
         readonly leftHeap: number
         readonly rightHeap: number
       },
 ): string {
-  const left = heaps.settled ? String(heaps.leftHeap) : heaps.glyph
-  const right = heaps.settled ? String(heaps.rightHeap) : heaps.glyph
-  return `Stalks: ${String(stalks)} | Left Heap: ${left.padStart(2)} | Right Heap: ${right.padStart(2)} | Hung Stalk: 1`
+  const left = heaps.settled ? String(heaps.leftHeap) : heaps.leftGlyph
+  const right = heaps.settled ? String(heaps.rightHeap) : heaps.rightGlyph
+  return `Stalks: ${String(stalks)} | Left Heap: ${left.padStart(2)} | Right Heap: ${right.padStart(2)} + 1 Hung Stalk`
 }
 
 /**
@@ -220,33 +223,29 @@ export interface ConfirmationWording {
   readonly prompt: string
 }
 
+/** The line saying where `Y` goes in the two boxes that discard. */
+const discardsAndQuits = 'Confirming will discard it and quit.'
+
 /**
  * Asked before quitting at the Query box once a Query is typed that is not
  * blank, so a stray `Escape` never loses it. Today's asks the playback's
  * question here too.
  */
 export const leaveQuery: ConfirmationWording = {
-  title: 'Leave this Query?',
-  body: [
-    'The Query typed has not been cast.',
-    'Confirming quits and keeps nothing.',
-  ],
-  prompt: 'Press Y to quit · N to go on typing',
+  title: 'Discard this Query?',
+  body: ['The Query typed has not been cast.', discardsAndQuits],
+  prompt: 'Press Y to discard · N to keep typing',
 }
 
 /**
  * Asked before quitting while the Casting plays back. Today's reads
- * `Discard this consultation?`, `The cast in progress has not been
- * saved.`, `Confirming will discard it and quit.` and `Press Y to discard ·
- * N to keep casting`.
+ * `Discard this consultation?` and `The cast in progress has not been
+ * saved.` above the same last two lines.
  */
 export const abandonCasting: ConfirmationWording = {
-  title: 'Abandon this Casting?',
-  body: [
-    'The Casting in progress will not be kept.',
-    'Confirming quits and keeps nothing.',
-  ],
-  prompt: 'Press Y to quit · N to go on',
+  title: 'Discard this Consultation?',
+  body: ['The Casting in progress has not been kept.', discardsAndQuits],
+  prompt: 'Press Y to discard · N to keep casting',
 }
 
 /**
@@ -267,8 +266,8 @@ export const discardConsultation: ConfirmationWording = {
  * `Escape` returns to Home wherever it would otherwise quit, so the screen
  * says so. Its key lines are the ones above and below, `Esc` named by
  * `keyHintsEscapingTo`; a confirmation `Escape` opens changes only the line
- * saying where `Y` goes, and a prompt's `quit`. One that `Ctrl+C` or a
- * `SIGINT` opens keeps the wording above, as those quit Home too.
+ * saying where `Y` goes. One that `Ctrl+C` or a `SIGINT` opens keeps the
+ * wording above, as those quit Home too.
  */
 
 /** Where `Escape` goes where it would end the screen: `quit`, or Home. */
@@ -283,24 +282,19 @@ export function keyHintsEscapingTo(keyHints: string, to: EscapeTo): string {
   return keyHints.replace(/\bEsc(:?) quit\b/u, `Esc$1 ${to}`)
 }
 
+/** `discardsAndQuits`, in a box `Escape` opened on a screen Home opened. */
+const discardsAndReturnsHome = 'Confirming will discard it and return to Home.'
+
 /** `leaveQuery`, opened by `Escape` on a screen Home opened. */
 export const leaveQueryToHome: ConfirmationWording = {
   ...leaveQuery,
-  body: [
-    ...leaveQuery.body.slice(0, -1),
-    'Confirming returns to Home and keeps nothing.',
-  ],
-  prompt: 'Press Y to leave · N to go on typing',
+  body: [...leaveQuery.body.slice(0, -1), discardsAndReturnsHome],
 }
 
 /** `abandonCasting`, opened by `Escape` on a screen Home opened. */
 export const abandonCastingToHome: ConfirmationWording = {
   ...abandonCasting,
-  body: [
-    ...abandonCasting.body.slice(0, -1),
-    'Confirming returns to Home and keeps nothing.',
-  ],
-  prompt: 'Press Y to leave · N to go on',
+  body: [...abandonCasting.body.slice(0, -1), discardsAndReturnsHome],
 }
 
 /** `discardConsultation`, opened by `Escape` on a screen Home opened. */

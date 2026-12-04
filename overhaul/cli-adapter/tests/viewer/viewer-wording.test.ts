@@ -117,23 +117,23 @@ describe('the footer', () => {
 describe('the confirmations', () => {
   it('asks before leaving a typed Query', () => {
     expect(leaveQuery).toEqual({
-      title: 'Leave this Query?',
+      title: 'Discard this Query?',
       body: [
         'The Query typed has not been cast.',
-        'Confirming quits and keeps nothing.',
+        'Confirming will discard it and quit.',
       ],
-      prompt: 'Press Y to quit · N to go on typing',
+      prompt: 'Press Y to discard · N to keep typing',
     })
   })
 
   it('asks before abandoning a Casting in progress', () => {
     expect(abandonCasting).toEqual({
-      title: 'Abandon this Casting?',
+      title: 'Discard this Consultation?',
       body: [
-        'The Casting in progress will not be kept.',
-        'Confirming quits and keeps nothing.',
+        'The Casting in progress has not been kept.',
+        'Confirming will discard it and quit.',
       ],
-      prompt: 'Press Y to quit · N to go on',
+      prompt: 'Press Y to discard · N to keep casting',
     })
   })
 
@@ -157,7 +157,7 @@ describe('the Query box', () => {
   })
 
   it('reads the placeholder and the hint in the glossary’s terms', () => {
-    expect(queryPlaceholder).toBe('Enter your Query.')
+    expect(queryPlaceholder).toBe('Enter your Query for the oracle.')
     expect(queryHint).toBe('Type your Query and press Enter.')
   })
 
@@ -201,20 +201,20 @@ describe('the settling slider', () => {
   })
 
   it('shows a turning glyph in each heap while it moves, never a number', () => {
-    expect(sliderHeaps(49, { settled: false, glyph: '⠋' })).toBe(
-      'Stalks: 49 | Left Heap:  ⠋ | Right Heap:  ⠋ | Hung Stalk: 1',
-    )
+    expect(
+      sliderHeaps(49, { settled: false, leftGlyph: '⠋', rightGlyph: '⠋' }),
+    ).toBe('Stalks: 49 | Left Heap:  ⠋ | Right Heap:  ⠋ + 1 Hung Stalk')
   })
 
   it('shows the Pick’s heaps once settled, the Right Heap holding the Hung Stalk', () => {
     expect(
-      sliderHeaps(49, { settled: true, leftHeap: 24, rightHeap: 25 }),
-    ).toBe('Stalks: 49 | Left Heap: 24 | Right Heap: 25 | Hung Stalk: 1')
+      sliderHeaps(49, { settled: true, leftHeap: 24, rightHeap: 24 }),
+    ).toBe('Stalks: 49 | Left Heap: 24 | Right Heap: 24 + 1 Hung Stalk')
   })
 
   it('pads a one-digit heap to two columns, as a glyph is', () => {
-    expect(sliderHeaps(49, { settled: true, leftHeap: 3, rightHeap: 46 })).toBe(
-      'Stalks: 49 | Left Heap:  3 | Right Heap: 46 | Hung Stalk: 1',
+    expect(sliderHeaps(49, { settled: true, leftHeap: 3, rightHeap: 45 })).toBe(
+      'Stalks: 49 | Left Heap:  3 | Right Heap: 45 + 1 Hung Stalk',
     )
   })
 
@@ -223,7 +223,11 @@ describe('the settling slider', () => {
       textWidth(
         sliderHeaps(44, { settled: true, leftHeap: 20, rightHeap: 24 }),
       ),
-    ).toBe(textWidth(sliderHeaps(44, { settled: false, glyph: '⠙' })))
+    ).toBe(
+      textWidth(
+        sliderHeaps(44, { settled: false, leftGlyph: '⠙', rightGlyph: '⠏' }),
+      ),
+    )
   })
 })
 

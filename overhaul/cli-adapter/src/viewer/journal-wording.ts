@@ -270,7 +270,7 @@ export const recordTitle = 'Record a Consultation'
 /**
  * The form's field labels, in `Tab` order (CLI manual, section 6.8). The
  * Query field is the casting Viewers' Query box, its placeholder
- * `Enter your Query.` and its paste rule shared.
+ * `queryPlaceholder` and its paste rule shared.
  */
 export const recordLabels = {
   query: 'Query',
