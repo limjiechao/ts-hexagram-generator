@@ -782,16 +782,16 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-036: The casting screens' details
 
-- Status: in-progress
+- Status: done-on-matters
 - Phase: 4c
-- Licensed by: R-618, R-620, R-556, R-557, R-564, R-569, R-663, R-667, R-668; `docs/reviews/2026-12-02-ui-parity-audit.md`
+- Licensed by: R-618, R-620, R-556, R-557, R-564, R-569, R-663, R-667, R-668, R-669, R-670; `docs/reviews/2026-12-02-ui-parity-audit.md`
 - Scope: The audit's casting rows, as corrected: the Query placeholder; the leave-Query box's wording (the legacy app asks too, with its playback's box; audit C8 is wrong); the initial scroll; the heaps row's `+ 1 Hung Stalk` (C12: licensed by R-556 Q-18 A, revisited); the spinners; the progress count, the whole ledger waiting with it; the typed box's heading, blank rows and refusal row (C16: the digits are already on the prompt row); the key line while keeping, kept and listed (C18: licensed by R-556 Q-9 and R-564); the abandon wording, keeping the two variants by opening key (R-663); the fold of R-557 into §6.1.
 - Tier-A surface: wording; manual §6.1 and the preamble.
 - Free to choose: R-667 Q-13 and R-668: how the Query stage omits `follow`; how the count is deferred (one rule for Virtual and Physical; the flow functions preferably unchanged); the moving heaps' shape; how the typed box's blank rows give way; whether the Home variants are built from the base constants; private names; comment wording; test helpers. Each line of wording defined once; `ConfirmationWording` keeps its shape; box heights from `confirmationRows`; the Clock read stays at the 18th Pick.
 - Acceptance: `test -f overhaul/cli-adapter/tests/viewer/casting-details.test.tsx && pnpm type:check && pnpm lint:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/viewer/casting-details.test.tsx tests/viewer/viewer-wording.test.ts tests/viewer/escape-home.test.tsx tests/viewer/confirmation.test.tsx tests/viewer/settling-slider.test.tsx tests/viewer/sweeping-slider.test.tsx tests/viewer/typed-pick.test.tsx tests/viewer/query-box.test.tsx tests/viewer/query-block.test.tsx tests/viewer/record-form.test.tsx tests/viewer/automatic-viewer.test.tsx tests/viewer/virtual-viewer.test.tsx tests/viewer/virtual-flow.test.ts tests/viewer/physical-flow.test.ts tests/viewer/manual.test.tsx tests/viewer/line-retraction.test.tsx tests/viewer/physical-help.test.tsx tests/viewer/physical-short-terminal.test.tsx tests/viewer/random.test.tsx tests/viewer/interactive.test.tsx tests/viewer/manual-run.test.tsx tests/viewer/screen-crash.test.tsx`
 - Slices: (1) behaviour: the initial scroll and the Round count (R-667 Q-4, Q-7; R-668); (2) wording and drawing: the placeholder, both boxes, the heaps row, the spinners, the typed box, §6.1 and the preamble.
-- Open questions: Q-M-036-2, -3, -10 and -14 with the owner.
-- Commits: slice 1 626abb8, a27bd24, fd2a060, 8db43cb (the initial scroll and the Round count)
+- Open questions: none (R-669). The Query cursor's blink is recorded for a later Matter (R-669 Q-10 B).
+- Commits: slice 1 626abb8, a27bd24, fd2a060, 8db43cb (the initial scroll and the Round count); slice 2 58a4a07, db74213, a4f263e, 0baf976 (the wording and drawing)
 
 ### M-037: The Journal browser's details
 
