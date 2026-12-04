@@ -816,7 +816,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 - Free to choose: R-676 Q-17 A.
 - Acceptance: `test -f overhaul/cli-adapter/tests/viewer/physical-details.test.tsx && pnpm type:check && pnpm lint:check && pnpm format:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/viewer/physical-details.test.tsx tests/viewer/manual.test.tsx tests/viewer/manual-run.test.tsx tests/viewer/physical-help.test.tsx tests/viewer/physical-short-terminal.test.tsx tests/viewer/physical-flow.test.ts tests/viewer/line-retraction.test.tsx tests/viewer/viewer-wording.test.ts tests/viewer/escape-home.test.tsx tests/viewer/home-handoff.test.tsx tests/viewer/query-block.test.tsx tests/viewer/casting-details.test.tsx tests/viewer/screen-crash.test.tsx tests/viewer/playground-panes.test.tsx tests/commands/root-script-full-screen.test.ts`. Slices: 1, the form; 2, the help.
 - Open questions: none (R-678: the quotation places left empty for a later Matter; the glossary's terms only, 周易 named, "Hang one"; budget 1,000 to 1,400, stop at 1,400).
-- Commits: none yet
+- Commits: slice 1 bb00c2d, b1c6109, d658b62, 5b90dda (the form)
 
 ### M-039: Direct tests of `processIo` and `journalFolder()`
 
