@@ -10,7 +10,6 @@ import {
   physicalHelpLines,
   physicalHelpTitle,
   progressLine,
-  roundResolvedLines,
   stripText,
   transcriptionTitle,
 } from '#src/viewer/viewer-wording.js'
@@ -20,8 +19,6 @@ import { CTRL_C, CTRL_R, ENTER, ESCAPE, TAB } from '../support/keystrokes.js'
 import { xZhiXCounts, xZhiXRound } from '../support/physical-casting.js'
 import {
   beginTranscribing,
-  commitRound,
-  formsReady,
   mountPhysicalViewer,
   physicalConfirmationShown,
   roundAwaitedShown,
@@ -92,7 +89,7 @@ describe('the flow’s help event', () => {
     ).toEqual(transcribing(false))
   })
 
-  it('opens nothing while a resolved Round is shown', () => {
+  it('opens it while a resolved Round is shown', () => {
     const resolved: PhysicalState = {
       stage: {
         stage: 'round resolved',
@@ -108,9 +105,10 @@ describe('the flow’s help event', () => {
       },
       confirming: 'none',
     }
-    expect(nextPhysicalState(resolved, { event: 'help', open: true })).toEqual(
-      resolved,
-    )
+    expect(nextPhysicalState(resolved, { event: 'help', open: true })).toEqual({
+      ...resolved,
+      stage: { ...resolved.stage, helpOpen: true },
+    })
   })
 
   it('opens nothing while a confirmation is open', () => {
@@ -206,25 +204,6 @@ describe('opening and closing the help overlay', () => {
     screen.stdin.write('Will it?')
     await waitFor(() => expect(screen.plain()).toContain('Will it?'))
     expect(screen.plain()).not.toContain(physicalHelpTitle)
-    expect(screen.onHelpReady).not.toHaveBeenCalled()
-  })
-
-  it('does not open while a resolved Round is shown', async () => {
-    const screen = await mountPhysicalViewer()
-    screen.stdin.write(query)
-    await waitFor(() => expect(screen.plain()).toContain(query))
-    vi.useFakeTimers({
-      toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
-    })
-    screen.stdin.write(ENTER)
-    await formsReady(screen, 1)
-    await commitRound(screen, xZhiXCounts(1))
-    await waitFor(() => expect(screen.plain()).toContain(roundResolvedLines[0]))
-    await yieldMacrotask()
-    screen.stdin.write('?')
-    await yieldMacrotask()
-    expect(screen.plain()).not.toContain(physicalHelpTitle)
-    expect(screen.plain()).toContain(roundResolvedLines[0])
     expect(screen.onHelpReady).not.toHaveBeenCalled()
   })
 })

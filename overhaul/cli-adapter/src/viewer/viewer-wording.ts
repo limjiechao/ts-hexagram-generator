@@ -391,16 +391,20 @@ export const virtualKeyHints = {
 export const physicalViewerTitle = 'Consultation · Physical Division'
 
 /**
- * The Transcription form's first row: `Line 2/6 · Round 3/3 — transcribe
- * the four counts`. Today's is `Line 2/6 · Cast 3/3 · Step 1/4`, which
- * names a Round by a word the glossary avoids; the step it named is shown
- * by the dots beside the diagram alone.
+ * The Transcription form's first row begins `Line 2/6 · Round 3/3` and
+ * ends with `transcriptionStep`: `Line 2/6 · Round 3/3 · Step 1/4`, as
+ * the legacy form's, which named a Round by a word the glossary avoids.
  */
 export function transcriptionTitle(
   line: LinePosition,
   round: 1 | 2 | 3,
 ): string {
-  return roundHeading(line, round, 'transcribe the four counts')
+  return roundName(line, round)
+}
+
+/** The title's end: ` · Step 3/4`, the count focused, 1 to 4. */
+export function transcriptionStep(step: number): string {
+  return ` · Step ${String(step)}/4`
 }
 
 /** The four counts of a Transcription, as the form names its fields. */
@@ -411,27 +415,26 @@ export type CountName =
   | 'remainderRight'
 
 /**
- * The prompt beside the diagram for the count being typed. Today's ask
- * `How many piles of 4 stalks in the LEFT heap?` and `How many leftover
- * stalks in the LEFT heap?`; a leftover is a Remainder.
+ * The prompt beside the diagram for the count being typed, as the legacy
+ * form's, except that its leftover is a Remainder.
  */
 export const countPrompts: Readonly<Record<CountName, string>> = {
-  pilesLeft: 'How many piles of four in the left heap?',
-  remainderLeft: 'What Remainder is left in the left heap?',
-  pilesRight: 'How many piles of four in the right heap?',
-  remainderRight: 'What Remainder is left in the right heap?',
+  pilesLeft: 'How many piles of 4 stalks in the LEFT heap?',
+  remainderLeft: 'What Remainder is left in the LEFT heap?',
+  pilesRight: 'How many piles of 4 stalks in the RIGHT heap?',
+  remainderRight: 'What Remainder is left in the RIGHT heap?',
 }
 
 /**
- * The dim hint under the prompt: `(0 to 12)` for a pile count, the
- * Round's stalks divided by four and rounded down, and `(1 to 4)` for a
- * Remainder. Today's reads `(valid 0 to 12)`. A hint, never a check: the
+ * The dim hint under the prompt: `(valid 0 to 12)` for a pile count, the
+ * Round's stalks divided by four and rounded down, and `(valid 1 to 4)`
+ * for a Remainder, as the legacy form's. A hint, never a check: the
  * checks are ADR-0011's alone.
  */
 export function countRange(count: CountName, stalks: number): string {
   return count === 'pilesLeft' || count === 'pilesRight'
-    ? `(0 to ${String(Math.floor(stalks / 4))})`
-    : '(1 to 4)'
+    ? `(valid 0 to ${String(Math.floor(stalks / 4))})`
+    : '(valid 1 to 4)'
 }
 
 /**
@@ -515,8 +518,7 @@ export type StripState =
  *   Line's third Round `✓ Pick 21. The Line Value is 9.` Today's: `→
  *   next cast: 44 unparted`.
  *
- * Today's strip also ends `Shift+Tab: go back` on the right; the key
- * hints carry it instead.
+ * `goBackHint` sits on the strip's last row, apart from its text.
  */
 export function stripText(state: StripState): string {
   switch (state.strip) {
@@ -544,6 +546,13 @@ export function stripText(state: StripState): string {
     }
   }
 }
+
+/**
+ * On the strip's last row, at the form's right edge, in every state but a
+ * resolved Round's: the last row, since a check's text may take two. As
+ * the legacy form's.
+ */
+export const goBackHint = 'Shift+Tab: go back'
 
 /** The marks that carry a failure and a pass in both colour modes. */
 const failed = '✗'
@@ -579,14 +588,18 @@ export function missingStalksValue(
 }
 
 /**
- * Beside the diagram while a resolved Round is shown. Today's reads
- * `Resolved.` and `Enter to advance (or wait 2.5 s)`; the wait is now
- * `--manual-reveal-ms`'s, so no time is named.
+ * Beside the diagram while a resolved Round is shown, `roundResolvedWait`
+ * under it. As the legacy form's.
  */
-export const roundResolvedLines: readonly string[] = [
-  'Round resolved.',
-  'Press Enter to go on, or wait.',
-]
+export const roundResolved = 'Resolved.'
+
+/**
+ * The resolved Round's second line, naming the run's `--manual-reveal-ms`
+ * in seconds, in the fewest digits: `Enter to advance (or wait 2.5 s)`.
+ */
+export function roundResolvedWait(revealMs: number): string {
+  return `Enter to advance (or wait ${String(revealMs / 1000)} s)`
+}
 
 /**
  * Below the tabs in place of the form while the terminal is under 34 rows
@@ -641,26 +654,27 @@ export const physicalHelpLines: readonly string[] = [
 export const physicalHelpHints =
   '↑↓ scroll · PgUp/PgDn page · g/G ends · ? or Esc close'
 
-/** The footer's key hints while the user transcribes, one line each. */
+/**
+ * The footer's key hints while the user transcribes, one line each, in the
+ * legacy form's layout. None names `<` and `>`, which still pan the form.
+ */
 export const physicalKeyHints = {
   /**
    * While the form awaits the four counts and `lineRetraction` gives no
-   * Line.
-   * Today's reads `Enter: commit   Tab/Shift+Tab: field   Esc: quit
-   * Ctrl+C: quit   · ?: help`.
+   * Line. As the legacy form's.
    */
   transcribing:
-    'Enter: commit   Tab/Shift+Tab: count   ?: help   </>: pan   Esc: quit   Ctrl+C: quit',
+    'Enter: commit   Tab/Shift+Tab: field   Esc: quit   Ctrl+C: quit   · ?: help',
   /**
    * While the form awaits the four counts and `lineRetraction` gives a
    * Line: the incomplete Line, or the Line just completed. Never while a
-   * resolved Round is shown. Today's appends `· Ctrl+R rewind line`, a
-   * word the glossary avoids.
+   * resolved Round is shown. The legacy form's `rewind line` used a word
+   * the glossary avoids.
    */
   retractable:
-    'Enter: commit   Tab/Shift+Tab: count   Ctrl+R: retract Line   ?: help   </>: pan   Esc: quit   Ctrl+C: quit',
-  /** While a resolved Round is shown. New. */
-  resolved: 'Enter: go on   Esc: quit   Ctrl+C: quit',
+    'Enter: commit   Tab/Shift+Tab: field   Esc: quit   Ctrl+C: quit   · Ctrl+R retract Line   · ?: help',
+  /** While a resolved Round is shown, `?` opening the help. */
+  resolved: 'Enter: advance   Esc: quit   Ctrl+C: quit   · ?: help',
   /** While the notice that the terminal is too short is shown. New. */
   tooShort: 'Esc: quit   Ctrl+C: quit',
 } as const

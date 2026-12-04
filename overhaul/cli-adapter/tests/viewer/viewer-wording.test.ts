@@ -25,13 +25,15 @@ import {
   progressLine,
   queryHint,
   queryPlaceholder,
-  roundResolvedLines,
+  roundResolved,
+  roundResolvedWait,
   sliderHeaps,
   sliderTitle,
   stripText,
   sweepingSliderTitle,
   tabLabels,
   tooShortNotice,
+  transcriptionStep,
   transcriptionTitle,
   typedPickHeading,
   typedRevealHeading,
@@ -279,36 +281,32 @@ describe('hexagram-manual’s own strings', () => {
     expect(physicalViewerTitle).toBe('Consultation · Physical Division')
   })
 
-  it('titles the Transcription form by the Round and what to do', () => {
-    expect(transcriptionTitle(2, 3)).toBe(
-      'Line 2/6 · Round 3/3 — transcribe the four counts',
-    )
-    expect(transcriptionTitle(1, 1)).toBe(
-      'Line 1/6 · Round 1/3 — transcribe the four counts',
-    )
-    expect(transcriptionTitle(6, 2)).toBe(
-      'Line 6/6 · Round 2/3 — transcribe the four counts',
-    )
+  it('titles the Transcription form by the Round, then the step', () => {
+    expect(transcriptionTitle(2, 3)).toBe('Line 2/6 · Round 3/3')
+    expect(transcriptionTitle(1, 1)).toBe('Line 1/6 · Round 1/3')
+    expect(transcriptionTitle(6, 2)).toBe('Line 6/6 · Round 2/3')
+    expect(transcriptionStep(1)).toBe(' · Step 1/4')
+    expect(transcriptionStep(4)).toBe(' · Step 4/4')
   })
 
-  it('asks for each count in the glossary’s terms', () => {
+  it('asks for each count as the legacy form did, a Remainder by its term', () => {
     expect(countPrompts).toEqual({
-      pilesLeft: 'How many piles of four in the left heap?',
-      remainderLeft: 'What Remainder is left in the left heap?',
-      pilesRight: 'How many piles of four in the right heap?',
-      remainderRight: 'What Remainder is left in the right heap?',
+      pilesLeft: 'How many piles of 4 stalks in the LEFT heap?',
+      remainderLeft: 'What Remainder is left in the LEFT heap?',
+      pilesRight: 'How many piles of 4 stalks in the RIGHT heap?',
+      remainderRight: 'What Remainder is left in the RIGHT heap?',
     })
   })
 
   it.each([
-    ['pilesLeft', 49, '(0 to 12)'],
-    ['pilesRight', 49, '(0 to 12)'],
-    ['pilesLeft', 44, '(0 to 11)'],
-    ['pilesRight', 40, '(0 to 10)'],
-    ['pilesLeft', 36, '(0 to 9)'],
-    ['pilesRight', 32, '(0 to 8)'],
-    ['remainderLeft', 49, '(1 to 4)'],
-    ['remainderRight', 32, '(1 to 4)'],
+    ['pilesLeft', 49, '(valid 0 to 12)'],
+    ['pilesRight', 49, '(valid 0 to 12)'],
+    ['pilesLeft', 44, '(valid 0 to 11)'],
+    ['pilesRight', 40, '(valid 0 to 10)'],
+    ['pilesLeft', 36, '(valid 0 to 9)'],
+    ['pilesRight', 32, '(valid 0 to 8)'],
+    ['remainderLeft', 49, '(valid 1 to 4)'],
+    ['remainderRight', 32, '(valid 1 to 4)'],
   ] as const)(
     'hints the range of %s at %i stalks: %s',
     (count, stalks, hint) => {
@@ -332,11 +330,10 @@ describe('hexagram-manual’s own strings', () => {
     })
   })
 
-  it('reads the lines beside a resolved Round, naming no time', () => {
-    expect(roundResolvedLines).toEqual([
-      'Round resolved.',
-      'Press Enter to go on, or wait.',
-    ])
+  it('reads the lines beside a resolved Round, naming the run’s wait', () => {
+    expect(roundResolved).toBe('Resolved.')
+    expect(roundResolvedWait(2500)).toBe('Enter to advance (or wait 2.5 s)')
+    expect(roundResolvedWait(3000)).toBe('Enter to advance (or wait 3 s)')
   })
 
   it('names the rows a too-short terminal has and the 34 it needs', () => {
@@ -364,10 +361,10 @@ describe('hexagram-manual’s own strings', () => {
   it('reads the key hints while the user transcribes', () => {
     expect(physicalKeyHints).toEqual({
       transcribing:
-        'Enter: commit   Tab/Shift+Tab: count   ?: help   </>: pan   Esc: quit   Ctrl+C: quit',
+        'Enter: commit   Tab/Shift+Tab: field   Esc: quit   Ctrl+C: quit   · ?: help',
       retractable:
-        'Enter: commit   Tab/Shift+Tab: count   Ctrl+R: retract Line   ?: help   </>: pan   Esc: quit   Ctrl+C: quit',
-      resolved: 'Enter: go on   Esc: quit   Ctrl+C: quit',
+        'Enter: commit   Tab/Shift+Tab: field   Esc: quit   Ctrl+C: quit   · Ctrl+R retract Line   · ?: help',
+      resolved: 'Enter: advance   Esc: quit   Ctrl+C: quit   · ?: help',
       tooShort: 'Esc: quit   Ctrl+C: quit',
     })
   })

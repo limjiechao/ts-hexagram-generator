@@ -13,12 +13,15 @@ import {
   countPrompts,
   countRange,
   diagramLabels,
+  goBackHint,
   missingStalksValue,
   physicalHelpHints,
   physicalHelpLines,
   physicalHelpTitle,
-  roundResolvedLines,
+  roundResolved,
+  roundResolvedWait,
   stripText,
+  transcriptionStep,
   transcriptionTitle,
   type CountName,
   type StripState,
@@ -35,7 +38,8 @@ import {
  * box pans with `<` and `>` on a terminal narrower than its natural width,
  * as today. It draws the same rows whether the counts are being typed or
  * the Round is resolved; while resolved the cards are highlighted and the
- * prompt gives way to `roundResolvedLines`.
+ * prompt gives way to `roundResolved`. As the legacy form's, the body is
+ * centred in a wider box and the title on its own.
  */
 
 export interface TranscriptionFormProps {
@@ -47,6 +51,8 @@ export interface TranscriptionFormProps {
   readonly resolved: boolean
   readonly innerColumns: number
   readonly pan: number
+  /** The run's `--manual-reveal-ms`, which a resolved Round names. */
+  readonly revealMs: number
   readonly colour: boolean
   /**
    * Whether the form hears keys: false while a confirmation or the help
@@ -71,7 +77,8 @@ export interface TranscriptionFormProps {
  * anything else typing nothing; `Backspace` and `Forward-Delete`; `Tab`
  * and `Shift+Tab`; `Enter`; `Ctrl+R`; `?`. It leaves every other key to
  * the screen, so `↑`, `↓` and the rest scroll the ledger and `<` and `>`
- * pan the form. While the Round is shown resolved it hears `Enter` alone.
+ * pan the form. While the Round is shown resolved it hears `Enter` and `?`
+ * alone.
  */
 export function TranscriptionForm(props: TranscriptionFormProps): ReactElement {
   const { resolved, innerColumns, pan, colour, active } = props
@@ -81,7 +88,10 @@ export function TranscriptionForm(props: TranscriptionFormProps): ReactElement {
         props.onEnter()
         return
       }
-      if (resolved) return
+      if (resolved) {
+        if (input === '?' && !key.ctrl && !key.meta) props.onHelp()
+        return
+      }
       // The cursor always sits at the end of the count, so Forward-Delete
       // has nothing after it to take and takes the digit before it.
       if (key.backspace || key.delete) {
@@ -117,7 +127,9 @@ export function TranscriptionForm(props: TranscriptionFormProps): ReactElement {
     strip: props.strip,
     resolved,
     cursor: active && !resolved,
+    revealMs: props.revealMs,
     tones: tonesFor(colour),
+    contentColumns,
   })
   return (
     <Box
@@ -157,23 +169,27 @@ export function countedStalks(draft: TranscriptionDraft): number {
 }
 
 /**
- * The escape codes the form's rows carry. Without colour a failure and a
- * pass are bold alone, their `✗` and `✓` marking them (ADR-0010); dim and
- * inverse carry no colour, so they stay.
+ * The escape codes the form's rows carry, the legacy form's: a typed count
+ * bold bright white, a computed value cyan, a failure and a pass bright
+ * red and green. Without colour a count, a failure and a pass are bold
+ * alone, their `✗` and `✓` marking the last two (ADR-0010), and a computed
+ * value plain; dim and inverse carry no colour, so they stay.
  */
 interface Tones {
   readonly failing: string
   readonly passing: string
-  readonly bold: string
+  readonly typed: string
+  readonly computed: string
   readonly dim: string
   readonly inverse: string
   readonly reset: string
 }
 
 const tonesFor = (colour: boolean): Tones => ({
-  failing: colour ? '\u001B[1;31m' : '\u001B[1m',
-  passing: colour ? '\u001B[1;32m' : '\u001B[1m',
-  bold: '\u001B[1m',
+  failing: colour ? '\u001B[1;91m' : '\u001B[1m',
+  passing: colour ? '\u001B[1;92m' : '\u001B[1m',
+  typed: colour ? '\u001B[1;97m' : '\u001B[1m',
+  computed: colour ? '\u001B[36m' : '',
   dim: '\u001B[2m',
   inverse: '\u001B[7m',
   reset: '\u001B[0m',
@@ -216,25 +232,37 @@ interface FormContent {
   readonly resolved: boolean
   /** Whether the focused count shows the cursor. */
   readonly cursor: boolean
+  readonly revealMs: number
   readonly tones: Tones
+  /** The columns inside the border the body is centred in. */
+  readonly contentColumns: number
 }
 
 /**
- * The form's rows inside its border, each as wide as its natural size: the
- * title, the Round's stalks branching into the two heap cards with the
- * right pane beside them, the join into the counted stalks and the gauge,
- * and the strip.
+ * The form's rows inside its border, each as wide as the wider of its
+ * natural size and the columns inside the border: the title, the Round's
+ * stalks branching into the two heap cards with the right pane beside
+ * them, the join into the counted stalks and the gauge, and the strip.
+ * As the legacy form's, the body is centred in the columns inside the
+ * border and the title on its own, either flush left when it does not
+ * fit, where the form pans as before.
  */
 function transcriptionRows(content: FormContent): readonly string[] {
-  const { round, draft, strip, tones } = content
+  const { round, draft, strip, resolved, tones, contentColumns } = content
   const counted = countedStalks(draft)
   const gauge = gaugeOf(strip)
   const gaugeTone = gaugeToneOf(gauge, tones)
   const cards = cardRows(content)
   const pane = paneRows(content)
-  const rows = [
-    toned(tones.bold, transcriptionTitle(round.line, round.round), tones),
-    '',
+  const naturalColumns = transcriptionFormSize.columns - borderColumns
+  const rowColumns = Math.max(contentColumns, naturalColumns)
+  const centred = (columns: number): string =>
+    ' '.repeat(Math.max(0, Math.floor((contentColumns - columns) / 2)))
+  const bodyPad = centred(naturalColumns)
+  const title =
+    transcriptionTitle(round.line, round.round) +
+    transcriptionStep(countOrder.indexOf(draft.focus) + 1)
+  const body = [
     readoutRow(diagramLabels.roundStalks, String(round.stalks)),
     connectorRow('┌', '┐', '┴'),
     ...cards.map(
@@ -258,18 +286,24 @@ function transcriptionRows(content: FormContent): readonly string[] {
   // strip, longer than they are wide when it names both Remainders, wraps
   // within its rows. A row is never empty, so each is drawn and the form
   // never shrinks.
-  const naturalColumns = transcriptionFormSize.columns - borderColumns
   const stripRows = rowsOf(
     toned(stripTone(strip, tones), stripText(strip), tones),
     naturalColumns,
   )
+  const strips = Array.from(
+    { length: stripRowCount },
+    (_, index) => bodyPad + (stripRows[index] ?? ''),
+  )
+  const last = strips.length - 1
+  if (!resolved)
+    strips[last] =
+      padTo(strips[last] ?? '', rowColumns - goBackHint.length) + goBackHint
   return [
-    ...rows,
-    ...Array.from(
-      { length: stripRowCount },
-      (_, index) => stripRows[index] ?? '',
-    ),
-  ].map((row) => padTo(row, naturalColumns))
+    centred(title.length) + toned(tones.dim, title, tones),
+    '',
+    ...body.map((row) => bodyPad + row),
+    ...strips,
+  ].map((row) => padTo(row, rowColumns))
 }
 
 /**
@@ -392,6 +426,8 @@ function heapCard(
   // opens a tone of its own that would close the highlight early.
   const quiet = (text: string): string =>
     resolved ? text : toned(tones.dim, text, tones)
+  const computed = (value: number): string =>
+    resolved ? String(value) : toned(tones.computed, String(value), tones)
   const field = (label: string, value: string): string =>
     `│${quiet(label.padEnd(labelColumns))}${alignedRight(value, valueColumns)}${' '.repeat(cardInterior - labelColumns - valueColumns)}│`
   const separator = `│  ${'─'.repeat(cardInterior - 4)}  │`
@@ -402,7 +438,7 @@ function heapCard(
     field(`  ${diagramLabels.piles}`, countCell(content, heap.piles)),
     field(`  ${diagramLabels.fours}`, quiet('× 4')),
     separator,
-    field(`  ${diagramLabels.subtotal}`, String(heap.subtotal)),
+    field(`  ${diagramLabels.subtotal}`, computed(heap.subtotal)),
     field(
       `  ${diagramLabels.remainder}`,
       `+ ${countCell(content, heap.remainder)}`,
@@ -411,7 +447,7 @@ function heapCard(
       ? field(`  ${diagramLabels.hungStalk}`, quiet('+ 1'))
       : `│${' '.repeat(cardInterior)}│`,
     separator,
-    field(`  ${diagramLabels.total}`, String(heap.total)),
+    field(`  ${diagramLabels.total}`, computed(heap.total)),
     `└${'─'.repeat(half)}┬${'─'.repeat(cardInterior - 1 - half)}┘`,
   ]
 }
@@ -511,30 +547,35 @@ export function PhysicalHelp(props: PhysicalHelpProps): ReactElement {
 const helpTextRows = transcriptionFormSize.rows - 2 - 2 - 1
 
 /**
- * A count's cell in its card: the digits typed, or `?` while empty; the
- * focused count inverse, a space holding its place while it is empty,
- * except while resolved.
+ * A count's cell in its card: the digits typed, or `?` while empty, in
+ * the typed tone; the focused count inverse, a space holding its place
+ * while it is empty. While resolved each is plain, inside the highlight.
  */
 function countCell(content: FormContent, count: CountName): string {
   const { draft, resolved, tones } = content
   const typed = draft.counts[count]
-  if (resolved || draft.focus !== count) return typed === '' ? '?' : typed
+  if (resolved) return typed === '' ? '?' : typed
+  if (draft.focus !== count)
+    return toned(tones.typed, typed === '' ? '?' : typed, tones)
   return toned(tones.inverse, typed === '' ? ' ' : typed, tones)
 }
 
 /**
- * The right pane beside the cards, as many rows as they have: the prompt
- * for the focused count, its range dim, the count typed so far in its box
- * with the cursor, and one dot for each count, filled up to the focused
- * one. While resolved, `roundResolvedLines` in their place.
+ * The right pane beside the cards, row for row, nothing beside their
+ * headings: the prompt for the focused count beside `Piles`, its
+ * range dim beside `Fours`, the count typed so far in its box from
+ * `Subtotal` to the Hung Stalk's row, and one dot for each count, filled up
+ * to the focused one, beside `Total`. While resolved, `roundResolved` and
+ * `roundResolvedWait` beside `Piles` and `Fours`.
  */
 function paneRows(content: FormContent): readonly string[] {
-  const { round, draft, resolved, cursor, tones } = content
-  if (resolved) return roundResolvedLines
+  const { round, draft, resolved, cursor, revealMs, tones } = content
+  if (resolved) return ['', roundResolved, roundResolvedWait(revealMs)]
   const typed = draft.counts[draft.focus]
   const caret = cursor ? toned(tones.inverse, ' ', tones) : ' '
   const step = countOrder.indexOf(draft.focus)
   return [
+    '',
     countPrompts[draft.focus],
     toned(tones.dim, countRange(draft.focus, round.stalks), tones),
     '',

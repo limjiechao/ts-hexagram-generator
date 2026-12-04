@@ -20,7 +20,7 @@ import {
 } from '#src/viewer/playback-pace.js'
 import {
   progressLine,
-  roundResolvedLines,
+  roundResolved,
   transcriptionTitle,
   type EscapeTo,
 } from '#src/viewer/viewer-wording.js'
@@ -478,7 +478,7 @@ async function resolve(
   taken: number,
 ): Promise<void> {
   await commitRound(screen, xZhiXCounts(taken + 1))
-  await waitFor(() => expect(screen.plain()).toContain(roundResolvedLines[0]))
+  await waitFor(() => expect(screen.plain()).toContain(roundResolved))
 }
 
 describe('the Round count in Physical Division (CLI manual, section 6.5)', () => {

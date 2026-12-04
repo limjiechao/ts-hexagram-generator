@@ -137,10 +137,10 @@ const standalone: Wording = {
   virtualSlider: 'Space: divide   </>: pan   Esc: quit   Ctrl+C: quit',
   virtualTyped: 'Enter: divide   Esc: quit   Ctrl+C: quit',
   physicalTranscribing:
-    'Enter: commit   Tab/Shift+Tab: count   ?: help   </>: pan   Esc: quit   Ctrl+C: quit',
+    'Enter: commit   Tab/Shift+Tab: field   Esc: quit   Ctrl+C: quit   · ?: help',
   physicalRetractable:
-    'Enter: commit   Tab/Shift+Tab: count   Ctrl+R: retract Line   ?: help   </>: pan   Esc: quit   Ctrl+C: quit',
-  physicalResolved: 'Enter: go on   Esc: quit   Ctrl+C: quit',
+    'Enter: commit   Tab/Shift+Tab: field   Esc: quit   Ctrl+C: quit   · Ctrl+R retract Line   · ?: help',
+  physicalResolved: 'Enter: advance   Esc: quit   Ctrl+C: quit   · ?: help',
   physicalTooShort: 'Esc: quit   Ctrl+C: quit',
   readout: 'Tab switch · ↑↓ scroll · </> pan · g/G ends · Esc quit',
   keepFailed: 'r retry · Tab switch · ↑↓ scroll · </> pan · Esc discard',
@@ -182,10 +182,10 @@ const fromHome: Wording = {
   virtualSlider: 'Space: divide   </>: pan   Esc: Home   Ctrl+C: quit',
   virtualTyped: 'Enter: divide   Esc: Home   Ctrl+C: quit',
   physicalTranscribing:
-    'Enter: commit   Tab/Shift+Tab: count   ?: help   </>: pan   Esc: Home   Ctrl+C: quit',
+    'Enter: commit   Tab/Shift+Tab: field   Esc: Home   Ctrl+C: quit   · ?: help',
   physicalRetractable:
-    'Enter: commit   Tab/Shift+Tab: count   Ctrl+R: retract Line   ?: help   </>: pan   Esc: Home   Ctrl+C: quit',
-  physicalResolved: 'Enter: go on   Esc: Home   Ctrl+C: quit',
+    'Enter: commit   Tab/Shift+Tab: field   Esc: Home   Ctrl+C: quit   · Ctrl+R retract Line   · ?: help',
+  physicalResolved: 'Enter: advance   Esc: Home   Ctrl+C: quit   · ?: help',
   physicalTooShort: 'Esc: Home   Ctrl+C: quit',
   readout: 'Tab switch · ↑↓ scroll · </> pan · g/G ends · Esc Home',
   keepFailed: 'r retry · Tab switch · ↑↓ scroll · </> pan · Esc discard',

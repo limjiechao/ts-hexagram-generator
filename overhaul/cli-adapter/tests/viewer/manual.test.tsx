@@ -12,7 +12,8 @@ import {
   missingStalksValue,
   physicalKeyHints,
   progressLine,
-  roundResolvedLines,
+  roundResolved,
+  roundResolvedWait,
   stripText,
   transcriptionTitle,
   type StripState,
@@ -752,7 +753,7 @@ describe('a refused Enter', () => {
     screen.stdin.write(ENTER)
     await yieldMacrotask()
     expect(screen.plain()).toBe(before)
-    expect(screen.plain()).not.toContain(roundResolvedLines[0])
+    expect(screen.plain()).not.toContain(roundResolved)
     expect(screen.plain()).toContain(progressLine(0))
     expect(screen.onRoundReady).toHaveBeenCalledTimes(1)
     expect(screen.steps.build).not.toHaveBeenCalled()
@@ -762,7 +763,7 @@ describe('a refused Enter', () => {
       expect(screen.plain()).toContain(stripText({ strip: 'passes' })),
     )
     screen.stdin.write(ENTER)
-    await waitFor(() => expect(screen.plain()).toContain(roundResolvedLines[0]))
+    await waitFor(() => expect(screen.plain()).toContain(roundResolved))
     // Ink binds the newly drawn stage's keys in a passive effect.
     await yieldMacrotask()
     screen.stdin.write(ENTER)
@@ -817,7 +818,11 @@ describe('a Round committed', () => {
       next: { stalks: 44 },
     })
     const plain = screen.plain()
-    for (const line of roundResolvedLines) expect(plain).toContain(line)
+    for (const line of [
+      roundResolved,
+      roundResolvedWait(defaultPhysicalPace.revealMs),
+    ])
+      expect(plain).toContain(line)
     expect(plain).toContain(transcriptionTitle(1, 1))
     expect(plain).toContain(missingStalksValue(0, 'passing'))
     expect(plain).toContain(progressLine(0))
@@ -838,7 +843,7 @@ describe('a Round committed', () => {
     const screen = await resolvedFirstRound()
     vi.advanceTimersByTime(defaultPhysicalPace.revealMs - 1)
     await yieldMacrotask()
-    expect(screen.plain()).toContain(roundResolvedLines[0])
+    expect(screen.plain()).toContain(roundResolved)
     expect(screen.plain()).toContain(transcriptionTitle(1, 1))
     vi.advanceTimersByTime(1)
     await awaitingRound(screen, 1, 2)
@@ -929,12 +934,12 @@ describe('quitting while a Round is shown resolved (CLI manual, section 6.1)', (
     screen.stdin.write('n')
     await waitFor(() => {
       expect(screen.plain()).not.toContain(abandonCasting.title)
-      expect(screen.plain()).toContain(roundResolvedLines[0])
+      expect(screen.plain()).toContain(roundResolved)
     })
     await yieldMacrotask()
     vi.advanceTimersByTime(defaultPhysicalPace.revealMs - 1)
     await yieldMacrotask()
-    expect(screen.plain()).toContain(roundResolvedLines[0])
+    expect(screen.plain()).toContain(roundResolved)
     expect(screen.plain()).toContain(transcriptionTitle(1, 1))
     vi.advanceTimersByTime(1)
     await awaitingRound(screen, 1, 2)
@@ -1039,10 +1044,10 @@ describe('an Enter that arrives as a confirmation opens', () => {
       expect(screen.plain()).not.toContain(abandonCasting.title),
     )
     expect(screen.plain()).toContain(progressLine(0))
-    expect(screen.plain()).not.toContain(roundResolvedLines[0])
+    expect(screen.plain()).not.toContain(roundResolved)
     await yieldMacrotask()
     screen.stdin.write(ENTER)
-    await waitFor(() => expect(screen.plain()).toContain(roundResolvedLines[0]))
+    await waitFor(() => expect(screen.plain()).toContain(roundResolved))
     // Ink binds the newly drawn stage's keys in a passive effect.
     await yieldMacrotask()
     screen.stdin.write(ENTER)
@@ -1172,22 +1177,22 @@ describe('the screen’s keys while a Round is shown resolved', () => {
     vi.advanceTimersByTime(half)
     // Ink binds the newly drawn stage's keys in a passive effect.
     await yieldMacrotask()
-    expect(screen.plain()).toContain(roundResolvedLines[0])
+    expect(screen.plain()).toContain(roundResolved)
     const resolvedAt = screen.plain()
     screen.stdin.write(ARROW_UP)
     await waitFor(() => expect(screen.plain()).not.toBe(resolvedAt))
-    expect(screen.plain()).toContain(roundResolvedLines[0])
+    expect(screen.plain()).toContain(roundResolved)
     const scrolled = screen.plain()
     await yieldMacrotask()
     screen.stdin.write('>')
     await waitFor(() => expect(screen.plain()).not.toBe(scrolled))
-    expect(screen.plain()).toContain(roundResolvedLines[0])
+    expect(screen.plain()).toContain(roundResolved)
     expect(screen.plain()).toContain(progressLine(0))
     // The keys restart nothing: the rest of the while brings the next Round.
     const rest = defaultPhysicalPace.revealMs - half
     vi.advanceTimersByTime(rest - 1)
     await yieldMacrotask()
-    expect(screen.plain()).toContain(roundResolvedLines[0])
+    expect(screen.plain()).toContain(roundResolved)
     vi.advanceTimersByTime(1)
     await awaitingRound(screen, 1, 2)
     expect(screen.plain()).toContain(progressLine(1))

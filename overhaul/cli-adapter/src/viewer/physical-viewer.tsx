@@ -104,9 +104,10 @@ export interface PhysicalViewerProps {
  * confirmations, retry and endings. Its states are `physical-flow.ts`'s.
  *
  * `Ctrl+R` retracts a Line by `lineRetraction`'s window, and `?` opens the
- * help overlay in the form's place. While the terminal is under
- * `transcriptionMinimumRows` during a Casting, `tooShortNotice` replaces
- * the form, which then hears no key, and nothing transcribed is lost.
+ * help overlay in the form's place, a resolved Round's wait stopping while
+ * it is open. While the terminal is under `transcriptionMinimumRows`
+ * during a Casting, `tooShortNotice` replaces the form, which then hears
+ * no key, and nothing transcribed is lost.
  *
  * Should drawing it throw, it ends with `screen failed` as
  * `hexagram-random`'s does, a keep already running completing first.
@@ -281,7 +282,7 @@ function physicalDivision(
         stage.stage === 'round resolved' ? (
           <RevealWait
             key={`${key} wait`}
-            active={!asking}
+            active={!asking && !helpShown(stage)}
             revealMs={pace.revealMs}
             onShown={() => {
               controls.send({ event: 'round shown' })
@@ -353,6 +354,7 @@ function physicalDivision(
               }}
               innerColumns={columnsInside}
               pan={pan}
+              revealMs={props.pace.revealMs}
               colour={colour}
               active={!asking}
               onTyped={(edit) => {
@@ -386,8 +388,7 @@ function physicalDivision(
 }
 
 /** Whether the help overlay is open in the form's place. */
-const helpShown = (stage: TranscribingStage): boolean =>
-  stage.stage === 'transcribing' && stage.helpOpen
+const helpShown = (stage: TranscribingStage): boolean => stage.helpOpen === true
 
 /**
  * The footer's key hints: `Ctrl+R` offered only while `lineRetraction`'s
@@ -519,8 +520,8 @@ function RoundForm(
 
 /**
  * A resolved Round's wait: `revealMs`, then `onShown`. Stopped by a
- * confirmation and started again, the wait starts again in full. It draws
- * nothing.
+ * confirmation or the help and started again, the wait starts again in
+ * full. It draws nothing.
  */
 function RevealWait(props: {
   readonly active: boolean

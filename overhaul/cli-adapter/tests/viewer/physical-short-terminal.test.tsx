@@ -7,7 +7,7 @@ import {
   physicalHelpTitle,
   physicalKeyHints,
   progressLine,
-  roundResolvedLines,
+  roundResolved,
   stripText,
   tooShortNotice,
   transcriptionTitle,
@@ -208,18 +208,18 @@ describe('while a resolved Round is shown', () => {
     screen.stdin.write(ENTER)
     await formsReady(screen, 1)
     await commitRound(screen, xZhiXCounts(1))
-    await waitFor(() => expect(screen.plain()).toContain(roundResolvedLines[0]))
+    await waitFor(() => expect(screen.plain()).toContain(roundResolved))
     // Most of the while passes before the resize, the rest after it, so a
     // wait drawn again and started afresh by the notice would not be out.
     const before = 1500
     vi.advanceTimersByTime(before)
     await yieldMacrotask()
-    expect(screen.plain()).toContain(roundResolvedLines[0])
+    expect(screen.plain()).toContain(roundResolved)
     screen.resizeTo(100, 28)
     await waitFor(() => {
       for (const row of tooShortNotice(28))
         expect(screen.plain()).toContain(row)
-      expect(screen.plain()).not.toContain(roundResolvedLines[0])
+      expect(screen.plain()).not.toContain(roundResolved)
     })
     vi.advanceTimersByTime(defaultPhysicalPace.revealMs - before)
     await yieldMacrotask()
@@ -232,7 +232,7 @@ describe('while a resolved Round is shown', () => {
     const screen = await mountPhysicalViewer({ pace: { revealMs: 60_000 } })
     await beginTranscribing(screen)
     await commitRound(screen, xZhiXCounts(1))
-    await waitFor(() => expect(screen.plain()).toContain(roundResolvedLines[0]))
+    await waitFor(() => expect(screen.plain()).toContain(roundResolved))
     screen.resizeTo(100, 28)
     await waitFor(() => expect(screen.plain()).toContain(tooShortNotice(28)[0]))
     await yieldMacrotask()
