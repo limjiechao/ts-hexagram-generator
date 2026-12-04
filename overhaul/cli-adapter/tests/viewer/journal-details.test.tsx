@@ -20,6 +20,7 @@ import type { EscapeTo } from '#src/viewer/viewer-wording.js'
 import { plainFrame, renderAt } from '../support/ink-terminal.js'
 import { waitFor, waitForReady, yieldMacrotask } from '../support/ink-waits.js'
 import { ARROW_DOWN, ENTER, ESCAPE } from '../support/keystrokes.js'
+import { inkSectionsFixture } from '../support/readout-cases.js'
 
 // The Journal browser's filter (CLI manual, section 6.7), as the legacy
 // app drew it: a blank row, the filter row, a blank row, the rows below
@@ -37,8 +38,13 @@ import { ARROW_DOWN, ENTER, ESCAPE } from '../support/keystrokes.js'
 // (ADR-0010). The key line starts with the scroll status, `▲ a–b of N ▼`,
 // counting rows; the key line and the bottom line each start one space in.
 //
-// Drawn by ink-testing-library at 80 by 12 to 14, over a listing the test
-// gives, with steps that fail the row if run; no Journal is read and no bin is
+// The words, as the legacy app had them but for `r record`, `Esc` and the
+// Journal's name (CLI manual, section 6.7): the list's key line, an opened
+// Consultation's `Esc back to the Journal`, and the empty Journal's two
+// lines, centred on both axes, the second dim.
+//
+// Drawn by ink-testing-library at 80 or 120 by 12 to 14, over a listing the
+// test gives, with steps that fail the row if run; no Journal is read and no bin is
 // run. Every key waits for a witness (ADR-0012). Every Query, Id and file
 // name is invented.
 
@@ -155,16 +161,18 @@ interface ListOptions {
   readonly colour?: boolean
   readonly escapeTo?: EscapeTo
   readonly rows?: number
+  readonly columns?: number
+  readonly open?: JournalSteps['open']
 }
 
-/** The list over `listing`, or the three rows, at 80 by `rows`. */
+/** The list over `listing`, or the three rows, at `columns` (80) by `rows`. */
 async function listed(options: ListOptions = {}) {
   const onReady = vi.fn()
   const onEnd = vi.fn()
   const screen = await renderAt(
     <JournalBrowser
       listing={options.listing ?? listing}
-      steps={steps}
+      steps={{ ...steps, open: options.open ?? unrun }}
       colour={options.colour ?? true}
       escapeTo={options.escapeTo}
       wrapWidth={80}
@@ -173,7 +181,7 @@ async function listed(options: ListOptions = {}) {
       onRecordDiscarded={vi.fn()}
       onReady={onReady}
     />,
-    80,
+    options.columns ?? 80,
     options.rows ?? 12,
   )
   unmounts.push(screen.unmount)
@@ -569,4 +577,80 @@ describe('the screen: the scroll status', () => {
     expect(screen.plain()).not.toContain('▲')
     expect(screen.lines().at(-1)?.trim()).toBe('')
   })
+})
+
+// --- The wording ----------------------------------------------------------
+
+const listHints = (escape: string): string =>
+  `↑/↓ nav · PgUp/PgDn page · g/G first/last · Enter load · / filter · r record · ^D delete · Esc ${escape}`
+
+describe('the screen: the key line’s words', () => {
+  // 120 columns, so the list's line is not cut at its end.
+  it.each([
+    {
+      shown: listing,
+      escapeTo: 'quit',
+      keyLine: `▲ 1–3 of 3 ▼   ${listHints('quit')}`,
+    },
+    {
+      shown: listing,
+      escapeTo: 'Home',
+      keyLine: `▲ 1–3 of 3 ▼   ${listHints('Home')}`,
+    },
+    { shown: emptyJournal, escapeTo: 'quit', keyLine: 'r record · Esc quit' },
+    { shown: emptyJournal, escapeTo: 'Home', keyLine: 'r record · Esc Home' },
+  ] as const)(
+    'opened to Escape to $escapeTo: " $keyLine"',
+    async ({ shown, escapeTo, keyLine }) => {
+      const screen = await listed({ listing: shown, escapeTo, columns: 120 })
+      await waitFor(() =>
+        expect(screen.lines().at(-2)?.trimEnd()).toBe(`  ${keyLine}`),
+      )
+    },
+  )
+
+  it('an opened Consultation’s key line ends `Esc back to the Journal`', async () => {
+    const open = vi.fn<JournalSteps['open']>(() =>
+      Promise.resolve({
+        outcome: 'opened' as const,
+        consultation: granary.consultation,
+        sections: inkSectionsFixture('ink-recorded-moment.json'),
+        file: granary.file,
+      }),
+    )
+    // 120 columns, so the line is not cut before the scroll status.
+    const screen = await listed({ open, columns: 120 })
+    await waitFor(() => expect(screen.plain()).toContain(granary.file))
+    screen.stdin.write(ENTER)
+    await waitFor(() => expect(screen.plain()).toContain('Tab switch'))
+    expect(screen.plain()).toContain(' · g/G ends · Esc back to the Journal')
+  })
+})
+
+describe('the screen: the empty Journal', () => {
+  it.each([{ colour: true }, { colour: false }])(
+    'colour $colour: its two lines centred between the title and the key line, the first plain, the second dim',
+    async ({ colour }) => {
+      // 80 by 13: ten rows between the title and the key line, four blank
+      // above the two lines and four below.
+      const screen = await listed({ listing: emptyJournal, colour, rows: 13 })
+      const words = [
+        'No consultations yet.',
+        'Run hexagram-random, hexagram-interactive or hexagram-manual first.',
+      ]
+      await waitFor(() => expect(screen.lines()[5]).toContain(words[0]))
+      const lines = screen.lines()
+      for (const [at, text] of words.entries()) {
+        const line = lines[5 + at] ?? ''
+        expect(line.trim()).toBe(text)
+        // Centred on the 80 columns to within one column either way.
+        const left = line.length - line.trimStart().length
+        expect(Math.abs(2 * left + text.length - 80)).toBeLessThanOrEqual(2)
+      }
+      for (const at of [1, 2, 3, 4, 7, 8, 9, 10])
+        expect(lines[at]?.trim(), String(at)).toBe('')
+      expect(codesAt(screen.raw()[5] ?? '', 'No')).toStrictEqual(new Set())
+      expect(codesAt(screen.raw()[6] ?? '', 'Run')).toStrictEqual(new Set([2]))
+    },
+  )
 })
