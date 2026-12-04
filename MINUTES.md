@@ -1114,3 +1114,12 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Reviewer: APPROVE WITH NITS. Digest: `home-layout.ts:7` a sentence lacks its subject; `homeFit`'s `rows`/`columns` are the content area, not the terminal; an unreachable `?? whole`; the whole screen re-renders each beat (legacy re-rendered the banner only; acceptable); a cut row ends in `…` (as `cutAtEnd`); 42e96f3's message says the root-script row still finds the identity rows (since changed); ADR-0014 breaks a code span across lines, as R-660's text does. Follow-up: `journal-wording.ts`'s `rowHexagrams` writes `#N name` inline and should reuse `numberedName`.
 - Gate passed (build and test 46/46, stress 0 FULL TURBO, no `consultations/`). Landed as 400a2a3 to f372ede, unfolded (each test commit type-checked alone); tree matches the slice branch; `matters` type-checks. M-034 is done on matters.
 - Breaches: none by agents. The reviewer's piped commands were refused by the auto-mode classifier; it re-ran them without pipes.
+
+### Iteration 79 — M-035 slice 1 (the casting screens' `Esc` named Home) — 2026-12-04
+
+- Drafter: Q-M-035-1 to -11; found that no screen knows it was opened from Home, that the legacy kept Readout said `Esc quit` from Home, and that the legacy box named Home only when `Escape` opened it. Delegate R-662 (8 ruled); owner R-663 ("5 A, 7.3 A, 11 A"). M-036's Scope notes the boxes' two variants.
+- Tester: `escape-home.test.tsx` (55 rows, 19 red) and `home-handoff.test.tsx`'s casting arguments (15 red) (36c169f); Q-12, Q-13. Delegate R-664: approved unchanged; Q-12 the wording objects keep their shape, Q-13 a.
+- Implementer: f00fc5d (the origin value `escapeTo`, Home's lines drawn by `keyHintsEscapingTo`, three Home box variants, the opening key as drawn state), 1495c24 (§6.1 and §6.2); +149/−14. Slice 1 came to about 1,000 lines with its tests, over its 380–550 share; the code is about 150.
+- Reviewer: APPROVE WITH NITS; recommended keeping the key-line rewrite (one destination word, every Home line pinned as a literal, standalone byte-identical). Digest: each Home box replaces its base's last line by position; the opening key is held twice (a ref and a state); the help overlay's footer said `Esc: quit` behind the help before and now says `Esc: Home` (unchanged inaccuracy); `home-full-screen.ts`'s note needs revising again in slice 2.
+- Gate passed (build and test 46/46, stress 0 FULL TURBO, no `consultations/`). Landed as 228abff, ae6d24b, 187ed6c; tree matches the slice branch; `matters` type-checks.
+- Breaches: none.
