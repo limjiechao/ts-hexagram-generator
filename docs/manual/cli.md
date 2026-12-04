@@ -26,7 +26,7 @@ Throughout:
   Automatic, Virtual and Physical, not random, interactive and manual; a
   Casting has Rounds, not casts; the stalks are divided, not parted; a Hung
   Stalk, not a suspended stalk; a Query, a Consultation and the Journal. The
-  key is named `Space`, not `SPACE`.
+  key is named `Space`, not `SPACE`. The key is named `Esc`, not `ESC`.
 - Hexagram and Trigram names are given as the Editions give them, without a
   romanisation; the legacy app added pinyin and Wade-Giles (R-519, R-636).
 - A failure of the Journal, the Catalogue, the Clock or the Random Source
@@ -68,6 +68,9 @@ The casting screens:
   (§6.1, R-350).
 - The Readout always has four tabs, a Transformation without Moving Lines
   too; the legacy app showed two (§3, §5).
+- Opened from Home, the Readout's key line says `Esc Home` once the
+  Consultation is kept; the legacy one said `Esc quit` though `Escape`
+  returned to Home (a legacy defect; §6.1).
 
 Physical Division (`hexagram-manual`):
 
@@ -520,10 +523,11 @@ Emerging Hexagram is drawn dim. There `↑` and `↓` choose the Line, wrapping;
 its Polarity; `6` to `9` set it and choose the Line above, `Backspace` taking
 back the last one typed; `r` sets all six back to 7; `<` and `>` pan the
 Hexagrams when the pane is too narrow; and `Escape` first reverts Line Values
-just typed. The Readout pane (section 5), opening on its Standing Hexagram tab,
-takes the keys of 6.1 and updates as the Lines change: both Hexagrams and every
-Applicable Passage, as in section 4. On a short terminal the Lines pane leaves
-out the names and Trigrams. The Playground keeps nothing (ADR-0026).
+just typed, and otherwise quits, or returns to Home when the Playground was
+opened from it. The Readout pane (section 5), opening on its Standing Hexagram
+tab, takes the keys of 6.1 and updates as the Lines change: both Hexagrams and
+every Applicable Passage, as in section 4. On a short terminal the Lines pane
+leaves out the names and Trigrams. The Playground keeps nothing (ADR-0026).
 
 _Today's app_ shows the Line Statements only when exactly one line moves, and
 offers a save that keeps a Consultation with no Casting. ADR-0024 and
@@ -592,12 +596,13 @@ Endings:
 ### 6.8 Recording, exporting and merging
 
 - **Record a Consultation** (R-333). A full-screen form, reached from Home
-  and from `hexagram-history`, with three fields: the Query, Divined At (a
-  date, or a date and time), and the six Line Values: `↑` and `↓` choose the
-  Line, wrapping; `→` steps its Line Value 7, 9, 8, 6 and `←` back, an unset
-  Line starting at 7 with `→` and at 6 with `←`; `Space` flips a set Line's
-  Polarity; and `6` to `9` set it and choose the Line above, as in the
-  Playground (6.6). Enter keeps a Recorded Consultation and opens its Readout. A
+  and from `hexagram-history`; `Escape` goes back there, its key line naming
+  it `Home` from Home and `back` from the Journal, with three fields: the
+  Query, Divined At (a date, or a date and time), and the six Line Values: `↑`
+  and `↓` choose the Line, wrapping; `→` steps its Line Value 7, 9, 8, 6 and
+  `←` back, an unset Line starting at 7 with `→` and at 6 with `←`; `Space`
+  flips a set Line's Polarity; and `6` to `9` set it and choose the Line above,
+  as in the Playground (6.6). Enter keeps a Recorded Consultation and opens its Readout. A
   blank Query, or a Divined At that is not a valid date, is refused, and the
   bottom line says why.
 - **Export** (R-347). `hexagram-history --export <path>`, with an optional
