@@ -59,10 +59,17 @@ The casting screens:
   legacy app showed it only for an opened Consultation (R-520, R-620).
 - Enter on a blank Query says that a blank Query is refused; the legacy app
   did nothing (§6.3).
+- With a Query typed, leaving the Query box asks `Discard this Query?`; the
+  legacy app asked its playback's question, about a cast in progress, before
+  any Round (a legacy defect; §6.1, R-557, R-669).
 - The ledger has two header rows, Chinese over English, and a Division
   Method line (§5, ADR-0027).
 - The kept line gives the Journal file's absolute path, cut at its start if
   it is too long: `Consultation kept in <path>.` (R-534).
+- While the Consultation is being kept the key line is empty, and `Escape`
+  and `Ctrl+C` wait until the keep ends; the legacy line offered `Esc: quit`,
+  and its box could cut a keep short (a legacy defect; §6.1, R-556, R-564,
+  R-667).
 - A keep that fails says `The Journal cannot be written. Press r to retry.`,
   with its own key hints and a box asking `Discard this Consultation?`
   (§6.1, R-350).
@@ -71,6 +78,9 @@ The casting screens:
 - Opened from Home, the Readout's key line says `Esc Home` once the
   Consultation is kept; the legacy one said `Esc quit` though `Escape`
   returned to Home (a legacy defect; §6.1).
+- When a Pick is refused, the typed Pick box takes a blank row above it for
+  the refusal, so the tabs keep their height; the legacy box pushed the tabs
+  up a row (a legacy defect; §6.4, R-667).
 
 Physical Division (`hexagram-manual`):
 
@@ -383,8 +393,10 @@ Reading Preference (R-341).
   `Escape` returns to Home wherever it would otherwise quit, and the key line
   names it `Home` in place of `quit`; a confirmation that `Escape` opens there
   says that confirming returns to Home. If quitting would lose unsaved work,
-  a Casting in progress or a Consultation that failed to save, the CLI asks
-  for confirmation first. An abandoned Casting keeps nothing.
+  a typed Query, a Casting in progress or a Consultation that failed to save,
+  the CLI asks for confirmation first; while the Consultation is being kept,
+  `Escape` and `Ctrl+C` wait until the keep ends. An abandoned Casting keeps
+  nothing.
 - If keeping fails, the Readout stays on screen with the error, and `r`
   retries. Discarding the unsaved Consultation instead is a quit, exit 0.
 - After a Consultation is kept, the footer shows the file it was kept in.
