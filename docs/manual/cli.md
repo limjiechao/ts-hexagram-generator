@@ -105,6 +105,8 @@ stalks, not 49.`; a passed form and a resolved Round say so with `✓`. The
 - A Remainder from 5 to 9, and a pile count above the Round's stalks divided
   by four, can be typed, and the checks name them; the legacy form refused
   the key (§6.5, R-580).
+- The help gives no romanisation, and in Chinese only the glossary's terms;
+  it leaves out the legacy guide's six classical quotations (R-636, R-678).
 
 The Journal browser (`hexagram-history`):
 
@@ -524,7 +526,10 @@ STALKS` gauge when `conservation` fails first, are marked ✗; a
 - Once every check passes, Enter commits the Round. The resolved Round stays
   highlighted for a moment (`--manual-reveal-ms`); a second Enter skips the
   wait.
-- `Ctrl+R` is Line Retraction (section 4). `?` opens a help overlay.
+- `Ctrl+R` is Line Retraction (section 4). `?` opens the help, a screen of
+  its own that scrolls as a Readout does, while a Round is transcribed or
+  shown resolved; `?` or `Escape` closes it, and the Casting goes on where it
+  was, a resolved Round's wait starting again.
 - If the terminal shrinks below 34 rows during a Casting, a notice to make it
   taller replaces the diagram, and nothing transcribed is lost (R-339).
 - After the eighteenth Round, the Cast Consultation is kept with Division
