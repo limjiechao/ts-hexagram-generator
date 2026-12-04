@@ -9735,3 +9735,45 @@ and return to Home.`) / `Press Y to discard · N to keep casting`.
   - Q-14 A: about 700 to 1,050 lines over the two slices, tests included.
 - Reason: the owner's.
 - Folded into: not yet
+
+### R-670: M-036 slice 2's tests; the revision list; Q-M-036-16 to -19
+
+- Date: 2026-12-04
+- Raised in: M-036 slice 2's tester (24a127f8)
+- Ruled by: delegate (R-423)
+- Ruling:
+  - The tests are approved, with one fix: the confirmations' red check
+    measures only the text of the line saying where `Y` goes, not the
+    whole row and its red border. The clerk also drops the four
+    placeholder rows in `casting-details`, which repeat pins that
+    `viewer-wording:160` and the screens' own rows already hold.
+  - The revision list (R-306), under `overhaul/cli-adapter/tests/viewer/`:
+    - `viewer-wording.test.ts`: `leaveQuery` and `abandonCasting` as
+      R-669, word for word; `discardConsultation` unchanged; `:160` the
+      placeholder; `sliderHeaps` moving `'Stalks: 49 | Left Heap:  ⠋ |
+Right Heap:  ⠋ + 1 Hung Stalk'`, settled `… | Right Heap: 24 + 1
+Hung Stalk'` and `… Left Heap:  3 | Right Heap: 45 + 1 Hung Stalk'`.
+    - `escape-home.test.tsx:147-162`: the standalone literals.
+      `:193-208`: from Home, with `Confirming will discard it and return
+to Home.` and the same prompts. The `fromHome` comment drops "and a
+      prompt's `quit`".
+    - `settling-slider.test.tsx` and `sweeping-slider.test.tsx`: the
+      moving regex ` \+ 1 Hung Stalk`; `rightHeap` is `stalks - 1 - pick`;
+      the settled literals (`24 + 1`, `43 + 1`); the titles reworded.
+    - `virtual-viewer.test.tsx:120`: `rightHeap` is `stalks - 1 - pick`.
+    - `typed-pick.test.tsx:195-201`: four rows, or five with a refusal.
+    - Watch: `readout.test.tsx:1037-1075` and the placeholder rows, for
+      truncation.
+  - Q-16 A: the line saying where `Y` goes is bold red, with colour, in
+    every `Confirmation` (the Record and Journal boxes included), and
+    bold without colour. Flag the change to the owner at landing.
+  - Q-17: the moving spacing stays as pinned.
+  - Q-18: two blank rows above the typed box, one with a refusal; the tabs
+    never move.
+  - Q-19: `typed-pick.test.tsx:220` is unchanged. The gray border is
+    gated on colour.
+- Reason:
+  - R-669 Q-10 B; legacy `ConfirmModal`, whose line saying where `Y`
+    goes was bold red in the casting box and the delete box;
+  - ADR-0010 and ADR-0044; R-667 Q-5, Q-6 and Q-8; AGENTS.md §6.
+- Folded into: not yet
