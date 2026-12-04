@@ -48,6 +48,7 @@ import {
   physicalViewerTitle,
   progressLine,
   tooShortNotice,
+  type EscapeTo,
   type StripState,
 } from '#src/viewer/viewer-wording.js'
 import { roundAwaitedOf } from '#src/viewer/virtual-flow.js'
@@ -58,6 +59,11 @@ export interface PhysicalViewerProps {
   readonly colour: boolean
   /** `--wrap-width`, capped to the terminal's width. */
   readonly wrapWidth: number
+  /**
+   * Where `Escape` goes where it would end the Viewer: `quit` when not
+   * given, `Home` when Home opened it (CLI manual, section 6.1).
+   */
+  readonly escapeTo?: EscapeTo
   readonly pace: PhysicalPace
   /**
    * The run's interrupt: a `SIGINT` from outside the terminal's keys asks
@@ -114,6 +120,7 @@ export function PhysicalViewer(props: PhysicalViewerProps): ReactElement {
       division={physicalDivision(props, rows)}
       colour={props.colour}
       wrapWidth={props.wrapWidth}
+      escapeTo={props.escapeTo}
       signals={props.signals}
       onEnd={props.onEnd}
       onReady={props.onReady}

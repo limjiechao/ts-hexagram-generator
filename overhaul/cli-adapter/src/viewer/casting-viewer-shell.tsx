@@ -34,16 +34,21 @@ import { ReadoutScreen, type BelowTabsBox } from '#src/viewer/readout-screen.js'
 import { useLatest } from '#src/viewer/use-latest.js'
 import {
   abandonCasting,
+  abandonCastingToHome,
   blankQueryLine,
   consultationKeptLine,
   discardConsultation,
+  discardConsultationToHome,
   keepFailedLine,
   keepingLine,
   keptViewerTitle,
   keyHints,
+  keyHintsEscapingTo,
   leaveQuery,
+  leaveQueryToHome,
   queryHint,
   type ConfirmationWording,
+  type EscapeTo,
 } from '#src/viewer/viewer-wording.js'
 
 /*
@@ -198,6 +203,12 @@ export interface CastingViewerShellProps<
   readonly colour: boolean
   /** `--wrap-width`, capped to the terminal's width. */
   readonly wrapWidth: number
+  /**
+   * Where `Escape` goes where it would end the Viewer, as its key lines and
+   * the confirmations it opens say: `quit` when not given, `Home` when Home
+   * opened it (CLI manual, section 6.1).
+   */
+  readonly escapeTo?: EscapeTo
   /**
    * The run's interrupt: a `SIGINT` from outside the terminal's keys asks
    * to quit as `Ctrl+C` does. The Viewer removes its listener as it ends.
@@ -382,8 +393,10 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
   }
 
   // The key that opened the confirmation now asked, which a confirmed quit
-  // names.
+  // names: read at once by `confirm`, and drawn, since the box says where
+  // `Y` goes by the key that opened it.
   const askedBy = useRef<QuitBy>('escape')
+  const [openedBy, setOpenedBy] = useState<QuitBy>('escape')
   const quit = useCallback(
     (by: QuitBy): void => {
       const { stage, confirming } = stateRef.current
@@ -392,6 +405,7 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
       if (asked === 'held') return
       if (asked !== 'nothing') {
         askedBy.current = by
+        setOpenedBy(by)
         send({ event: 'quit asked' })
         return
       }
@@ -564,8 +578,15 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
       onEnter={onEnter}
     />
   )
+  const escapeTo = props.escapeTo ?? 'quit'
   const confirmation =
-    confirming === 'none' ? undefined : confirmationWording[confirming]
+    confirming === 'none'
+      ? undefined
+      : (escapeTo === 'Home' && openedBy === 'escape'
+          ? confirmationWordingToHome
+          : confirmationWording)[confirming]
+  const footer =
+    'own' in split ? division.footer(split.own) : footerFor(split.shell)
   const confirmationBox =
     confirmation === undefined ? null : (
       <Confirmation
@@ -614,9 +635,10 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
       colour={colour}
       box={box}
       follow={follow}
-      footer={
-        'own' in split ? division.footer(split.own) : footerFor(split.shell)
-      }
+      footer={{
+        ...footer,
+        keyHints: keyHintsEscapingTo(footer.keyHints, escapeTo),
+      }}
       keysHeld={confirming !== 'none' || boxHoldsKeys}
       onQuit={escape}
       onInterrupt={interrupt}
@@ -640,6 +662,14 @@ const confirmationWording: Readonly<
   'leave query': leaveQuery,
   'abandon casting': abandonCasting,
   'discard consultation': discardConsultation,
+}
+
+const confirmationWordingToHome: Readonly<
+  Record<Exclude<Confirming, 'none'>, ConfirmationWording>
+> = {
+  'leave query': leaveQueryToHome,
+  'abandon casting': abandonCastingToHome,
+  'discard consultation': discardConsultationToHome,
 }
 
 /** The stages in which the tabs are unlocked on the Readout. */

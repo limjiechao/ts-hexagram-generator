@@ -46,9 +46,11 @@ import type {
  * run mounts Home, waits for it to end, takes it down, and opens what was
  * chosen by handing the terminal to that item's own full-screen run, the
  * one its command runs; when that run ends with exit 0 by `Escape`, Home
- * is mounted again with the item focused. Each item is its command,
- * unchanged, with its own endings, key hints and lines, and gives back a
- * `FullScreenOutcome`:
+ * is mounted again with the item focused. Each item is its command, with
+ * its own endings, key hints and lines, and gives back a
+ * `FullScreenOutcome`; but a casting item, where `Escape` returns to Home,
+ * names `Esc` as Home in its key lines and in the confirmations `Escape`
+ * opens (CLI manual, section 6.1):
  *
  * - Cast a Consultation · Virtual Division: `interactiveFullScreenRun`;
  * - Cast a Consultation · Automatic Division: `randomFullScreenRun`;
@@ -349,18 +351,21 @@ function opened(
         mode: castingMode,
         wrapWidth: options.wrapWidth,
         pace: options.virtualPace,
+        escapeTo: 'Home',
       })
     case 'automatic':
       return randomFullScreenRun(io, ports, preference, {
         mode: castingMode,
         wrapWidth: options.wrapWidth,
         pace: options.automaticPace,
+        escapeTo: 'Home',
       })
     case 'physical':
       return manualFullScreenRun(io, ports, preference, {
         mode: options.mode,
         wrapWidth: options.wrapWidth,
         pace: options.physicalPace,
+        escapeTo: 'Home',
       })
     case 'record':
       return recordFullScreenRun(io, ports, preference, options.mode)

@@ -19,6 +19,7 @@ import {
   timerSafePhysicalPace,
   type PhysicalPace,
 } from '#src/viewer/playback-pace.js'
+import type { EscapeTo } from '#src/viewer/viewer-wording.js'
 
 /*
  * `hexagram-manual` (CLI manual, sections 6.1 and 6.5): the run mounts the
@@ -70,6 +71,12 @@ export interface ManualFullScreenOptions {
   readonly wrapWidth: number
   /** `--manual-reveal-ms`, 2500 when not given. */
   readonly pace: PhysicalPace
+  /**
+   * Where `Escape` goes where it would end the Viewer: `quit` when not
+   * given, as the command's own run has it; Home passes `Home` (CLI manual,
+   * section 6.2).
+   */
+  readonly escapeTo?: EscapeTo
 }
 
 /** `hexagram-manual` full-screen: the Viewer, then its ending. */
@@ -101,6 +108,7 @@ export async function manualFullScreenRun(
         steps: watchedTranscribing,
         colour,
         wrapWidth: options.wrapWidth,
+        escapeTo: options.escapeTo,
         pace: timerSafePhysicalPace(options.pace),
         signals: io.signals,
         onEnd,

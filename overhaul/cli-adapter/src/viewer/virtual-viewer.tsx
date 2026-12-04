@@ -26,6 +26,7 @@ import {
   progressLine,
   virtualKeyHints,
   virtualViewerTitle,
+  type EscapeTo,
 } from '#src/viewer/viewer-wording.js'
 import {
   castingShown,
@@ -51,6 +52,11 @@ export interface VirtualViewerProps {
   readonly colour: boolean
   /** `--wrap-width`, capped to the terminal's width. */
   readonly wrapWidth: number
+  /**
+   * Where `Escape` goes where it would end the Viewer: `quit` when not
+   * given, `Home` when Home opened it (CLI manual, section 6.1).
+   */
+  readonly escapeTo?: EscapeTo
   readonly pace: VirtualPace
   /**
    * The run's interrupt: a `SIGINT` from outside the terminal's keys asks
@@ -101,6 +107,7 @@ export function VirtualViewer(props: VirtualViewerProps): ReactElement {
       division={virtualDivision(props)}
       colour={props.colour}
       wrapWidth={props.wrapWidth}
+      escapeTo={props.escapeTo}
       signals={props.signals}
       onEnd={props.onEnd}
       onReady={props.onReady}

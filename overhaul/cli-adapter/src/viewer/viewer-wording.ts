@@ -263,6 +263,56 @@ export const discardConsultation: ConfirmationWording = {
 }
 
 /*
+ * A casting screen opened from Home (CLI manual, sections 6.1 and 6.2):
+ * `Escape` returns to Home wherever it would otherwise quit, so the screen
+ * says so. Its key lines are the ones above and below, `Esc` named by
+ * `keyHintsEscapingTo`; a confirmation `Escape` opens changes only the line
+ * saying where `Y` goes, and a prompt's `quit`. One that `Ctrl+C` or a
+ * `SIGINT` opens keeps the wording above, as those quit Home too.
+ */
+
+/** Where `Escape` goes where it would end the screen: `quit`, or Home. */
+export type EscapeTo = 'quit' | 'Home'
+
+/**
+ * A key line with `Esc` named by where it goes, in the line's own layout:
+ * `Esc: quit` becomes `Esc: Home`, and `Esc quit` `Esc Home`. A line where
+ * `Esc` does anything else, `Esc discard` or `Esc back`, is unchanged.
+ */
+export function keyHintsEscapingTo(keyHints: string, to: EscapeTo): string {
+  return keyHints.replace(/\bEsc(:?) quit\b/u, `Esc$1 ${to}`)
+}
+
+/** `leaveQuery`, opened by `Escape` on a screen Home opened. */
+export const leaveQueryToHome: ConfirmationWording = {
+  ...leaveQuery,
+  body: [
+    ...leaveQuery.body.slice(0, -1),
+    'Confirming returns to Home and keeps nothing.',
+  ],
+  prompt: 'Press Y to leave · N to go on typing',
+}
+
+/** `abandonCasting`, opened by `Escape` on a screen Home opened. */
+export const abandonCastingToHome: ConfirmationWording = {
+  ...abandonCasting,
+  body: [
+    ...abandonCasting.body.slice(0, -1),
+    'Confirming returns to Home and keeps nothing.',
+  ],
+  prompt: 'Press Y to leave · N to go on',
+}
+
+/** `discardConsultation`, opened by `Escape` on a screen Home opened. */
+export const discardConsultationToHome: ConfirmationWording = {
+  ...discardConsultation,
+  body: [
+    ...discardConsultation.body.slice(0, -1),
+    'Confirming returns to Home without keeping it.',
+  ],
+}
+
+/*
  * `hexagram-interactive`'s Viewer (CLI manual, section 6.4) draws every
  * string above too, but for the title, the sweeping slider's title, the
  * typed Pick's box and the key hints while the user divides, below. The
