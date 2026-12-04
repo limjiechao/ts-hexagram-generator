@@ -9579,3 +9579,20 @@ leave`; Record's prompts unchanged; M-036 rewords the abandon box later,
   1,000 lines.
 - Reason: R-618, R-636, R-655, ADR-0047.
 - Folded into: not yet
+
+### R-664: M-035 slice 1's tests; Q-M-035-12, -13
+
+- Date: 2026-12-04
+- Raised in: M-035 slice 1's tester (36c169f)
+- Ruled by: delegate (R-423)
+- Ruling: the tests are approved without change. The origin value
+  travels as a field of the run's options; its name, spelling and value
+  may change in the hand-off test's one constant without new approval.
+  Q-12: the existing wording objects keep their shape (no new keys in
+  them); the Home lines are separate constants or built from one
+  destination word, the implementer's choice; a width check, if added,
+  goes in `escape-home.test.tsx`. Q-13 a: a box `Escape` opened stays as
+  it is when `Ctrl+C` or a SIGINT comes, as today; unpinned.
+- Reason: R-600 Q-11/12, R-601 Q-40, R-662 Q-1 to Q-4 and Q-8, R-663
+  Q-5; M-035's Free to choose; ADR-0012, ADR-0015.
+- Folded into: not yet
