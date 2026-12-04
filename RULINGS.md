@@ -9626,3 +9626,43 @@ leave`; Record's prompts unchanged; M-036 rewords the abandon box later,
 - Reason: the approved clause and R-663 Q-7.3 A kept word for word; only
   the joining punctuation and a repeated phrase change (ADR-0042).
 - Folded into: not yet
+
+### R-667: M-036's surface; Q-M-036-1 to -14
+
+- Date: 2026-12-04
+- Raised in: M-036's drafter (`Q-M-036-1` to `-14`)
+- Ruled by: delegate (R-423); Q-2, Q-3, Q-10 and Q-14 referred to the
+  owner
+- Ruling:
+  - Q-1 A: the placeholder is `Enter your Query for the oracle.`, one
+    constant, shared by the Record form.
+  - Q-4 A: while the Query is typed the Casting tab shows its top; from
+    the Query's Enter it follows Line 1; all three screens.
+  - Q-5 A: the heaps row reads `Stalks: 49 | Left Heap: 24 | Right Heap:
+24 + 1 Hung Stalk` (moving: `Right Heap:  ⠹ + 1 Hung Stalk`), the
+    settled right value `stalks − 1 − pick`; R-556 Q-18 A revisited.
+  - Q-6 A: the heaps' glyphs counter-rotate, both `⠋` at step 0; both
+    sliders.
+  - Q-7 A: a Round counts once its Pick has been shown (the Virtual
+    slider at the end of its 1 s; Physical Division at the end of the
+    resolved wait or the second `Enter`); the ledger cell and the follow
+    move with it; Automatic and typed Virtual unchanged; the Clock still
+    read at the 18th Pick.
+  - Q-8 (new): with no refusal the typed box is the legacy box exactly,
+    four rows, a dim heading, the legacy blank rows above it; a refusal
+    row takes a blank row above, so the tabs keep their height; listed.
+  - Q-9 A: the key line stays empty and the keys held while the Readout is
+    built and kept; listed as a legacy defect.
+  - Q-11: the manual changes only in §6.1's third bullet, folding R-557
+    and Q-9; preamble entries for Q-8 and Q-9, and for Q-2 and Q-3 as
+    answered. Parity details (Q-4, Q-5, Q-7) take no manual line.
+  - Q-12 A, amended: the rows follow these rulings; changes to approved
+    tests come to the delegate as a revision list (R-306).
+  - Q-13 A, with: how the blank rows give way is free to choose; deferring
+    the count must not move the Clock read.
+  - Slices: the behaviour slice (Q-4, Q-7) first, needing no referral;
+    then the wording and drawing slice.
+- Reason: R-331, R-556 (a delegate ruling, revisited), R-557, R-564,
+  R-569, R-618, R-620 (1), R-636; the legacy code, each claim verified;
+  CONTEXT.md; ADR-0042; AGENTS.md §6.
+- Folded into: not yet
