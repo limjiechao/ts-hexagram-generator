@@ -9710,3 +9710,28 @@ leave`; Record's prompts unchanged; M-036 rewords the abandon box later,
     changed only at `splitCommitted` after the show (`viewer-flow.ts`).
   - R-667 Q-7 and Q-12; R-306; ADR-0012.
 - Folded into: not yet
+
+### R-669: the owner's answers on M-036
+
+- Date: 2026-12-04
+- Raised in: R-667's referrals (Q-M-036-2, -3, -10, -14)
+- Ruled by: owner
+- Ruling: "2 A, 3 A, 10 B, 14 A"
+  - Q-2 A: leaving the Query box with a Query typed asks, in a box of its
+    own: `Discard this Query?` / `The Query typed has not been cast.` /
+    `Confirming will discard it and quit.` (from Home, opened by `Escape`:
+    `Confirming will discard it and return to Home.`) / `Press Y to
+discard · N to keep typing`. Listed in the preamble as a legacy
+    defect.
+  - Q-3 A: the abandon box reads `Discard this Consultation?` / `The
+Casting in progress has not been kept.` / `Confirming will discard it
+and quit.` (from Home, opened by `Escape`: `Confirming will discard it
+and return to Home.`) / `Press Y to discard · N to keep casting`.
+    R-663's `Press Y to leave` goes. A box opened by `Ctrl+C` or SIGINT
+    keeps `quit`. No preamble entry.
+  - Q-10 B: fold into M-036 the box's bold red line saying where `Y` goes,
+    the dim slider title, and the typed box's gray border. Record the
+    Query cursor's blink for a later Matter.
+  - Q-14 A: about 700 to 1,050 lines over the two slices, tests included.
+- Reason: the owner's.
+- Folded into: not yet
