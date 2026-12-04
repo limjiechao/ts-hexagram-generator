@@ -556,7 +556,8 @@ Full-screen, except for the maintenance options. Opens the browse list
 
 - `↑` and `↓` move (wrapping at the ends), `PgUp`, `PgDn`, `g` and `G` jump.
 - `/` starts a filter: the list narrows, as the user types, to Consultations
-  whose Query contains the text, ignoring case. `Escape` clears it.
+  whose Query contains the text, ignoring case. `Escape` clears the text; on
+  an empty filter it closes the filter.
 - `Enter` opens the focused Consultation as a Readout, its Divined At in the
   title line. `Escape` returns to the list, focused on it again. Opening never
   writes the file.
