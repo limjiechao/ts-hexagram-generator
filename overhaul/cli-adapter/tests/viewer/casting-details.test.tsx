@@ -1,6 +1,8 @@
 import { lineValueOf } from '@hexagram/oracle/line-value'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { render } from 'ink-testing-library'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { invalidPickLine } from '#src/commands/plain-casting-wording.js'
 import type {
   AutomaticDivisionSteps,
   AutomaticEnding,
@@ -9,6 +11,7 @@ import {
   AutomaticViewer,
   type AutomaticViewerProps,
 } from '#src/viewer/automatic-viewer.js'
+import { SettlingSlider, SweepingSlider } from '#src/viewer/playback-boxes.js'
 import {
   defaultPace,
   type PhysicalPace,
@@ -19,11 +22,17 @@ import {
   progressLine,
   roundResolvedLines,
   transcriptionTitle,
+  type EscapeTo,
 } from '#src/viewer/viewer-wording.js'
 
-import { plainFrame, renderAt } from '../support/ink-terminal.js'
+import {
+  colourParameters,
+  plainFrame,
+  renderAt,
+  sgrParameters,
+} from '../support/ink-terminal.js'
 import { waitFor, waitForReady, yieldMacrotask } from '../support/ink-waits.js'
-import { ENTER, SPACE } from '../support/keystrokes.js'
+import { CTRL_C, ENTER, ESCAPE, SPACE } from '../support/keystrokes.js'
 import { xZhiXCounts } from '../support/physical-casting.js'
 import {
   beginTranscribing,
@@ -59,6 +68,11 @@ import { xZhiX } from '../support/x-zhi-x-cast.js'
 //   so the count and the Casting tab always agree. Automatic Division and
 //   typed Virtual input count as they do today. The Clock is still read
 //   at the eighteenth Pick, before it is shown.
+// - The two confirmations' words, the heaps row and its glyphs, turning
+//   opposite ways, and the typed Pick box:
+//   four rows, two blank rows above it, one of them taken by a refusal.
+//   The line saying where `Y` goes is bold and red, the slider's title
+//   dim, and the typed Pick box's border grey.
 //
 // Run over fake steps: no port, no Journal, no bin. A wait the row means
 // to outlast is a minute long; one it means to see end is 50 ms, waited
@@ -76,23 +90,32 @@ const longMs = 60_000
 /** A wait a row sees end. */
 const shortMs = 50
 
-const automaticMounts: { unmount: () => void }[] = []
+const mounts: { unmount: () => void }[] = []
 
 afterEach(() => {
-  for (const each of automaticMounts.splice(0)) each.unmount()
+  for (const each of mounts.splice(0)) each.unmount()
   unmountAll()
   unmountAllPhysical()
 })
 
 /** `hexagram-random`'s Viewer, mounted and drawn at its size. */
 async function mountAutomaticViewer(
-  options: { readonly typedInput: boolean; readonly pace: PlaybackPace },
+  options: {
+    readonly typedInput: boolean
+    readonly pace: PlaybackPace
+    readonly escapeTo?: EscapeTo
+  },
   columns: number,
   rows: number,
 ): Promise<{
   readonly stdin: { readonly write: (data: string) => void }
   readonly plain: () => string
+  readonly frame: () => string
+  readonly interrupt: () => void
   readonly onRoundReady: { readonly mock: { readonly calls: unknown[] } }
+  readonly onConfirmationReady: {
+    readonly mock: { readonly calls: unknown[] }
+  }
 }> {
   const steps = {
     cast: vi.fn<AutomaticDivisionSteps['cast']>((typed) => ({
@@ -108,24 +131,31 @@ async function mountAutomaticViewer(
   } satisfies AutomaticDivisionSteps
   const onReady = vi.fn()
   const onRoundReady = vi.fn()
+  const onConfirmationReady = vi.fn()
+  const { signals, interrupt } = fakeSignals()
   const props: AutomaticViewerProps = {
     steps,
     typedInput: options.typedInput,
     colour: true,
     wrapWidth: 120,
     pace: options.pace,
-    signals: fakeSignals().signals,
+    escapeTo: options.escapeTo,
+    signals,
     onEnd: vi.fn<(ending: AutomaticEnding) => void>(),
     onReady,
     onRoundReady,
+    onConfirmationReady,
   }
   const screen = await renderAt(<AutomaticViewer {...props} />, columns, rows)
-  automaticMounts.push(screen)
+  mounts.push(screen)
   await waitForReady(onReady)
   return {
     stdin: screen.stdin,
     plain: () => plainFrame(screen.lastFrame() ?? ''),
+    frame: () => screen.lastFrame() ?? '',
+    interrupt,
     onRoundReady,
+    onConfirmationReady,
   }
 }
 
@@ -737,5 +767,224 @@ describe('the Round count in Automatic Division, as today (CLI manual, section 6
     const plain = screen.plain()
     expect(plain).toContain(progressLine(0))
     expect(filledRounds(plain)).toBe(0)
+  })
+})
+
+// Each confirmation's line saying where `Y` goes ends by where confirming
+// goes; with colour it is bold and red, as the legacy box's was.
+const boxes = [
+  {
+    box: 'the Query typed',
+    title: 'Discard this Query?',
+    first: 'The Query typed has not been cast.',
+    prompt: 'Press Y to discard · N to keep typing',
+  },
+  {
+    box: 'the Casting in progress',
+    title: 'Discard this Consultation?',
+    first: 'The Casting in progress has not been kept.',
+    prompt: 'Press Y to discard · N to keep casting',
+  },
+] as const
+
+const openings = [
+  { escapeTo: 'quit', key: 'Escape', where: 'quit' },
+  { escapeTo: 'Home', key: 'Escape', where: 'return to Home' },
+  { escapeTo: 'Home', key: 'Ctrl+C', where: 'quit' },
+  { escapeTo: 'Home', key: 'a SIGINT', where: 'quit' },
+] as const
+
+describe('the confirmations before leaving (CLI manual, section 6.1)', () => {
+  it.each(
+    boxes.flatMap((box) => openings.map((each) => ({ ...box, ...each }))),
+  )(
+    '$box, Escape going to $escapeTo, opened by $key: six rows saying it will $where',
+    async ({ box, title, first, prompt, escapeTo, key, where }) => {
+      const screen = await mountAutomaticViewer(
+        {
+          typedInput: true,
+          pace: { ...defaultPace, castRevealMs: longMs },
+          escapeTo,
+        },
+        120,
+        30,
+      )
+      await typeQuery(screen)
+      if (box === 'the Casting in progress') {
+        screen.stdin.write(ENTER)
+        await waitForReady(screen.onRoundReady)
+      }
+      if (key === 'a SIGINT') screen.interrupt()
+      else screen.stdin.write(key === 'Escape' ? ESCAPE : CTRL_C)
+      await waitForReady(screen.onConfirmationReady)
+      const whereY = `Confirming will discard it and ${where}.`
+      const lines = [title, first, whereY, prompt]
+      const rows = screen.plain().split('\n')
+      const top = rows.findIndex((row) => row.includes(title)) - 1
+      for (const [index, line] of lines.entries())
+        expect(rows[top + 1 + index]).toContain(line)
+      expect(rows[top]).toContain('╭')
+      expect(rows[top + 5]).toContain('╰')
+      // The line's own text: the row's border is red in every box.
+      const row = screen.frame().split('\n')[top + 3] ?? ''
+      const red = row.slice(
+        row.indexOf('│') + 1,
+        row.indexOf(whereY) + whereY.length,
+      )
+      expect(sgrParameters(red).has(1)).toBe(true)
+      expect(
+        colourParameters(red).some((code) => [31, 91].includes(code)),
+      ).toBe(true)
+    },
+  )
+})
+
+/** A Line's first Round: 49 stalks; the settling slider reaches 24 at step 23. */
+const firstRound = {
+  line: 1,
+  round: 1,
+  stalks: 49,
+  validPicks: { min: 1, max: 47 },
+} as const
+
+describe('the sliders’ heaps row and title (CLI manual, sections 6.3 and 6.4)', () => {
+  beforeEach(() => {
+    // Only the timers: `waitFor` reads the real clock for its deadline.
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
+    })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const stepMs = 30
+
+  /** A slider moving, or with the Pick of 24 settled or made. */
+  async function slider(
+    kind: 'settling' | 'sweeping',
+    settled: boolean,
+  ): Promise<{ readonly frame: () => string; readonly plain: () => string }> {
+    const onReady = vi.fn()
+    const common = {
+      stepMs,
+      innerColumns: 76,
+      pan: 0,
+      colour: true,
+      active: true,
+      onShown: vi.fn(),
+      onReady,
+    }
+    const box = render(
+      kind === 'settling' ? (
+        <SettlingSlider
+          {...common}
+          round={{ ...firstRound, pick: 24 }}
+          bounceMs={settled ? 0 : longMs}
+          settledHoldMs={longMs}
+          onSkip={vi.fn()}
+        />
+      ) : (
+        <SweepingSlider
+          {...common}
+          round={firstRound}
+          pick={settled ? 24 : undefined}
+          pickShownMs={longMs}
+          onPick={vi.fn()}
+        />
+      ),
+    )
+    mounts.push(box)
+    await waitForReady(onReady)
+    if (settled) vi.advanceTimersByTime(23 * stepMs)
+    const frame = (): string => box.lastFrame() ?? ''
+    return { frame, plain: () => plainFrame(frame()) }
+  }
+
+  const kinds = ['settling', 'sweeping'] as const
+  const forward = ['⠋', '⠙', '⠹', '⠸']
+  const backward = ['⠋', '⠏', '⠇', '⠧']
+
+  it.each(kinds)(
+    '%s: while it moves, steps 0 to 3, the left glyph turning forward, the right backward',
+    async (kind) => {
+      const box = await slider(kind, false)
+      for (const [step, left] of forward.entries()) {
+        if (step > 0) vi.advanceTimersByTime(stepMs)
+        await waitFor(() =>
+          expect(box.plain()).toContain(
+            `Stalks: 49 | Left Heap:  ${left} | Right Heap:  ${backward[step] ?? ''} + 1 Hung Stalk`,
+          ),
+        )
+      }
+    },
+  )
+
+  it.each(kinds)(
+    '%s: once the Pick is shown, the right heap without the Hung Stalk',
+    async (kind) => {
+      const box = await slider(kind, true)
+      await waitFor(() =>
+        expect(box.plain()).toContain(
+          'Stalks: 49 | Left Heap: 24 | Right Heap: 24 + 1 Hung Stalk',
+        ),
+      )
+    },
+  )
+
+  it.each(kinds)('%s: draws its title dim, not bold', async (kind) => {
+    const box = await slider(kind, false)
+    const title =
+      box
+        .frame()
+        .split('\n')
+        .find((row) => plainFrame(row).includes('Line 1/6 · Round 1/3')) ?? ''
+    expect(sgrParameters(title).has(2)).toBe(true)
+    expect(sgrParameters(title).has(1)).toBe(false)
+  })
+})
+
+describe('the typed Pick box (CLI manual, section 6.4)', () => {
+  const heading = 'Line 1/6 · Round 1/3'
+
+  it('draws its heading dim, not bold, inside a grey border', async () => {
+    const screen = await mountVirtualViewer({ typedInput: true }, 120, 40)
+    await beginCasting(screen)
+    const rows = screen.frame().split('\n')
+    const at = rows.findIndex((row) => plainFrame(row).includes(heading))
+    expect(sgrParameters(rows[at] ?? '').has(2)).toBe(true)
+    expect(sgrParameters(rows[at] ?? '').has(1)).toBe(false)
+    expect(colourParameters(rows[at - 1] ?? '')).toContain(90)
+  })
+
+  it('is four rows with two blank rows above; a refusal takes one of them, the tabs unmoved', async () => {
+    const screen = await mountVirtualViewer({ typedInput: true }, 120, 40)
+    await beginCasting(screen)
+    /** The frame's rows, with the box's top and bottom border rows. */
+    const boxIn = (plain: string) => {
+      const rows = plain.split('\n')
+      const top = rows.findIndex((row) => row.includes(heading)) - 1
+      const bottom = rows.findIndex(
+        (row, index) => index > top && row.includes('╰'),
+      )
+      return { rows, top, bottom }
+    }
+    const before = boxIn(screen.plain())
+    expect(before.bottom - before.top + 1).toBe(4)
+    expect(
+      before.rows.slice(before.top - 2, before.top).map((row) => row.trim()),
+    ).toEqual(['', ''])
+    await enterPick(screen, '99')
+    await waitFor(() =>
+      expect(screen.plain()).toContain(invalidPickLine(firstRound.validPicks)),
+    )
+    const after = boxIn(screen.plain())
+    expect(after.bottom - after.top + 1).toBe(5)
+    expect(after.bottom).toBe(before.bottom)
+    expect(after.rows.slice(0, after.top)).toEqual(
+      before.rows.slice(0, after.top),
+    )
+    expect(before.rows[after.top]?.trim()).toBe('')
   })
 })
