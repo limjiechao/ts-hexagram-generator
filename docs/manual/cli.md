@@ -376,9 +376,12 @@ Reading Preference (R-341).
   `PgUp`, `PgDn`, `g` and `G` scroll; `<` and `>` pan wide content.
 - While a Casting is in progress, the other tabs are locked and the Casting
   tab follows the Line being cast. A footer shows progress, `N/18`.
-- `Escape` goes back or quits; `Ctrl+C` quits. If quitting would lose
-  unsaved work, a Casting in progress or a Consultation that failed to save,
-  the CLI asks for confirmation first. An abandoned Casting keeps nothing.
+- `Escape` goes back or quits; `Ctrl+C` quits. On a screen opened from Home,
+  `Escape` returns to Home wherever it would otherwise quit, and the key line
+  names it `Home` in place of `quit`; a confirmation that `Escape` opens there
+  says that confirming returns to Home. If quitting would lose unsaved work,
+  a Casting in progress or a Consultation that failed to save, the CLI asks
+  for confirmation first. An abandoned Casting keeps nothing.
 - If keeping fails, the Readout stays on screen with the error, and `r`
   retries. Discarding the unsaved Consultation instead is a quit, exit 0.
 - After a Consultation is kept, the footer shows the file it was kept in.
@@ -418,9 +421,11 @@ marks and, with colour, pulse red; the next cycle starts from the Emerging
 Hexagram. Without colour the banner stands still, its Moving Lines shown as 6
 or 9 with their marks. The menu leads to the other commands: casting with each
 Division Method, recording (6.8), browsing, and the Playground. `↑` and `↓`
-move, wrapping; `Enter` opens; `Escape` and `Ctrl+C` quit. It takes the casting
-options of section 7 and passes them on. All six command names are kept for
-parity; on-screen text uses the glossary terms (R-331).
+move, wrapping; `Enter` opens; `Escape` and `Ctrl+C` quit. In an item it
+opens, `Escape`, where the item would quit, returns to the menu with that item
+focused; `Ctrl+C` quits Home too (R-600). It takes the casting options of
+section 7 and passes them on. All six command names are kept for parity;
+on-screen text uses the glossary terms (R-331).
 
 - Normal ending: the user quits from the menu. Exit 0.
 - Abnormal endings, each on stderr with exit 1: stdout is not a TTY, or
