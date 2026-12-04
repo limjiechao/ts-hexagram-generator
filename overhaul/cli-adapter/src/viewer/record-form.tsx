@@ -10,7 +10,6 @@ import {
   recordLine,
   recordTitle,
   transformationHint,
-  unfocusedMarker,
 } from '#src/viewer/journal-wording.js'
 import {
   flippedValue,
@@ -99,7 +98,7 @@ export function RecordForm(props: RecordFormProps): ReactElement {
     text: string,
   ): ReactElement => (
     <Text bold={focused(field)}>
-      {focused(field) ? focusMarker : unfocusedMarker}
+      {focused(field) ? focusMarker : indent}
       {text}
     </Text>
   )
@@ -126,11 +125,11 @@ export function RecordForm(props: RecordFormProps): ReactElement {
       </Text>
       <Text> </Text>
       {label('query', recordLabels.query)}
-      <Box paddingLeft={unfocusedMarker.length}>
+      <Box paddingLeft={indent.length}>
         <QueryBox
           draft={draft.query}
           editing={active && draft.focus === 'query'}
-          innerColumns={Math.max(1, innerColumns - unfocusedMarker.length)}
+          innerColumns={Math.max(1, innerColumns - indent.length)}
           colour={colour}
           onDraft={(edit) => {
             onEdit((latest) => {
@@ -144,7 +143,7 @@ export function RecordForm(props: RecordFormProps): ReactElement {
       <Text> </Text>
       {label('divinedAt', recordLabels.divinedAt)}
       <Text>
-        {unfocusedMarker}
+        {indent}
         {part('date')}
         {partGap}
         {part('time')}
@@ -152,7 +151,7 @@ export function RecordForm(props: RecordFormProps): ReactElement {
         {part('offset')}
       </Text>
       <Text dimColor wrap="truncate-end">
-        {unfocusedMarker}
+        {indent}
         {divinedAtHint}
       </Text>
       <Text> </Text>
@@ -162,19 +161,22 @@ export function RecordForm(props: RecordFormProps): ReactElement {
           draft.focus === 'transformation' && draft.line === position
         return (
           <Text key={position} bold={chosen}>
-            {unfocusedMarker}
-            {chosen ? focusMarker : unfocusedMarker}
+            {indent}
+            {chosen ? focusMarker : indent}
             {recordLine(position, draft.lines[position - 1])}
           </Text>
         )
       })}
       <Text dimColor wrap="truncate-end">
-        {unfocusedMarker}
+        {indent}
         {transformationHint}
       </Text>
     </Box>
   )
 }
+
+/** Where no `focusMarker` stands: as wide, so every label lines up. */
+const indent = ' '.repeat(focusMarker.length)
 
 /** The cursor after the focused part of Divined At. */
 const fieldCursor = '█'

@@ -43,7 +43,6 @@ import {
   filterCursor,
   filterLabel,
   filterMatches,
-  focusMarker,
   journalKeyHints,
   journalNotes,
   journalTitle,
@@ -51,7 +50,6 @@ import {
   openedTitle,
   rowHeadline,
   rowHexagrams,
-  unfocusedMarker,
   unreadableRow,
 } from '#src/viewer/journal-wording.js'
 import {
@@ -60,7 +58,7 @@ import {
   pasted,
   withoutLastCharacter,
 } from '#src/viewer/playback-boxes.js'
-import { Footer, ReadoutScreen, Scrollbar } from '#src/viewer/readout-screen.js'
+import { ReadoutScreen, Scrollbar } from '#src/viewer/readout-screen.js'
 import {
   KeepingScreen,
   RecordedReadout,
@@ -72,6 +70,7 @@ import { useLatest } from '#src/viewer/use-latest.js'
 import {
   keptViewerTitle,
   keyHintsEscapingTo,
+  verticalStatus,
   type ConfirmationWording,
   type EscapeTo,
 } from '#src/viewer/viewer-wording.js'
@@ -194,13 +193,10 @@ export function JournalBrowser(props: JournalBrowserProps): ReactElement {
 
 /**
  * The rows above the list: the title, then the open filter's row with a
- * blank row above and below it, or one blank row while it is closed.
+ * blank row above and below it. The rows run from them to the footer.
  */
 const headRowsFor = (filter: string | undefined): number =>
-  filter === undefined ? 2 : 4
-
-/** The rows below the list: the blank row and the footer's two. */
-const tailRows = 3
+  filter === undefined ? 1 : 4
 
 /** Every row of the list takes two lines. */
 const linesPerRow = 2
@@ -557,7 +553,9 @@ function ListScreen(props: {
       ? listLayout(rows, headRows)
       : askingLayout(rows, headRows, confirmation, innerColumns)
   const { viewportRows } = layout
-  const page = Math.max(1, Math.floor(viewportRows / linesPerRow))
+  // Whole rows only: an odd line left over stays blank.
+  const rowsInView = Math.floor(viewportRows / linesPerRow)
+  const page = Math.max(1, rowsInView)
 
   useInput(
     (input, key) => {
@@ -581,18 +579,21 @@ function ListScreen(props: {
 
   const { listing } = place
   const empty = listing.rows.length === 0 && listing.unreadable.length === 0
-  const listed = listedLines(place)
+  const listed = listedLines(place, innerColumns)
   const focusedAt = listed.findIndex((each) => each.focused)
   // The list is windowed a page at a time, so the focused row is always in
   // view and the rows around it never shift while it moves within a page.
-  const top =
-    focusedAt === -1 ? 0 : Math.floor(focusedAt / page) * page * linesPerRow
+  const first = focusedAt === -1 ? 0 : Math.floor(focusedAt / page) * page
+  const top = first * linesPerRow
+  const span = rowsInView * linesPerRow
   const lines = empty
-    ? emptyJournalLines.map((text) => ({ text, dim: false, focused: false }))
+    ? emptyJournalLines.map((text) => plainLine([{ text }], innerColumns))
     : listed.flatMap((each) => each.lines)
-  const shown = lines.slice(top, top + viewportRows)
+  const shown = lines.slice(top, top + span)
   const grey = colour ? 'gray' : undefined
   const { filter } = place
+  // Of the notes, only `Cannot open —` is red, as the legacy app drew it.
+  const bottomColour = note?.note === 'cannotOpen' ? 'redBright' : 'gray'
 
   return (
     <Box
@@ -613,9 +614,7 @@ function ListScreen(props: {
           )}
         </Text>
       </Box>
-      {filter === undefined ? (
-        <Box height={1} flexShrink={0} />
-      ) : (
+      {filter === undefined ? null : (
         <Box height={3} flexShrink={0} paddingY={1}>
           <FilterRow
             filter={filter}
@@ -628,23 +627,13 @@ function ListScreen(props: {
         <Box height={viewportRows} flexShrink={0} flexDirection="row">
           <Box width={innerColumns} flexDirection="column" overflow="hidden">
             {shown.map((line, index) => (
-              <Text
-                key={index}
-                bold={line.focused}
-                dimColor={line.dim}
-                color={line.focused && colour ? 'cyan' : undefined}
-                wrap="truncate-end"
-              >
-                {cutAtEnd(line.text, innerColumns)}
+              <Text key={index} inverse={line.inverse}>
+                {line.runs.length === 0 ? ' ' : drawnRuns(line.runs, colour)}
               </Text>
             ))}
           </Box>
           <Box width={1} flexShrink={0}>
-            <Scrollbar
-              row={top}
-              rows={lines.length}
-              viewportRows={viewportRows}
-            />
+            <Scrollbar row={top} rows={lines.length} viewportRows={span} />
           </Box>
         </Box>
       )}
@@ -662,19 +651,29 @@ function ListScreen(props: {
         </Box>
       )}
       {layout.footer ? (
-        <Footer
-          content={{
-            keyHints: keyHintsEscapingTo(
-              keyHintsFor(empty, filter),
-              props.escapeTo,
-            ),
-            status: [],
-            bottomLine: bottomLineOf(place, note),
-          }}
-          innerColumns={innerColumns}
-          colour={colour}
-          spaced={!asking}
-        />
+        <Box height={footerRows} flexShrink={0} flexDirection="column">
+          <Text dimColor>
+            {drawnRuns(
+              cutRuns(
+                [
+                  { text: ' ' },
+                  ...(empty ? [] : statusRuns(listed, first, rowsInView)),
+                  {
+                    text: keyHintsEscapingTo(
+                      keyHintsFor(empty, filter),
+                      props.escapeTo,
+                    ),
+                  },
+                ],
+                innerColumns,
+              ),
+              colour,
+            )}
+          </Text>
+          <Text bold color={colour ? bottomColour : undefined}>
+            {` ${cutAtStart(bottomLineOf(place, note), innerColumns - 1)}`}
+          </Text>
+        </Box>
       ) : null}
     </Box>
   )
@@ -687,18 +686,15 @@ interface ListLayout {
   readonly footer: boolean
 }
 
-/**
- * With no confirmation open: the head rows, the rows, the blank row and
- * the footer, the rows keeping at least one.
- */
+/** The footer's two rows, drawn whole or not at all. */
+const footerRows = 2
+
+/** With no confirmation open: the head rows, the rows and the footer. */
 const listLayout = (rows: number, headRows: number): ListLayout => ({
-  viewportRows: Math.max(1, rows - headRows - tailRows),
+  viewportRows: Math.max(0, rows - headRows - footerRows),
   confirmationRows: 0,
   footer: true,
 })
-
-/** The footer's two rows, drawn whole or not at all. */
-const footerRows = 2
 
 /**
  * With the confirmation open, its prompt is always on screen: the rows
@@ -840,27 +836,104 @@ function FilterRow(props: {
   )
 }
 
-/** One line of the list as drawn. */
-interface ListLine {
+/**
+ * A stretch of a list line drawn one way. Its colour shows only with
+ * colour on; its bold and dim stay without (ADR-0010).
+ */
+interface Run {
   readonly text: string
-  readonly dim: boolean
-  /**
-   * The focused row's first line: bold and, with colour, cyan, after the
-   * marker that shows it without either.
-   */
+  readonly bold?: boolean
+  readonly dim?: boolean
+  readonly color?: 'gray' | 'whiteBright' | 'redBright'
+}
+
+/** One line of the list as drawn, already cut to the inner width. */
+interface ListLine {
+  readonly runs: readonly Run[]
+  readonly inverse: boolean
+}
+
+/** A row of the list: its two lines, and whether the status counts it. */
+interface ListEntry {
   readonly focused: boolean
+  readonly counted: boolean
+  readonly lines: readonly [ListLine, ListLine]
+}
+
+const plainLine = (
+  runs: readonly Run[],
+  innerColumns: number,
+  inverse = false,
+): ListLine => ({ runs: cutRuns(runs, innerColumns), inverse })
+
+/**
+ * `runs` cut at their end to `columns`, `…` marking the cut in the run it
+ * falls in.
+ */
+function cutRuns(runs: readonly Run[], columns: number): readonly Run[] {
+  const whole = runs.map((run) => run.text).join('')
+  const cut = [...cutAtEnd(whole, columns)]
+  if (cut.join('') === whole) return runs
+  return runs
+    .map((run) => ({
+      ...run,
+      text: cut.splice(0, [...run.text].length).join(''),
+    }))
+    .filter((run) => run.text !== '')
+}
+
+const drawnRuns = (runs: readonly Run[], colour: boolean): ReactElement[] =>
+  runs.map((run, index) => (
+    <Text
+      key={index}
+      bold={run.bold}
+      dimColor={run.dim}
+      color={colour ? run.color : undefined}
+    >
+      {run.text}
+    </Text>
+  ))
+
+/**
+ * The key line's scroll status and the three spaces after it: the rows
+ * listed and the whole rows in view, `▲ 0–0 of 0 ▼` while none are, its
+ * arrows grey while every row is in view, as the legacy app drew it. The
+ * no-match line is no row.
+ */
+function statusRuns(
+  listed: readonly ListEntry[],
+  first: number,
+  rowsInView: number,
+): readonly Run[] {
+  const counted = (entries: readonly ListEntry[]): number =>
+    entries.filter((each) => each.counted).length
+  const before = counted(listed.slice(0, first))
+  const inView = counted(listed.slice(first, first + rowsInView))
+  const status =
+    inView === 0
+      ? verticalStatus(0, 0, counted(listed))
+      : verticalStatus(before + 1, before + inView, counted(listed))
+  const arrow = listed.length <= rowsInView ? ('gray' as const) : undefined
+  return [
+    { text: status.slice(0, 1), color: arrow },
+    { text: status.slice(1, -1) },
+    { text: status.slice(-1), color: arrow },
+    { text: '   ' },
+  ]
 }
 
 /**
  * The list's rows as drawn, two lines each: the Consultations the filter
- * keeps, or the no-match line in their place, then the Unreadable rows.
- * Every Query, file name and reason from outside the CLI is shown
- * terminal-safe, on one line.
+ * keeps, or the no-match line in their place, then the Unreadable rows,
+ * in the legacy app's colours. The focused Consultation is a bold inverse
+ * bar across the inner width; a focused Unreadable row is inverse over
+ * its text alone. Every Query, file name and reason from outside the CLI
+ * is shown terminal-safe, on one line.
  */
-function listedLines(place: ListPlace): readonly {
-  readonly focused: boolean
-  readonly lines: readonly ListLine[]
-}[] {
+function listedLines(
+  place: ListPlace,
+  innerColumns: number,
+): readonly ListEntry[] {
   const { listing, filter, focus } = place
   const kept = new Set(
     narrowedBy(
@@ -868,41 +941,68 @@ function listedLines(place: ListPlace): readonly {
       filter ?? '',
     ),
   )
-  const drawn = (
-    focused: boolean,
-    [first, second]: readonly [string, string],
-  ) => ({
-    focused,
-    lines: [
-      {
-        text: `${focused ? focusMarker : unfocusedMarker}${first}`,
-        dim: false,
-        focused,
-      },
-      { text: `${unfocusedMarker}${second}`, dim: true, focused: false },
-    ],
-  })
+  const line = (runs: readonly Run[], inverse = false): ListLine =>
+    plainLine(runs, innerColumns, inverse)
+  const bar = (text: string): ListLine => {
+    const cut = cutAtEnd(text, innerColumns)
+    const padding = ' '.repeat(Math.max(0, innerColumns - textWidth(cut)))
+    return { runs: [{ text: `${cut}${padding}`, bold: true }], inverse: true }
+  }
   const consultations = listing.rows
     .filter((row) => kept.has(row.consultation))
-    .map((row) =>
-      drawn(focus?.row === 'consultation' && focus.id === row.consultation.id, [
-        headlineOf(row),
-        rowHexagrams(row.standing, row.emerging),
-      ]),
-    )
-  const noMatch =
+    .map((row): ListEntry => {
+      const focused =
+        focus?.row === 'consultation' && focus.id === row.consultation.id
+      const divinedAt = rowHeadline(row.consultation.divinedAt, '')
+      const query = headlineOf(row).slice(divinedAt.length)
+      // oxlint-disable-next-line no-useless-undefined -- the Standing Hexagram alone, to colour the rest
+      const standing = rowHexagrams(row.standing, undefined)
+      const emerging = rowHexagrams(row.standing, row.emerging).slice(
+        standing.length,
+      )
+      return {
+        focused,
+        counted: true,
+        lines: focused
+          ? [bar(divinedAt + query), bar(standing + emerging)]
+          : [
+              line([
+                { text: divinedAt, color: 'gray' },
+                { text: query, bold: true, color: 'whiteBright' },
+              ]),
+              line([
+                { text: standing },
+                { text: emerging, bold: true, color: 'redBright' },
+              ]),
+            ],
+      }
+    })
+  const noMatch: readonly ListEntry[] =
     consultations.length === 0 && listing.rows.length > 0
-      ? [drawn(false, [noMatchLine, ''])]
+      ? [
+          {
+            focused: false,
+            counted: false,
+            lines: [line([{ text: noMatchLine }]), line([])],
+          },
+        ]
       : []
-  const unreadable = listing.unreadable.map((file) =>
-    drawn(
-      focus?.row === 'unreadable' && focus.location === file.location,
-      unreadableRow(
-        shownOnTerminal(file.location, 'one line'),
-        shownOnTerminal(unreadableReasonText(file.reason), 'one line'),
-      ),
-    ),
-  )
+  const unreadable = listing.unreadable.map((file): ListEntry => {
+    const focused =
+      focus?.row === 'unreadable' && focus.location === file.location
+    const [first, second] = unreadableRow(
+      shownOnTerminal(file.location, 'one line'),
+      shownOnTerminal(unreadableReasonText(file.reason), 'one line'),
+    )
+    return {
+      focused,
+      counted: true,
+      lines: [
+        line([{ text: first, bold: true, color: 'redBright' }], focused),
+        line([{ text: second, dim: true }], focused),
+      ],
+    }
+  })
   return [...consultations, ...noMatch, ...unreadable]
 }
 

@@ -323,12 +323,11 @@ export const lineValueNames: Readonly<Record<LineValue, string>> = {
 }
 
 /**
- * The marker before the Record form's focused field and chosen Line and
- * the browse list's focused row, text so it never relies on colour
- * (ADR-0010); every other row is indented as far.
+ * The marker before the Record form's focused field and chosen Line, text
+ * so it never relies on colour (ADR-0010); every other field and Line is
+ * indented as far.
  */
 export const focusMarker = '> '
-export const unfocusedMarker = '  '
 
 /** The dim hint under the Transformation field. */
 export const transformationHint =
