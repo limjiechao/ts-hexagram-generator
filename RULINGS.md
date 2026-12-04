@@ -9560,3 +9560,22 @@ terminal`. The spacing is the screen's layout, not a competing name: the
   Readout's `Esc quit` and the legacy box by opening key, each verified;
   ADR-0042; AGENTS.md rules 2 and 7.
 - Folded into: not yet
+
+### R-663: M-035's box wording, the key's name and the budget; Q-M-035-5, -7.3, -11
+
+- Date: 2026-12-04
+- Raised in: R-662's referrals
+- Ruled by: owner
+- Owner's answer, verbatim: "5 A, 7.3 A, 11 A"
+- Ruling: Q-5 A: from Home, a box `Escape` opens changes only the line
+  saying where `Y` goes (`Confirming returns to Home and keeps nothing.`
+  or `…without keeping it.`), and `Press Y to quit` becomes `Press Y to
+leave`; Record's prompts unchanged; M-036 rewords the abandon box later,
+  keeping both variants by opening key. Q-7.3 A: the key is `Esc`
+  everywhere, and the preamble's Throughout notes "The key is named `Esc`,
+  not `ESC`." Q-11 A: two slices, (1) the origin value, the casting
+  screens, their boxes, §6.1 and §6.2, (2) the Journal, Record, the
+  Playground, §6.6, §6.8 and the preamble; M-035's budget about 700 to
+  1,000 lines.
+- Reason: R-618, R-636, R-655, ADR-0047.
+- Folded into: not yet
