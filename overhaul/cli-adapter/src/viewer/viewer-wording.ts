@@ -548,9 +548,9 @@ export function stripText(state: StripState): string {
 }
 
 /**
- * On the strip's last row, at the form's right edge, in every state but a
- * resolved Round's: the last row, since a check's text may take two. As
- * the legacy form's.
+ * At the form's right edge in every state but a resolved Round's, as the
+ * legacy form's; on the strip's last row, since a check's text may take
+ * two.
  */
 export const goBackHint = 'Shift+Tab: go back'
 

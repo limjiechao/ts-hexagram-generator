@@ -354,7 +354,7 @@ function physicalDivision(
               }}
               innerColumns={columnsInside}
               pan={pan}
-              revealMs={props.pace.revealMs}
+              revealMs={pace.revealMs}
               colour={colour}
               active={!asking}
               onTyped={(edit) => {
