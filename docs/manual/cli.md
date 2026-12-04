@@ -26,7 +26,7 @@ Throughout:
   Automatic, Virtual and Physical, not random, interactive and manual; a
   Casting has Rounds, not casts; the stalks are divided, not parted; a Hung
   Stalk, not a suspended stalk; a Query, a Consultation and the Journal. The
-  key is named `Space`, not `SPACE`. The key is named `Esc`, not `ESC`.
+  keys are named `Space` and `Esc`, not `SPACE` and `ESC`.
 - Hexagram and Trigram names are given as the Editions give them, without a
   romanisation; the legacy app added pinyin and Wade-Giles (R-519, R-636).
 - A failure of the Journal, the Catalogue, the Clock or the Random Source
@@ -597,14 +597,14 @@ Endings:
 
 - **Record a Consultation** (R-333). A full-screen form, reached from Home
   and from `hexagram-history`; `Escape` goes back there, its key line naming
-  it `Home` from Home and `back` from the Journal, with three fields: the
+  it `Home` from Home and `back` from the Journal. It has three fields: the
   Query, Divined At (a date, or a date and time), and the six Line Values: `↑`
   and `↓` choose the Line, wrapping; `→` steps its Line Value 7, 9, 8, 6 and
   `←` back, an unset Line starting at 7 with `→` and at 6 with `←`; `Space`
   flips a set Line's Polarity; and `6` to `9` set it and choose the Line above,
-  as in the Playground (6.6). Enter keeps a Recorded Consultation and opens its Readout. A
-  blank Query, or a Divined At that is not a valid date, is refused, and the
-  bottom line says why.
+  as in the Playground (6.6). Enter keeps a Recorded Consultation and opens its
+  Readout. A blank Query, or a Divined At that is not a valid date, is refused,
+  and the bottom line says why.
 - **Export** (R-347). `hexagram-history --export <path>`, with an optional
   `--filter <text>`, writes a Readout of each matching Consultation in the
   browse list's order and in the Reading Preference given (section 7). The
