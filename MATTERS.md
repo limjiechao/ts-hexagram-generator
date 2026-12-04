@@ -769,16 +769,16 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-035: `Esc` named by its destination
 
-- Status: in-progress
+- Status: done-on-matters
 - Phase: 4c
-- Licensed by: R-618, R-620, R-662, R-663, R-664; `docs/reviews/2026-12-02-ui-parity-audit.md` (H12)
+- Licensed by: R-618, R-620, R-662, R-663, R-664, R-665, R-666; `docs/reviews/2026-12-02-ui-parity-audit.md` (H12)
 - Scope: Every screen opened from Home names `Esc` as Home wherever `Escape` would quit, the kept Readout and each box `Escape` opens included (by the key that opened it); a screen opened by its own command, and `Esc` back to a parent screen, unchanged. In the boxes only the line saying where `Y` goes, and `Press Y to quit`, change (R-663). The key is `Esc` everywhere, listed in the preamble. About 700 to 1,000 lines in two slices.
 - Tier-A surface: key-line and box wording; manual §6.1, §6.2, §6.6, §6.8 and the preamble.
 - Free to choose: the origin value's name, spelling and default (optional, defaulting to the standalone wording); whether the Home lines are separate constants or built from one destination word, each line still defined once and today's constants keeping their names and bytes; how the opening key becomes drawn state; how `record-screens.tsx` takes the destination; comment wording (including `home-full-screen.ts`'s note that each item keeps its own key hints); private names; test helpers.
 - Acceptance: `test -f overhaul/cli-adapter/tests/viewer/escape-home.test.tsx && pnpm type:check && pnpm lint:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/viewer/escape-home.test.tsx tests/viewer/viewer-wording.test.ts tests/viewer/home-handoff.test.tsx tests/viewer/confirmation.test.tsx tests/viewer/random.test.tsx tests/viewer/interactive.test.tsx tests/viewer/manual-run.test.tsx tests/viewer/physical-short-terminal.test.tsx tests/viewer/browse.test.tsx tests/viewer/record-form.test.tsx tests/viewer/record-footer.test.tsx tests/viewer/record-run.test.tsx tests/viewer/playground.test.tsx tests/viewer/playground-panes.test.tsx tests/viewer/home.test.tsx tests/viewer/screen-crash.test.tsx tests/commands/root-script-full-screen.test.ts tests/commands/frame.test.ts`
 - Slices: (1) the origin value through Home and the three casting runs, the casting key lines and kept Readout, the three casting boxes by opening key, §6.1 and §6.2; (2) the Journal, Record (form, kept Readout, two boxes) and the Playground, §6.6, §6.8 and the preamble.
 - Open questions: none yet.
-- Commits: slice 1 228abff, ae6d24b, 187ed6c (the casting screens)
+- Commits: slice 1 228abff, ae6d24b, 187ed6c (the casting screens); slice 2 27c0f33, ae0b5fa, 1657d8f (the Journal, Record, the Playground)
 
 ### M-036: The casting screens' details
 

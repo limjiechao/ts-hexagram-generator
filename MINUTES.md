@@ -1123,3 +1123,12 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Reviewer: APPROVE WITH NITS; recommended keeping the key-line rewrite (one destination word, every Home line pinned as a literal, standalone byte-identical). Digest: each Home box replaces its base's last line by position; the opening key is held twice (a ref and a state); the help overlay's footer said `Esc: quit` behind the help before and now says `Esc: Home` (unchanged inaccuracy); `home-full-screen.ts`'s note needs revising again in slice 2.
 - Gate passed (build and test 46/46, stress 0 FULL TURBO, no `consultations/`). Landed as 228abff, ae6d24b, 187ed6c; tree matches the slice branch; `matters` type-checks.
 - Breaches: none.
+
+### Iteration 80 — M-035 slice 2 (the Journal, Record and the Playground) — 2026-12-04
+
+- Tester: 37 rows in `escape-home.test.tsx`, the record, browse and explore hand-off arguments, `record-footer.test.tsx`'s Home-way rows, `tests/support/opened-from-home.ts` (3f06f5b); Q-14 to Q-16. Delegate R-665: approved unchanged; all (a).
+- Implementer: fa3ad18 (a trailing `{ escapeTo }` on the three runs; the Journal list and Playground footer through `keyHintsEscapingTo`; `RecordScreensWording`; `recordKeyHintsToHome`; two Home Record boxes; the opening key as drawn state), 5c1e3ae (§6.6, §6.8, two preamble bullets), e8b1430 (an import sort). About 210 code lines; the slice about 950 with tests, over its 290–440 share.
+- The implementer found two wording defects in the approved text as inserted; the delegate ruled the fixes (R-666) and the clerk applied them (5d1ed67).
+- Reviewer: APPROVE WITH NITS. Digest: `discardRecordedToHome` is deep-equal to `discardConsultationToHome` (could be one constant); `record-full-screen.ts`'s doc still says "from Home" only; §6.8 does not itself say Record's kept Readout from Home says `Esc Home` (§6.1's rule covers it); the opening key held twice in Recording, as in the casting shell. The reviewer's piped commands were refused by the classifier; it re-ran them plainly.
+- Gate passed (build and test 46/46, stress 0 FULL TURBO, no `consultations/`). Landed as 27c0f33 (tests and import sort folded, R-665), ae0b5fa, 1657d8f; tree matches the slice branch; `matters` type-checks. M-035 is done on matters, about 1,950 lines in all against a budget of 700 to 1,000.
+- Breaches: none.
