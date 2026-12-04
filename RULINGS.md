@@ -9913,3 +9913,41 @@ and return to Home.`) / `Press Y to discard · N to keep casting`.
     included; the clerk stops and reports at 1,400.
 - Reason: the owner's.
 - Folded into: not yet
+
+### R-674: M-037 slice 2's tests; Q-M-037-20 to -23
+
+- Date: 2026-12-04
+- Raised in: M-037 slice 2's tester (6bc60ae6)
+- Ruled by: delegate (R-423); adding Q-21 and Q-22 to the follow-up Matter
+  referred to the owner
+- Ruling:
+  - SEND BACK with five fixes, then approved without return if the file
+    has 27 rows (17 red, slice 1's 10 green) and `readout.test.tsx` gains
+    one green row:
+    - the Readout guard moves to `readout.test.tsx`'s footer describe;
+    - each kind's focused and unfocused rows are merged into one render,
+      both colour variants kept;
+    - two redundant status entries are dropped;
+    - the bottom line's leading space is folded into the first describe;
+    - slice 1's header comment drops "the marker".
+  - The SGR codes follow legacy's palette. The `Cannot open —` note is
+    pinned as bold red alone, without legacy's dim; the owner may
+    overturn this at landing.
+  - The revision list is empty. The implementer watches:
+    - `browse.test.tsx:960-983` and `:2563-2587`, where the status must
+      never read nonsense when the rows area is 0;
+    - the 120-column `toContain(journalKeyHints.list)` rows;
+    - `readout.test.tsx:689-745`, whose status stays after the hints;
+    - `record-footer.test.tsx`;
+    - slice 1's rows.
+  - Q-20 A: N and a–b count the rows listed, Unreadable rows included,
+    never the no-match line; unpinned.
+  - Q-21 A: today's page-at-a-time window stays in M-037.
+  - Q-22 A: only `Cannot open —` turns bold red in M-037.
+  - Q-23: the scrollbar on an odd rows area is free to choose.
+  - The focused Unreadable row's second line is inverse over its indent,
+    as legacy.
+- Reason: R-671 Q-1 to Q-4, Q-10, Q-11 and Q-14; R-673; R-592 Q-38;
+  legacy `output-palette.ts`, `history-list-rows.tsx` and
+  `history-list-footer.tsx`; ADR-0012.
+- Folded into: not yet
