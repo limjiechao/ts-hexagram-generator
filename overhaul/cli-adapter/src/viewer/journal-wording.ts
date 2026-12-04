@@ -126,12 +126,13 @@ export function unreadableRow(
 
 /**
  * In the list's place while the Journal holds no Consultation and no
- * Unreadable file. Today's reads `No consultations yet.` and `Run
- * hexagram-random or hexagram-interactive first.`
+ * Unreadable file, centred on both axes, the second line dim. The legacy
+ * words, but that the second names all three casting commands; the key
+ * line alone names `r`.
  */
 export const emptyJournalLines: readonly string[] = [
-  'The Journal holds no Consultation yet.',
-  'Press r to record one, or cast one with hexagram-random, hexagram-interactive or hexagram-manual.',
+  'No consultations yet.',
+  'Run hexagram-random, hexagram-interactive or hexagram-manual first.',
 ]
 
 /**
@@ -165,10 +166,10 @@ export function filterMatches(matches: number): string {
  */
 export const journalKeyHints = {
   /**
-   * The list, with no filter typed. Today's reads `↑/↓ nav · PgUp/PgDn
-   * page · g/G first/last · Enter load · / filter · ^D delete · ESC quit`.
+   * The list, with no filter typed: the legacy words, with `r record` added
+   * and `ESC` written `Esc`.
    */
-  list: '↑↓ move · PgUp/PgDn page · g/G ends · Enter open · / filter · r record · Ctrl+D delete · Esc quit',
+  list: '↑/↓ nav · PgUp/PgDn page · g/G first/last · Enter load · / filter · r record · ^D delete · Esc quit',
   /**
    * While the filter is open with text typed, which typed keys go to and
    * `Escape` clears. As today.
@@ -179,10 +180,11 @@ export const journalKeyHints = {
   /** The Journal empty. Today's reads `ESC quit`. */
   empty: 'r record · Esc quit',
   /**
-   * An opened Readout. Today's reads `Tab switch · ↑↓ scroll · </> pan ·
-   * g/G ends · Esc back to history`.
+   * An opened Readout, and the Readout kept by recording from the list:
+   * `Escape` goes back to the Journal, named as the glossary names it.
    */
-  readout: 'Tab switch · ↑↓ scroll · </> pan · g/G ends · Esc back',
+  readout:
+    'Tab switch · ↑↓ scroll · </> pan · g/G ends · Esc back to the Journal',
 } as const
 
 /**

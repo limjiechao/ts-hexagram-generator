@@ -880,7 +880,7 @@ interface ItemWording {
 /** Today's wording, kept by `hexagram-history` and `hexagram-playground`. */
 const itemsStandalone: ItemWording = {
   journalList:
-    '↑↓ move · PgUp/PgDn page · g/G ends · Enter open · / filter · r record · Ctrl+D delete · Esc quit',
+    '↑/↓ nav · PgUp/PgDn page · g/G first/last · Enter load · / filter · r record · ^D delete · Esc quit',
   journalEmpty: 'r record · Esc quit',
   playgroundLines:
     '↑↓ focus · Space flip · ←/→ cycle · 6-9 type · Del erase · r reset · Esc quit',
@@ -891,7 +891,7 @@ const itemsStandalone: ItemWording = {
 /** From Home: `Esc` named `Home` in each line's own layout. */
 const itemsFromHome: ItemWording = {
   journalList:
-    '↑↓ move · PgUp/PgDn page · g/G ends · Enter open · / filter · r record · Ctrl+D delete · Esc Home',
+    '↑/↓ nav · PgUp/PgDn page · g/G first/last · Enter load · / filter · r record · ^D delete · Esc Home',
   journalEmpty: 'r record · Esc Home',
   playgroundLines:
     '↑↓ focus · Space flip · ←/→ cycle · 6-9 type · Del erase · r reset · Esc Home',
@@ -911,9 +911,11 @@ const itemWordingFrom: Record<Origin, ItemWording> = {
  */
 const backToParent = {
   journalFiltering: 'Esc close filter · Enter load · ^D delete',
-  journalReadout: 'Tab switch · ↑↓ scroll · </> pan · g/G ends · Esc back',
+  journalReadout:
+    'Tab switch · ↑↓ scroll · </> pan · g/G ends · Esc back to the Journal',
   recordForm: 'Enter: record   Tab/Shift+Tab: field   Esc: back   Ctrl+C: quit',
-  recordReadout: 'Tab switch · ↑↓ scroll · </> pan · g/G ends · Esc back',
+  recordReadout:
+    'Tab switch · ↑↓ scroll · </> pan · g/G ends · Esc back to the Journal',
   discardRecord: {
     title: 'Leave without recording?',
     body: [

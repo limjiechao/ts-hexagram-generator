@@ -587,7 +587,7 @@ function ListScreen(props: {
   const top = first * linesPerRow
   const span = rowsInView * linesPerRow
   const lines = empty
-    ? emptyJournalLines.map((text) => plainLine([{ text }], innerColumns))
+    ? emptyJournalCentred(viewportRows, innerColumns)
     : listed.flatMap((each) => each.lines)
   const shown = lines.slice(top, top + span)
   const grey = colour ? 'gray' : undefined
@@ -868,6 +868,29 @@ const plainLine = (
   innerColumns: number,
   inverse = false,
 ): ListLine => ({ runs: cutRuns(runs, innerColumns), inverse })
+
+/**
+ * The empty Journal's two lines centred on both axes in the rows between
+ * the title and the key line; the first plain, the second dim, as the
+ * legacy app drew them.
+ */
+function emptyJournalCentred(
+  viewportRows: number,
+  innerColumns: number,
+): readonly ListLine[] {
+  const above = Math.max(0, Math.floor((viewportRows - 2) / 2))
+  const centred = emptyJournalLines.map((text, at) => {
+    const indent = Math.floor((innerColumns - textWidth(text)) / 2)
+    const runs = [
+      { text: `${' '.repeat(Math.max(0, indent))}${text}`, dim: at === 1 },
+    ]
+    return plainLine(runs, innerColumns)
+  })
+  return [
+    ...Array.from({ length: above }, () => plainLine([], innerColumns)),
+    ...centred,
+  ]
+}
 
 /**
  * `runs` cut at their end to `columns`, `…` marking the cut in the run it
