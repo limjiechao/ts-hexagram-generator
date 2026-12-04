@@ -9779,3 +9779,74 @@ and return to Home.`) / `Press Y to discard · N to keep casting`.
     goes was bold red in the casting box and the delete box;
   - ADR-0010 and ADR-0044; R-667 Q-5, Q-6 and Q-8; AGENTS.md §6.
 - Folded into: not yet
+
+### R-671: M-037's surface; Q-M-037-1 to -15
+
+- Date: 2026-12-04
+- Raised in: M-037's drafter (`Q-M-037-1` to `-15`)
+- Ruled by: delegate (R-423); Q-11 (c), (d) and the unscheduled defects,
+  and Q-15, referred to the owner
+- Ruling:
+  - Q-1 A: no blank row under the title or above the footer on the list;
+    the Readout keeps its blank row above the footer.
+  - Q-2 A: the focused Consultation's two lines are bold inverse, padded
+    to the inner width, with no marker and no colour inside. A focused
+    Unreadable row is inverse over its text, not padded, its first line
+    bold red and its second dim. `unfocusedMarker` goes; `focusMarker`
+    stays for the Record form only.
+  - Q-3 A: the legacy colours. On a Consultation the bracketed Divined At
+    is grey, the Query bold bright white, the second line not dim, and
+    the arrow segment bold red. On an Unreadable row the first line is
+    bold red and the second dim. Without colour, bold and dim stay.
+  - Q-4 A: the key line starts with the list's status, three spaces, then
+    the hints, on every populated list and in the filter. N is the rows
+    listed; a–b are the whole rows in view; the arrows are grey when
+    everything fits. With no row listed it reads `▲ 0–0 of 0 ▼`. No
+    status on the empty Journal.
+  - Q-5 A: the open filter is a blank row, the filter row, a blank row.
+    The filter row is `Filter ` (dim), the text (bold), `_`, and the
+    count right-aligned and dim. A long filter is cut at its start with
+    `…`.
+  - Q-6 A, revisiting the delegate's R-589 Q-9 A: with text typed, `Esc`
+    clears it and the filter stays open; on an empty filter `Esc` closes
+    it. Focus is kept both times. R-589 Q-9's paste rule stands.
+  - Q-7 A: the legacy hint words, with only the licensed changes:
+    - list:
+      `↑/↓ nav · PgUp/PgDn page · g/G first/last · Enter load · / filter · r record · ^D delete · Esc quit`
+    - filter with text: `Esc clear filter · Enter load · ^D delete`
+    - empty filter: `Esc close filter · Enter load · ^D delete`
+    - empty Journal: `r record · Esc quit`
+    - From Home, `Esc Home` replaces `Esc quit` (R-662). The line is cut
+      at its end, as legacy. Flag to the owner at landing: at 80 columns
+      `r record`, `^D delete` and `Esc quit` are cut off.
+  - Q-8 A: an opened Consultation's key line ends
+    `Esc back to the Journal`; the Record-from-Journal kept Readout
+    shares the constant; listed.
+  - Q-9 (new): the legacy empty state, centred on both axes, with no
+    status and a blank bottom line. The lines are `No consultations yet.`
+    (plain) and
+    `Run hexagram-random, hexagram-interactive or hexagram-manual first.`
+    (dim). The key line alone names `r`.
+  - Q-10 A: one leading space on every list key line and bottom line,
+    the empty Journal's included.
+  - Q-11 (a): whole rows only, folded. Q-11 (b): no change; the title
+    keeps `· M unreadable` at 0 (R-636).
+  - Q-12: §6.7's filter bullet ends "`Escape` clears the text; on an
+    empty filter it closes the filter." Three preamble lines: `r record`
+    (a new feature), the empty text's three commands (a legacy defect),
+    and `Esc back to the Journal` (R-331). Parity details take no manual
+    line.
+  - Q-13 A: one new file, `tests/viewer/journal-details.test.tsx`;
+    `pnpm format:check` added to the acceptance command; a revision list
+    goes to the delegate before each slice's implementer.
+  - Q-14 A: Free to choose as drafted, bound by its list; the focused
+    Unreadable row's padding is ruled, not free.
+  - Slices: (1) the filter: Q-5, Q-6, the filter words, §6.7; (2) the
+    list's drawing: Q-1 to Q-4, Q-10, Q-11 (a) and the owner's folds;
+    (3) the wording: the list words, Q-8, Q-9, the preamble. Slice 1 may
+    start before the owner answers.
+- Reason: R-618, R-636; the legacy code, each claim verified; R-589 and
+  R-556 were delegate rulings, revisited as R-667 did; R-331; R-333;
+  R-656 Q-12 and Q-14; R-662; R-667 Q-11; CONTEXT.md, the Journal entry;
+  ADR-0010; ADR-0042.
+- Folded into: not yet
