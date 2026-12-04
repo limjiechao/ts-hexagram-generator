@@ -9951,3 +9951,39 @@ and return to Home.`) / `Press Y to discard · N to keep casting`.
   legacy `output-palette.ts`, `history-list-rows.tsx` and
   `history-list-footer.tsx`; ADR-0012.
 - Folded into: not yet
+
+### R-675: M-037 slice 3's tests; Q-M-037-24 and -25
+
+- Date: 2026-12-04
+- Raised in: M-037 slice 3's tester (fd22b557)
+- Ruled by: delegate (R-423)
+- Ruling:
+  - The tests are approved, with two fixes made by the clerk: the opened
+    Readout row's absent-word check is dropped, since its exact ending
+    covers it; a header line over 80 columns is rewrapped.
+  - The revision list (R-306), in
+    `overhaul/cli-adapter/tests/viewer/escape-home.test.tsx`:
+    - `:883` and `:894`: the list line becomes
+      `↑/↓ nav · PgUp/PgDn page · g/G first/last · Enter load · / filter · r record · ^D delete · Esc quit`,
+      or with `Esc Home`.
+    - `:914` and `:916`: the opened Readout line becomes
+      `Tab switch · ↑↓ scroll · </> pan · g/G ends · Esc back to the Journal`.
+  - Q-24 A: at 80 columns the opened Readout's key line is cut at its end
+    with `…`, losing its status, as legacy; flag to the owner at landing
+    with R-671 Q-7's flag.
+  - Q-25: the list's key line is cut at its end with `…`, as legacy's
+    `truncateEnd` and today's `cutAtEnd`.
+  - The preamble's Journal browser list gains three bullets after the
+    one on an opened Consultation's title:
+    - "The key line, on the list and on an empty Journal, names
+      `r record`, which opens the Record a Consultation form (a new
+      feature; §6.8, R-333)."
+    - "An empty Journal's second line names all three casting commands,
+      `Run hexagram-random, hexagram-interactive or hexagram-manual first.`;
+      the legacy line left out `hexagram-manual` (a legacy defect)."
+    - "An opened Consultation's key line ends `Esc back to the Journal`,
+      in place of the legacy `Esc back to history` (R-331)."
+  - §6.7 is unchanged in this slice.
+- Reason: R-671 Q-7 to Q-12; R-618; legacy `history-list-footer.tsx:79`,
+  `viewer-layout.ts:93-98` and `viewer-chrome.tsx:276-286`; R-306.
+- Folded into: not yet
