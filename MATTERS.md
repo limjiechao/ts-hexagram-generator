@@ -808,7 +808,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-038: Physical Division's form and help
 
-- Status: pending
+- Status: in-progress
 - Phase: 4c
 - Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
 - Scope: The legacy form's wording and layout, and a full-screen help.
