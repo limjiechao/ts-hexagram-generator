@@ -824,7 +824,7 @@ describe('Enter builds the Readout, then keeps it', () => {
       expect(browser.plain()).toContain(keptRow.file)
     })
     expect(list).toHaveBeenCalledTimes(1)
-    expect(browser.plain()).not.toContain('Filter:')
+    expect(browser.plain()).not.toContain('Filter ')
   })
 })
 

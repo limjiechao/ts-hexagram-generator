@@ -373,7 +373,7 @@ function expectNothingRun(browser: Browser): void {
 /** Opens the filter and waits for its row, then a macrotask for its keys. */
 async function openFilter(browser: Browser): Promise<void> {
   browser.stdin.write('/')
-  await waitFor(() => expect(browser.plain()).toContain('Filter:'))
+  await waitFor(() => expect(browser.plain()).toContain('Filter _'))
   await yieldMacrotask()
 }
 
@@ -583,7 +583,9 @@ describe('the list: its key hints', () => {
     await waitFor(() => expect(browser.plain()).toContain(journalKeyHints.list))
     await openFilter(browser)
     await waitFor(() =>
-      expect(browser.plain()).toContain(journalKeyHints.filtering),
+      expect(browser.plain()).toContain(
+        'Esc close filter · Enter load · ^D delete',
+      ),
     )
     expect(browser.plain()).not.toContain(journalKeyHints.list)
   })
@@ -630,7 +632,7 @@ describe('the list: moving the focus', () => {
 })
 
 describe('the list: the filter', () => {
-  it('/ opens it, its row reading "Filter: " with the count of Consultations it keeps', async () => {
+  it('/ opens it, its row reading "Filter " with the count of Consultations it keeps', async () => {
     const browser = await browse(listing)
     await openFilter(browser)
     await waitFor(() => expect(browser.plain()).toContain('3 matches'))
@@ -641,7 +643,7 @@ describe('the list: the filter', () => {
     await openFilter(browser)
     await browser.press('W', 'I', 'L', 'L')
     await waitFor(() => {
-      expect(browser.plain()).toContain('Filter: WILL')
+      expect(browser.plain()).toContain('Filter WILL_')
       expect(browser.plain()).toContain('2 matches')
     })
     expect(browser.plain()).toContain(embassyHeadline)
@@ -665,7 +667,7 @@ describe('the list: the filter', () => {
     const browser = await browse(listing)
     await openFilter(browser)
     await browser.press('G', 'g', 'r', '/', 'q', ' ')
-    await waitFor(() => expect(browser.plain()).toContain('Filter: Ggr/q '))
+    await waitFor(() => expect(browser.plain()).toContain('Filter Ggr/q _'))
     expect(browser.plain()).not.toContain(recordTitle)
     expectNothingRun(browser)
   })
@@ -681,14 +683,21 @@ describe('the list: the filter', () => {
       expect(browser.plain()).not.toContain(headline)
   })
 
-  it('one Escape clears and closes it, every row back; a second quits', async () => {
+  it('one Escape clears the text, every row back; a second closes it; a third quits', async () => {
     const browser = await browse(listing)
     await openFilter(browser)
     browser.stdin.write('greyfen')
     await waitFor(() => expect(browser.plain()).toContain('1 match'))
     browser.stdin.write(ESCAPE)
     await waitFor(() => {
-      expect(browser.plain()).not.toContain('Filter:')
+      expect(browser.plain()).toContain('Filter _')
+      expect(browser.plain()).toContain('3 matches')
+      expect(browser.plain()).toContain(embassyHeadline)
+    })
+    await yieldMacrotask()
+    browser.stdin.write(ESCAPE)
+    await waitFor(() => {
+      expect(browser.plain()).not.toContain('Filter ')
       expect(browser.plain()).toContain(embassyHeadline)
       expect(browser.plain()).toContain(journalKeyHints.list)
     })
@@ -723,7 +732,7 @@ describe('the list: the filter', () => {
       await openFilter(browser)
       browser.stdin.write(chunk)
       await waitFor(() => {
-        expect(browser.plain()).toContain(`Filter: ${typed}`)
+        expect(browser.plain()).toContain(`Filter ${typed}_`)
         expect(browser.plain()).toContain('1 match')
       })
       expect(browser.plain()).toContain(granaryHeadline)
@@ -769,7 +778,7 @@ describe('the list: the filter, further', () => {
     expect(await focusedName(browser)).toBe(lastName)
     await browser.press(PAGE_UP, PAGE_UP, PAGE_UP)
     expect(await focusedName(browser)).toBe(firstName)
-    expect(browser.plain()).toContain('Filter:')
+    expect(browser.plain()).toContain('Filter _')
   })
 
   it('Backspace on it empty leaves it open and changes nothing', async () => {
@@ -780,8 +789,10 @@ describe('the list: the filter, further', () => {
     browser.stdin.write(BACKSPACE)
     await yieldMacrotask()
     expect(browser.frame()).toBe(before)
-    expect(browser.plain()).toContain('Filter:')
-    expect(browser.plain()).toContain(journalKeyHints.filtering)
+    expect(browser.plain()).toContain('Filter _')
+    expect(browser.plain()).toContain(
+      'Esc close filter · Enter load · ^D delete',
+    )
     expectNothingRun(browser)
   })
 })
@@ -1202,7 +1213,7 @@ describe('opening a Consultation', () => {
     await readoutOn(browser, recordedTitle)
     browser.stdin.write(ESCAPE)
     await waitFor(() => {
-      expect(browser.plain()).toContain('Filter: will')
+      expect(browser.plain()).toContain('Filter will_')
       expect(browser.plain()).toContain('2 matches')
       expect(screenReadyCalls(browser)).toBe(2)
     })
@@ -1972,7 +1983,7 @@ describe('the run: a stream that ends or fails', () => {
       await keepAll(journalFolder, [granary])
       const run = await start({ ports: portsOver(journalFolder, []) })
       run.browser.stdin.write('/')
-      await waitFor(() => expect(run.browser.plain()).toContain('Filter:'))
+      await waitFor(() => expect(run.browser.plain()).toContain('Filter _'))
       act(run.terminal)
       expect(await run.exitCode()).toEqual({ exitCode: 1, interrupted: false })
       expect(run.terminal.stderr()).toBe(expected)
@@ -2430,7 +2441,7 @@ describe('opening and deleting: further rows', () => {
     browser.stdin.write(ENTER)
     await waitFor(() => {
       expect(browser.plain()).toContain(journalNotes.gone)
-      expect(browser.plain()).toContain('Filter: will')
+      expect(browser.plain()).toContain('Filter will_')
       expect(browser.plain()).toContain('1 match')
     })
     expect(list).toHaveBeenCalledTimes(1)

@@ -326,11 +326,12 @@ describe('the filter', () => {
     ).toStrictEqual(onConsultation(granary))
   })
 
-  it('one Escape clears and closes it, on the list still', () => {
+  it('one Escape clears its text, the filter still open on the list; a second closes it', () => {
     const state = dispatch(filtering('granary'), { event: 'back' })
     expect(state.stage.stage).toBe('list')
-    expect(placeOf(state).filter).toBeUndefined()
+    expect(placeOf(state).filter).toBe('')
     expect(state.confirming).toBe('none')
+    expect(placeOf(dispatch(state, { event: 'back' })).filter).toBeUndefined()
   })
 
   it('one Escape clears and closes it even when it holds nothing', () => {
@@ -372,7 +373,7 @@ describe('the focus while the filter narrows the rows', () => {
     )
     expect(focusOf(filtered)).toStrictEqual(onConsultation(ford))
     const cleared = dispatch(filtered, { event: 'back' })
-    expect(placeOf(cleared).filter).toBeUndefined()
+    expect(placeOf(cleared).filter).toBe('')
     expect(focusOf(cleared)).toStrictEqual(onConsultation(ford))
   })
 })

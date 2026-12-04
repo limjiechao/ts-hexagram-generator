@@ -15,6 +15,7 @@ import { unreadableReasonText } from '#src/commands/maintenance-reports.js'
 import { consultationKeptLine } from '#src/commands/plain-casting-wording.js'
 import { paletteFor } from '#src/readout/palette.js'
 import { shownOnTerminal } from '#src/readout/terminal-safe.js'
+import { textWidth } from '#src/readout/text-width.js'
 import type { QuitBy } from '#src/viewer/automatic-flow.js'
 import { DrawingBoundary } from '#src/viewer/casting-viewer-shell.js'
 import {
@@ -39,7 +40,9 @@ import {
 import {
   deleteConsultation,
   emptyJournalLines,
-  filterRow,
+  filterCursor,
+  filterLabel,
+  filterMatches,
   focusMarker,
   journalKeyHints,
   journalNotes,
@@ -64,7 +67,7 @@ import {
   RecordScreen,
   runRecordStep,
 } from '#src/viewer/record-screens.js'
-import { cutAtEnd } from '#src/viewer/terminal-text.js'
+import { cutAtEnd, cutAtStart } from '#src/viewer/terminal-text.js'
 import { useLatest } from '#src/viewer/use-latest.js'
 import {
   keptViewerTitle,
@@ -190,10 +193,14 @@ export function JournalBrowser(props: JournalBrowserProps): ReactElement {
 }
 
 /**
- * The rows the list takes besides its own: the title and the filter's row
- * above it, and the blank row and the footer's two below it.
+ * The rows above the list: the title, then the open filter's row with a
+ * blank row above and below it, or one blank row while it is closed.
  */
-const chromeRows = 5
+const headRowsFor = (filter: string | undefined): number =>
+  filter === undefined ? 2 : 4
+
+/** The rows below the list: the blank row and the footer's two. */
+const tailRows = 3
 
 /** Every row of the list takes two lines. */
 const linesPerRow = 2
@@ -544,10 +551,11 @@ function ListScreen(props: {
   const confirmation =
     props.confirming === 'delete' ? deleteWording(place) : undefined
   const asking = confirmation !== undefined
+  const headRows = headRowsFor(place.filter)
   const layout =
     confirmation === undefined
-      ? listLayout(rows)
-      : askingLayout(rows, confirmation, innerColumns)
+      ? listLayout(rows, headRows)
+      : askingLayout(rows, headRows, confirmation, innerColumns)
   const { viewportRows } = layout
   const page = Math.max(1, Math.floor(viewportRows / linesPerRow))
 
@@ -605,16 +613,17 @@ function ListScreen(props: {
           )}
         </Text>
       </Box>
-      <Box height={1} flexShrink={0}>
-        <Text wrap="truncate-end">
-          {filter === undefined
-            ? ''
-            : cutAtEnd(
-                filterRow(filter, matchesOf(place.listing, filter)),
-                innerColumns,
-              )}
-        </Text>
-      </Box>
+      {filter === undefined ? (
+        <Box height={1} flexShrink={0} />
+      ) : (
+        <Box height={3} flexShrink={0} paddingY={1}>
+          <FilterRow
+            filter={filter}
+            matches={matchesOf(place.listing, filter)}
+            innerColumns={innerColumns}
+          />
+        </Box>
+      )}
       {viewportRows === 0 ? null : (
         <Box height={viewportRows} flexShrink={0} flexDirection="row">
           <Box width={innerColumns} flexDirection="column" overflow="hidden">
@@ -679,17 +688,14 @@ interface ListLayout {
 }
 
 /**
- * With no confirmation open: the title, the filter's row, the rows, the
- * blank row and the footer, the rows keeping at least one.
+ * With no confirmation open: the head rows, the rows, the blank row and
+ * the footer, the rows keeping at least one.
  */
-const listLayout = (rows: number): ListLayout => ({
-  viewportRows: Math.max(1, rows - chromeRows),
+const listLayout = (rows: number, headRows: number): ListLayout => ({
+  viewportRows: Math.max(1, rows - headRows - tailRows),
   confirmationRows: 0,
   footer: true,
 })
-
-/** The title's row and the filter's, kept above a confirmation. */
-const headRows = 2
 
 /** The footer's two rows, drawn whole or not at all. */
 const footerRows = 2
@@ -697,10 +703,11 @@ const footerRows = 2
 /**
  * With the confirmation open, its prompt is always on screen: the rows
  * give way first, to none, then the footer, then the confirmation's own
- * title and body, cut from their end.
+ * title and body, cut from their end; the head rows stay above it.
  */
 function askingLayout(
   rows: number,
+  headRows: number,
   wording: ConfirmationWording,
   innerColumns: number,
 ): ListLayout {
@@ -798,6 +805,41 @@ const matchesOf = (listing: JournalListing, filter: string): number =>
     filter,
   ).length
 
+/**
+ * The open filter's row across the inner width, as today: the label, the
+ * text and cursor, then the count at the row's end, one space at least
+ * before it. A text too long for its field is cut at its start, so what
+ * was typed last, the cursor and the count stay in view; on a terminal too
+ * narrow for even that, the whole row is cut at its end.
+ */
+function FilterRow(props: {
+  readonly filter: string
+  readonly matches: number
+  readonly innerColumns: number
+}): ReactElement {
+  const count = filterMatches(props.matches)
+  const field = Math.max(
+    0,
+    props.innerColumns - textWidth(filterLabel) - textWidth(count) - 1,
+  )
+  const typed = `${cutAtStart(props.filter, field - 1)}${filterCursor}`
+  const gap = Math.max(
+    1,
+    props.innerColumns -
+      textWidth(filterLabel) -
+      textWidth(typed) -
+      textWidth(count),
+  )
+  return (
+    <Text wrap="truncate-end">
+      <Text dimColor>{filterLabel}</Text>
+      <Text bold>{typed}</Text>
+      {' '.repeat(gap)}
+      <Text dimColor>{count}</Text>
+    </Text>
+  )
+}
+
 /** One line of the list as drawn. */
 interface ListLine {
   readonly text: string
@@ -866,7 +908,10 @@ function listedLines(place: ListPlace): readonly {
 
 function keyHintsFor(empty: boolean, filter: string | undefined): string {
   if (empty) return journalKeyHints.empty
-  return filter === undefined ? journalKeyHints.list : journalKeyHints.filtering
+  if (filter === undefined) return journalKeyHints.list
+  return filter === ''
+    ? journalKeyHints.filterEmpty
+    : journalKeyHints.filterTyped
 }
 
 /**

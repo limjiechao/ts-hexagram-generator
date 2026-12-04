@@ -141,18 +141,21 @@ export const emptyJournalLines: readonly string[] = [
 export const noMatchLine = 'No Consultation has a Query containing the filter.'
 
 /**
- * The filter's row, above the list while the filter is open: `Filter:
- * granary` with a cursor, then on the right the number of Consultations
- * it keeps, `3 matches`, `1 match`. Today's reads `Filter <text>`. It
- * never calls the filter a Query: the filter is transient search text
- * (CONTEXT.md, Query).
+ * The filter's row, set off by a blank row above and below while the
+ * filter is open: `Filter ` dim, the text and the cursor `_` bold, then
+ * at the row's end the number of Consultations it keeps, `filterMatches`,
+ * dim. As today. It never calls the filter a Query: the filter is
+ * transient search text (CONTEXT.md, Query).
  */
-export function filterRow(filter: string, matches: number): string {
-  return `Filter: ${filter}${filterCursor}   ${counted(matches, 'match', 'matches')}`
-}
+export const filterLabel = 'Filter '
 
 /** The filter's cursor after its text, drawn as text so it needs no colour. */
-const filterCursor = '█'
+export const filterCursor = '_'
+
+/** The filter row's count: `3 matches`, `1 match`. As today. */
+export function filterMatches(matches: number): string {
+  return counted(matches, 'match', 'matches')
+}
 
 // --- The footer -----------------------------------------------------------
 
@@ -167,10 +170,12 @@ export const journalKeyHints = {
    */
   list: '↑↓ move · PgUp/PgDn page · g/G ends · Enter open · / filter · r record · Ctrl+D delete · Esc quit',
   /**
-   * While the filter is open: typed keys go to it. Today's reads `Esc
-   * clear filter · Enter load · ^D delete`.
+   * While the filter is open with text typed, which typed keys go to and
+   * `Escape` clears. As today.
    */
-  filtering: '↑↓ move · Enter open · Ctrl+D delete · Esc clear filter',
+  filterTyped: 'Esc clear filter · Enter load · ^D delete',
+  /** While the filter is open and empty, which `Escape` closes. As today. */
+  filterEmpty: 'Esc close filter · Enter load · ^D delete',
   /** The Journal empty. Today's reads `ESC quit`. */
   empty: 'r record · Esc quit',
   /**

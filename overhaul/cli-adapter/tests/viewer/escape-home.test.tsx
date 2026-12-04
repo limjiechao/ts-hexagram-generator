@@ -910,7 +910,7 @@ const itemWordingFrom: Record<Origin, ItemWording> = {
  * Journal reaches by `r`, its kept Readout and its two boxes.
  */
 const backToParent = {
-  journalFiltering: '↑↓ move · Enter open · Ctrl+D delete · Esc clear filter',
+  journalFiltering: 'Esc close filter · Enter load · ^D delete',
   journalReadout: 'Tab switch · ↑↓ scroll · </> pan · g/G ends · Esc back',
   recordForm: 'Enter: record   Tab/Shift+Tab: field   Esc: back   Ctrl+C: quit',
   recordReadout: 'Tab switch · ↑↓ scroll · </> pan · g/G ends · Esc back',
@@ -1140,7 +1140,7 @@ describe.each(origins)('the Journal, opened from %s', (origin) => {
     await leftByEscape(opened)
   })
 
-  it('the filter’s key line, unchanged; Escape clears it, then Escape leaves', async () => {
+  it('the filter’s key line, unchanged; Escape closes the filter, then Escape leaves', async () => {
     const opened = await openJournal(
       origin,
       journalPortsOver(await journalOfOne()),
