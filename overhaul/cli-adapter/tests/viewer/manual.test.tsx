@@ -762,6 +762,10 @@ describe('a refused Enter', () => {
       expect(screen.plain()).toContain(stripText({ strip: 'passes' })),
     )
     screen.stdin.write(ENTER)
+    await waitFor(() => expect(screen.plain()).toContain(roundResolvedLines[0]))
+    // Ink binds the newly drawn stage's keys in a passive effect.
+    await yieldMacrotask()
+    screen.stdin.write(ENTER)
     await waitFor(() => expect(screen.plain()).toContain(progressLine(1)))
   })
 
@@ -805,7 +809,7 @@ async function resolvedFirstRound(
 }
 
 describe('a Round committed', () => {
-  it('is shown resolved: the Pick and the next Round’s stalks in green with a tick, the gauge too, the Round in the ledger and the progress', async () => {
+  it('is shown resolved: the Pick and the next Round’s stalks in green with a tick, the gauge too, the Round not yet in the ledger or the progress', async () => {
     const screen = await resolvedFirstRound()
     const resolved = stripText({
       strip: 'resolved',
@@ -816,8 +820,8 @@ describe('a Round committed', () => {
     for (const line of roundResolvedLines) expect(plain).toContain(line)
     expect(plain).toContain(transcriptionTitle(1, 1))
     expect(plain).toContain(missingStalksValue(0, 'passing'))
-    expect(plain).toContain(progressLine(1))
-    expect(lowestPick(plain)).toBe('22')
+    expect(plain).toContain(progressLine(0))
+    expect(lowestPick(plain)).toBe('·')
     expect(isGreen(foregroundAt(screen.frame(), resolved))).toBe(true)
     expect(
       isGreen(foregroundAt(screen.frame(), missingStalksValue(0, 'passing'))),
@@ -891,11 +895,11 @@ describe('a Round committed', () => {
 })
 
 describe('quitting while a Round is shown resolved (CLI manual, section 6.1)', () => {
-  it('asks to abandon the Casting, the Round staying taken', async () => {
+  it('asks to abandon the Casting, the Round shown not yet counted', async () => {
     const screen = await resolvedFirstRound()
     await escapeUnderFakeTimers(screen)
     await physicalConfirmationShown(screen, abandonCasting.title)
-    expect(screen.plain()).toContain(progressLine(1))
+    expect(screen.plain()).toContain(progressLine(0))
     expect(screen.onEnd).not.toHaveBeenCalled()
   })
 
@@ -1038,6 +1042,10 @@ describe('an Enter that arrives as a confirmation opens', () => {
     expect(screen.plain()).not.toContain(roundResolvedLines[0])
     await yieldMacrotask()
     screen.stdin.write(ENTER)
+    await waitFor(() => expect(screen.plain()).toContain(roundResolvedLines[0]))
+    // Ink binds the newly drawn stage's keys in a passive effect.
+    await yieldMacrotask()
+    screen.stdin.write(ENTER)
     await waitFor(() => expect(screen.plain()).toContain(progressLine(1)))
   })
 
@@ -1092,7 +1100,7 @@ describe('the eighteenth Round', () => {
           next: { lineValue: lineValueOf(xZhiX.casting.rounds[5]) },
         }),
       )
-      expect(screen.plain()).toContain(progressLine(18))
+      expect(screen.plain()).toContain(progressLine(17))
     })
     expect(steps.readout).not.toHaveBeenCalled()
     vi.advanceTimersByTime(defaultPhysicalPace.revealMs)
@@ -1174,7 +1182,7 @@ describe('the screen’s keys while a Round is shown resolved', () => {
     screen.stdin.write('>')
     await waitFor(() => expect(screen.plain()).not.toBe(scrolled))
     expect(screen.plain()).toContain(roundResolvedLines[0])
-    expect(screen.plain()).toContain(progressLine(1))
+    expect(screen.plain()).toContain(progressLine(0))
     // The keys restart nothing: the rest of the while brings the next Round.
     const rest = defaultPhysicalPace.revealMs - half
     vi.advanceTimersByTime(rest - 1)

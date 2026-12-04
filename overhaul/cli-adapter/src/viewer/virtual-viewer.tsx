@@ -5,6 +5,7 @@ import { pickAmong } from '#src/commands/plain-casting.js'
 import {
   dividingSection,
   playbackFollowRow,
+  roundsCounted,
 } from '#src/readout/casting-playback.js'
 import {
   CastingViewerShell,
@@ -116,6 +117,10 @@ export function VirtualViewer(props: VirtualViewerProps): ReactElement {
   )
 }
 
+/** The Rounds counted at a stage: the slider's Pick counts once shown. */
+const countedBy = (stage: VirtualStage): number =>
+  roundsCounted(picksTaken(stage), stage.stage === 'pick shown')
+
 /** The stages in which the user divides: Virtual Division's own. */
 type DividingStage = Extract<
   VirtualStage,
@@ -197,19 +202,23 @@ function virtualDivision(
     },
     queryOf: (stage) => stage.query,
     casting: (stage, palette) => ({
-      text: dividingSection('virtual', castingShown(stage), palette),
-      follow: playbackFollowRow(picksTaken(stage)),
+      text: dividingSection(
+        'virtual',
+        castingShown(stage),
+        countedBy(stage),
+        palette,
+      ),
+      follow: playbackFollowRow(countedBy(stage)),
     }),
     footer: (stage) => ({
       keyHints: typedInput ? virtualKeyHints.typed : virtualKeyHints.slider,
-      bottomLine: progressLine(picksTaken(stage)),
+      bottomLine: progressLine(countedBy(stage)),
     }),
     holdsKeys: (stage) => typedInput && stage.stage === 'dividing',
     roundBox: (stage, { innerColumns, asking, controls }) => {
       // The Round's box stays one box from its Division to its Pick shown,
       // so the slider never draws again from its start.
-      const taken = picksTaken(stage) - (stage.stage === 'pick shown' ? 1 : 0)
-      const key = String(taken)
+      const key = String(countedBy(stage))
       const round =
         stage.stage === 'dividing'
           ? roundAwaitedOf(stage.casting, stage.round)

@@ -873,7 +873,7 @@ describe('a stream that ends or fails', () => {
         if (index < 17) run.viewer.stdin.write(ENTER)
       }
       await waitFor(() => expect(touched).toContain('Clock'))
-      expect(run.viewer.plain()).toContain(progressLine(18))
+      expect(run.viewer.plain()).toContain(progressLine(17))
       expect(touched).not.toContain('Scripture Catalogue')
       act(run.terminal)
 

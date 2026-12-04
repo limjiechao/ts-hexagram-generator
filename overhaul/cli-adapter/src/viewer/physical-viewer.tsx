@@ -9,6 +9,7 @@ import type { CommandSignals } from '#src/commands/entry-point.js'
 import {
   dividingSection,
   playbackFollowRow,
+  roundsCounted,
 } from '#src/readout/casting-playback.js'
 import {
   CastingViewerShell,
@@ -129,6 +130,13 @@ export function PhysicalViewer(props: PhysicalViewerProps): ReactElement {
   )
 }
 
+/**
+ * The Rounds counted at a stage: a committed Round counts once it has been
+ * shown resolved.
+ */
+const countedBy = (stage: PhysicalStage): number =>
+  roundsCounted(picksTaken(stage), stage.stage === 'round resolved')
+
 /** The stages in which the user transcribes: Physical Division's own. */
 type TranscribingStage = Extract<
   PhysicalStage,
@@ -243,12 +251,17 @@ function physicalDivision(
     },
     queryOf: (stage) => stage.query,
     casting: (stage, palette) => ({
-      text: dividingSection('physical', castingShown(stage), palette),
-      follow: playbackFollowRow(picksTaken(stage)),
+      text: dividingSection(
+        'physical',
+        castingShown(stage),
+        countedBy(stage),
+        palette,
+      ),
+      follow: playbackFollowRow(countedBy(stage)),
     }),
     footer: (stage) => ({
       keyHints: tooShort ? physicalKeyHints.tooShort : keyHintsFor(stage),
-      bottomLine: progressLine(picksTaken(stage)),
+      bottomLine: progressLine(countedBy(stage)),
     }),
     // The form takes only digits, the count keys and Enter, which the
     // locked screen leaves alone, so the screen keeps scrolling, panning
@@ -260,9 +273,7 @@ function physicalDivision(
     roundBox: (stage, { innerColumns, asking, controls }) => {
       // The Round's form stays one form from its Transcription to its
       // resolved showing, so it never draws again from its start.
-      const taken =
-        picksTaken(stage) - (stage.stage === 'round resolved' ? 1 : 0)
-      const key = String(taken)
+      const key = String(countedBy(stage))
       const shown = shownOf(stage)
       // A resolved Round's wait is drawn first in each box, the same
       // element whatever follows it, so it runs on under the notice.

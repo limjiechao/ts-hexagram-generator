@@ -254,7 +254,7 @@ describe('the Divisions with the slider', () => {
     await waitFor(() => expect(pickFromFrame(screen.plain())).toBe(2))
   })
 
-  it('fills the Round in the ledger on Space while the Pick is shown, then asks for the next Round', async () => {
+  it('fills the Round in the ledger once its Pick has been shown, then asks for the next Round', async () => {
     const screen = await mountVirtualViewer({ typedInput: false })
     screen.stdin.write(query)
     await waitFor(() => expect(screen.plain()).toContain(query))
@@ -264,15 +264,19 @@ describe('the Divisions with the slider', () => {
     screen.stdin.write(SPACE)
     await waitFor(() => {
       expect(screen.plain()).toContain(shownHeaps(49, 1))
-      expect(lowestPick(screen.plain())).toBe('1')
-      expect(screen.plain()).toContain(progressLine(1))
+      expect(lowestPick(screen.plain())).toBe('·')
+      expect(screen.plain()).toContain(progressLine(0))
     })
     expect(screen.steps.divide).toHaveBeenCalledExactlyOnceWith(emptyCasting, 1)
     vi.advanceTimersByTime(defaultVirtualPace.pickShownMs - 1)
     await yieldMacrotask()
     expect(screen.plain()).toContain(sweepingTitle(1, 1))
     vi.advanceTimersByTime(1)
-    await waitFor(() => expect(screen.plain()).toContain(sweepingTitle(1, 2)))
+    await waitFor(() => {
+      expect(screen.plain()).toContain(sweepingTitle(1, 2))
+      expect(lowestPick(screen.plain())).toBe('1')
+      expect(screen.plain()).toContain(progressLine(1))
+    })
     await roundsReady(screen, 2)
   })
 
@@ -293,7 +297,7 @@ describe('the Divisions with the slider', () => {
     screen.stdin.write(SPACE)
     await yieldMacrotask()
     expect(screen.steps.divide).toHaveBeenCalledTimes(1)
-    expect(screen.plain()).toContain(progressLine(1))
+    expect(screen.plain()).toContain(progressLine(0))
   })
 })
 
@@ -326,12 +330,12 @@ async function escapeUnderFakeTimers(
 }
 
 describe('quitting while a Pick is shown (CLI manual, section 6.1)', () => {
-  it('asks to abandon the Casting, the Pick staying taken', async () => {
+  it('asks to abandon the Casting, the shown Pick not yet counted', async () => {
     const screen = await pickShownAtFirstRound()
     await escapeUnderFakeTimers(screen)
     await confirmationShown(screen, abandonCasting.title)
-    expect(screen.plain()).toContain(progressLine(1))
-    expect(lowestPick(screen.plain())).toBe('1')
+    expect(screen.plain()).toContain(progressLine(0))
+    expect(lowestPick(screen.plain())).toBe('·')
     expect(screen.onEnd).not.toHaveBeenCalled()
   })
 
@@ -500,8 +504,8 @@ describe('the eighteenth Pick', () => {
     )
     await waitFor(() => {
       expect(screen.plain()).toContain(shownHeaps(40, 1))
-      expect(screen.plain()).toContain(progressLine(18))
-      expect(topThirdRoundPick(screen.plain())).toBe('1')
+      expect(screen.plain()).toContain(progressLine(17))
+      expect(topThirdRoundPick(screen.plain())).toBe('·')
     })
     expect(steps.readout).not.toHaveBeenCalled()
     vi.advanceTimersByTime(defaultVirtualPace.pickShownMs)
