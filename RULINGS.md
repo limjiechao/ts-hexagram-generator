@@ -10049,3 +10049,42 @@ and return to Home.`) / `Press Y to discard · N to keep casting`.
   ADR-0011; legacy `manual-prompt.tsx`, `manual-diagram*.ts`,
   `help-overlay.tsx`, `output-palette.ts`.
 - Folded into: not yet
+
+### R-677: M-038 slice 1's tests; the tester's questions
+
+- Date: 2026-12-04
+- Raised in: M-038 slice 1's tester (a86cf357)
+- Ruled by: delegate (R-423)
+- Ruling:
+  - SEND BACK, then approved without return at 280 lines or fewer, about
+    six rows, all red:
+    - the key line describe goes, with its imports; `escape-home.test.tsx`
+      pins those lines;
+    - the typing form's colour picture is drawn once, at 120 columns, the
+      120-column row deleted, and the Tab walk folded in as one
+      `Shift+Tab` to `Step 3/4`;
+    - each `it.each([true, false])` picture becomes one colour picture
+      plus one style-only row without colour;
+    - the help row drops its check on the form while the help is open.
+  - The revision list (R-306):
+    - `viewer-wording.test.ts`: `:283-291` the title prefix and the step
+      suffix; `:295-300` the prompts; `:303-316` the `(valid …)` ranges;
+      `:336-339` `Resolved.` and the second line at 2500 and 3000;
+      `:365-372` the three key lines, `tooShort` unchanged.
+    - `escape-home.test.tsx`: `:139-143` and `:184-188`, the three lines
+      each, with `Esc: Home` at the second.
+    - `physical-help.test.tsx`: `:95-115` expects the help to open during
+      the wait; `:212-229` is deleted, the new file pinning it.
+    - Mechanical: every `roundResolvedLines[0]` reads the new `Resolved.`
+      constant, and `manual.test.tsx:820` reads it with the second line.
+  - Q-1 A: `transcriptionTitle(line, round)` returns `Line N/6 · Round R/3`;
+    the step suffix is defined in `viewer-wording.ts` too.
+  - Q-2 B: a constant `Resolved.`, and a function of the wait for the
+    second line.
+  - Q-3 A: the resolved lines sit beside `Piles` and `Fours`.
+  - Q-4 A: while resolved the title keeps the step focused at `Enter`.
+  - Q-5: dim is pinned with colour and without.
+- Reason: R-676; R-306; R-657 Q-38, R-671 Q-3; ADR-0010, ADR-0012;
+  legacy `manual-prompt.tsx:622`, `output-palette.ts`,
+  `manual-diagram-heap-cards.ts`.
+- Folded into: not yet
