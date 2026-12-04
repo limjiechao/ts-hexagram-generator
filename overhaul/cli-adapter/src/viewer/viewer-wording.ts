@@ -614,43 +614,144 @@ export function tooShortNotice(rows: number): readonly string[] {
   ]
 }
 
-/** The help overlay's title. Today's is `Manual casting · the yarrow-stalk procedure`. */
-export const physicalHelpTitle = 'Physical Division · the four counts'
+/**
+ * The help's title, the legacy guide's with the Division Method's name
+ * for its avoided `Manual casting`.
+ */
+export const physicalHelpTitle =
+  'Physical Division · the yarrow-stalk procedure'
 
 /**
- * The help overlay's body, in glossary terms only. Today's guide also
- * quotes the 繫辭 in Chinese with English renderings; this one quotes no
- * classical text. Any classical quote is added later, and only from a
- * source the owner supplies: agents never transcribe or choose scripture.
+ * A line of the help's text: plain, a heading, one of its two closing
+ * lines, or the place of one of the legacy guide's six classical
+ * quotations. Agents never transcribe or choose scripture, so a place is
+ * filled only from the owner's source; until then it draws no rows.
  */
-export const physicalHelpLines: readonly string[] = [
-  'Each Round, divide the stalks into a left heap and a right heap. Take',
-  'the Hung Stalk from the right heap. Count each heap off in fours.',
+export type PhysicalHelpLine =
+  | string
+  | { readonly heading: string }
+  | { readonly closing: string }
+  | { readonly quotation: 1 | 2 | 3 | 4 | 5 | 6 }
+
+/**
+ * The help's text: the legacy guide's English, edited to the glossary's
+ * words. Its only Chinese is the glossary's terms, as `CONTEXT.md` gives
+ * them: the Work, the four operations and each one, and the Line Values.
+ * It gives no romanisation.
+ */
+export const physicalHelpLines: readonly PhysicalHelpLine[] = [
+  { heading: 'What this is' },
   '',
-  'Then type four counts: the piles of four in the left heap and its',
-  'Remainder, then the same for the right heap. Tab and Shift+Tab move',
-  'between them.',
+  'For some three thousand years the 周易 has been consulted by',
+  'sorting a bundle of dried yarrow stalks by hand. This mode lets you',
+  'perform that rite yourself: you do the dividing and counting on the table',
+  'before you, and the program quietly records each Division, derives the',
+  'Lines, and keeps the Consultation.',
   '',
-  'A Remainder is 1 to 4, never 0: a heap that counts off evenly leaves',
-  'a Remainder of 4.',
+  'You begin with fifty stalks. One is drawn out at the very start and set',
+  'aside — never again touched — leaving forty-nine stalks in play.',
   '',
-  'The Set-aside, the Hung Stalk with both Remainders, is 5 or 9 in a',
-  "Line's first Round, and 4 or 8 in its second and third. Any other",
-  'means a Remainder was miscounted.',
+  { quotation: 1 },
+  { heading: 'The four operations (四營)' },
   '',
-  'The piles of four, the Remainders and the Hung Stalk add up to the',
-  "Round's stalks. MISSING STALKS shows how many are not yet counted.",
+  'A single Round — the classical four operations (四營) — works',
+  'the forty-nine stalks (and, in later Rounds, what remains of them) through',
+  'four movements. You need only transcribe what each movement leaves in',
+  'your hands.',
   '',
-  'The strip under the diagram names the first check that fails. Enter',
-  'commits the Round once every check passes.',
+  '  1. Divide (分二). Divide the stalks into two heaps at random — one to',
+  '     the left hand, one to the right.',
   '',
-  'Ctrl+R retracts the Line being transcribed, or the Line just completed',
-  "before the next Line's first Round is committed, so its Rounds can be",
-  'transcribed again. It reaches back one finished Line at most, and',
-  'never once the eighteenth Round is committed.',
+  { quotation: 2 },
+  '  2. Hang one (掛一). Take a single stalk from the right heap and hold',
+  '     it apart between two fingers. It is counted at the end, but it is',
+  '     never sorted.',
+  '',
+  { quotation: 3 },
+  '  3. Count by fours (揲四). Lay each heap out in piles of four until',
+  '     four or fewer stalks remain. Those last few stalks are that',
+  '     heap’s Remainder.',
+  '',
+  { quotation: 4 },
+  '  4. Gather the odd stalks (歸奇). Collect the two Remainders together',
+  '     with the Hung Stalk and lay them aside: they are the Set-aside.',
+  '     Whatever is left returns to the bundle for the next Round.',
+  '',
+  { quotation: 5 },
+  { heading: 'What you tell the program each Round' },
+  '',
+  'Once the two heaps are sorted, the prompt asks you for four numbers. Press',
+  'Tab to move forward through the fields, Shift+Tab to move back, and Enter',
+  'to confirm once the figures are sound.',
+  '',
+  '  • The left heap’s piles of four — how many complete groups of four',
+  '    stalks it yielded.',
+  '  • The left heap’s Remainder — the stalks left over once those piles',
+  '    are counted off (always one, two, three, or four).',
+  '  • The right heap’s piles of four — the same count for the right heap.',
+  '  • The right heap’s Remainder — the right heap’s leftover, likewise one',
+  '    to four.',
+  '',
+  { heading: 'Why a Remainder is never zero' },
+  '',
+  'A heap that divides evenly into fours does not leave nothing behind — it',
+  'leaves a final group of four. In this counting the Remainder is therefore',
+  'always one, two, three, or four, and the prompt will gently refuse a zero.',
+  '',
+  { heading: 'A check drawn from the rite itself' },
+  '',
+  'The Set-aside — the Hung Stalk and the two Remainders added together — may',
+  'fall only on certain numbers. In a Line’s first Round their sum is either',
+  'five or nine; in its second and third it is either four or eight. Any',
+  'other total means a full group of four was mistaken for a Remainder —',
+  'return it to the piles and count once more.',
+  '',
+  { heading: 'The count must always balance' },
+  '',
+  'Not a single stalk is ever lost. The program adds together —',
+  '',
+  '    four times the left heap’s bundles, plus the left heap’s remainder,',
+  '    plus four times the right heap’s bundles, plus the right heap’s',
+  '    remainder, and finally the Hung Stalk',
+  '',
+  '— and confirms that the total equals the number of stalks you began the',
+  'Round with. MISSING STALKS shows how many are not yet',
+  'accounted for, and is marked ✓ once every check passes.',
+  '',
+  { heading: 'Three Rounds make a Line; six Lines make a Hexagram' },
+  '',
+  'Three Rounds settle a single Line, and the Lines are',
+  'built from the bottom upward until six in all have formed. With each Round',
+  'the pile grows smaller as each Set-aside is removed.',
+  '',
+  { quotation: 6 },
+  'Each Line settles into one of four Line Values:',
+  '',
+  '  • 7 — Young Yang (少陽): a solid line, at rest.',
+  '  • 8 — Young Yin (少陰): a broken line, at rest.',
+  '  • 9 — Old Yang (老陽): a solid line in motion, which turns into yin.',
+  '  • 6 — Old Yin (老陰): a broken line in motion, which turns into yang.',
+  '',
+  'The Moving Lines — the sixes and the nines — flip polarity,',
+  'revealing the Emerging Hexagram beside the Standing Hexagram.',
+  '',
+  { heading: 'Keys' },
+  '',
+  '  Tab / Shift+Tab   move between the four fields',
+  '  Enter             confirm the Round (press it again during the pause',
+  '                    to move straight on)',
+  '  Ctrl+R            retract the Line being transcribed, or the Line just',
+  '                    completed',
+  '  ? or Esc          close this guide',
+  '',
+  {
+    closing:
+      'Take your time. The count before you on the table is the oracle; the',
+  },
+  { closing: 'clock is not.' },
 ]
 
-/** The help overlay's footer. As today. */
+/** The help's key line, before its status. As the legacy guide's. */
 export const physicalHelpHints =
   '↑↓ scroll · PgUp/PgDn page · g/G ends · ? or Esc close'
 

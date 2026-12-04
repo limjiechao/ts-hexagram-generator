@@ -184,6 +184,19 @@ export interface CastingDivision<
    */
   readonly holdsKeys: (stage: Own) => boolean
   /**
+   * A screen of the Division's own in place of the whole casting screen,
+   * if any, a confirmation opening on it. Unset, or giving undefined, the
+   * casting screen is drawn; it stays mounted, hidden, under the other, so
+   * it goes on where it was once the other closes.
+   */
+  readonly screen?: (
+    stage: Own,
+    options: {
+      readonly confirmation: ReactNode
+      readonly controls: DivisionControls<Own, Event>
+    },
+  ) => ReactNode
+  /**
    * The Round's box below the tabs, if any; hidden, not unmounted, while
    * a confirmation is open, so the Round goes on once it closes.
    */
@@ -606,20 +619,25 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
       />
     )
   const asking = confirmationBox !== null
+  const ownScreen =
+    own === undefined
+      ? undefined
+      : division.screen?.(own, { confirmation: confirmationBox, controls })
   const box = belowTabs({
     round:
       own === undefined
         ? undefined
         : division.roundBox(own, { innerColumns, asking, controls }),
     innerColumns,
-    confirming: confirmationBox,
+    // Drawn on the Division's screen instead, so only one hears its keys.
+    confirming: ownScreen === undefined ? confirmationBox : null,
     confirmationHeight:
       confirmation === undefined
         ? 0
         : confirmationRows(confirmation, innerColumns),
   })
 
-  return (
+  const screen = (
     <ReadoutScreen
       title={
         kept && consultation !== undefined
@@ -649,6 +667,12 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
       onInterrupt={interrupt}
       onReady={props.onReady}
     />
+  )
+  return (
+    <Box flexDirection="column">
+      <Box display={ownScreen === undefined ? 'flex' : 'none'}>{screen}</Box>
+      {ownScreen}
+    </Box>
   )
 }
 

@@ -86,8 +86,8 @@ export interface PhysicalViewerProps {
    */
   readonly onConfirmationReady?: () => void
   /**
-   * Called each time the help overlay has its key handler bound, once for
-   * each time it opens (ADR-0012).
+   * Called each time the help's text has its key handler bound, once for
+   * each time it opens or a confirmation over it closes (ADR-0012).
    */
   readonly onHelpReady?: () => void
 }
@@ -104,10 +104,10 @@ export interface PhysicalViewerProps {
  * confirmations, retry and endings. Its states are `physical-flow.ts`'s.
  *
  * `Ctrl+R` retracts a Line by `lineRetraction`'s window, and `?` opens the
- * help overlay in the form's place, a resolved Round's wait stopping while
- * it is open. While the terminal is under `transcriptionMinimumRows`
- * during a Casting, `tooShortNotice` replaces the form, which then hears
- * no key, and nothing transcribed is lost.
+ * help, a screen of its own at any height, a resolved Round's wait
+ * stopping while it is open. While the terminal is under
+ * `transcriptionMinimumRows` during a Casting, `tooShortNotice` replaces
+ * the form, which then hears no key, and nothing transcribed is lost.
  *
  * Should drawing it throw, it ends with `screen failed` as
  * `hexagram-random`'s does, a keep already running completing first.
@@ -154,9 +154,6 @@ function physicalDivision(
   const { steps, colour } = props
   const pace = timerSafePhysicalPace(props.pace)
   const tooShort = rows < transcriptionMinimumRows
-  // While the notice shows, neither the form nor the help overlay is drawn.
-  const helpOver = (stage: TranscribingStage): boolean =>
-    !tooShort && helpShown(stage)
 
   /**
    * `Enter`, read against the stage the last event left, not a render's:
@@ -266,23 +263,38 @@ function physicalDivision(
     }),
     // The form takes only digits, the count keys and Enter, which the
     // locked screen leaves alone, so the screen keeps scrolling, panning
-    // and quitting. The help overlay holds every key, quitting heard by
-    // the shell, and Escape closes it.
-    holdsKeys: (stage) => helpOver(stage),
+    // and quitting. The help holds every key, quitting heard by the shell,
+    // and Escape closes it.
+    holdsKeys: helpShown,
     escape: (stage) =>
-      helpOver(stage) ? { event: 'help', open: false } : undefined,
+      helpShown(stage) ? { event: 'help', open: false } : undefined,
+    screen: (stage, { confirmation, controls }) =>
+      helpShown(stage) ? (
+        <PhysicalHelp
+          colour={colour}
+          confirmation={confirmation}
+          onClose={() => {
+            controls.send({ event: 'help', open: false })
+          }}
+          onReady={props.onHelpReady}
+        />
+      ) : undefined,
     roundBox: (stage, { innerColumns, asking, controls }) => {
+      // Under the help nothing is drawn: the form opens again as it closes,
+      // and a resolved Round's wait starts again in full.
+      if (helpShown(stage)) return
       // The Round's form stays one form from its Transcription to its
       // resolved showing, so it never draws again from its start.
       const key = String(countedBy(stage))
       const shown = shownOf(stage)
       // A resolved Round's wait is drawn first in each box, the same
-      // element whatever follows it, so it runs on under the notice.
+      // element whatever follows it, so it runs on under the notice; only
+      // a confirmation stops it.
       const reveal =
         stage.stage === 'round resolved' ? (
           <RevealWait
             key={`${key} wait`}
-            active={!asking && !helpShown(stage)}
+            active={!asking}
             revealMs={pace.revealMs}
             onShown={() => {
               controls.send({ event: 'round shown' })
@@ -307,26 +319,6 @@ function physicalDivision(
           ),
         }
       }
-      if (helpShown(stage))
-        return {
-          key,
-          rows: transcriptionFormSize.rows,
-          columns: transcriptionFormSize.columns,
-          render: (columnsInside) => (
-            <>
-              {reveal}
-              <PhysicalHelp
-                innerColumns={columnsInside}
-                colour={colour}
-                active={!asking}
-                onClose={() => {
-                  controls.send({ event: 'help', open: false })
-                }}
-                onReady={props.onHelpReady}
-              />
-            </>
-          ),
-        }
       return {
         key,
         rows: transcriptionFormSize.rows,
@@ -387,7 +379,7 @@ function physicalDivision(
   }
 }
 
-/** Whether the help overlay is open in the form's place. */
+/** Whether the help is open in place of the casting screen. */
 const helpShown = (stage: TranscribingStage): boolean => stage.helpOpen === true
 
 /**
@@ -543,9 +535,9 @@ function RevealWait(props: {
 }
 
 /**
- * The notice in place of the form, or of the help overlay, while the
- * terminal is under `transcriptionMinimumRows` (ADR-0010); the Playground
- * draws its own in place of its panes. It hears no key.
+ * The notice in place of the form while the terminal is under
+ * `transcriptionMinimumRows` (ADR-0010); the Playground draws its own in
+ * place of its panes. It hears no key.
  */
 export function ShortNotice(props: {
   readonly lines: readonly string[]

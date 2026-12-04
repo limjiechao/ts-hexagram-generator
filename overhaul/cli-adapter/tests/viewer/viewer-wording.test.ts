@@ -18,7 +18,6 @@ import {
   missingStalksValue,
   numberedTabLabel,
   physicalHelpHints,
-  physicalHelpLines,
   physicalHelpTitle,
   physicalKeyHints,
   physicalViewerTitle,
@@ -346,16 +345,13 @@ describe('hexagram-manual’s own strings', () => {
     )
   })
 
-  it('titles and hints the help overlay', () => {
-    expect(physicalHelpTitle).toBe('Physical Division · the four counts')
+  it('titles and hints the help', () => {
+    expect(physicalHelpTitle).toBe(
+      'Physical Division · the yarrow-stalk procedure',
+    )
     expect(physicalHelpHints).toBe(
       '↑↓ scroll · PgUp/PgDn page · g/G ends · ? or Esc close',
     )
-  })
-
-  it('quotes no classical text in the help overlay, in glossary terms only', () => {
-    for (const line of physicalHelpLines)
-      expect(line).not.toMatch(/[\u3400-\u9FFF\uF900-\uFAFF]/u)
   })
 
   it('reads the key hints while the user transcribes', () => {

@@ -31,9 +31,10 @@ import { typeKeys } from '../support/virtual-viewer-mount.js'
 
 // `hexagram-manual` on a terminal that shrinks under 34 rows during a
 // Casting (CLI manual, section 6.5; ADR-0010): a notice to make it taller
-// replaces the Transcription form, or the help overlay, and nothing
-// transcribed is lost. While it shows no key reaches the form, a resolved
-// Round's while runs on, and quitting still asks first. Tested in the
+// replaces only the Transcription form, and nothing transcribed is lost;
+// an open help is drawn at any height. While the notice shows no key
+// reaches the form, `?` opens nothing, a resolved Round's wait runs on,
+// and quitting still asks first. Tested in the
 // Viewer over fake steps: no port, no Journal, no bin.
 
 await vi.hoisted(async () => {
@@ -183,17 +184,6 @@ describe('while the user transcribes', () => {
     await waitFor(() =>
       expect(screen.plain()).toContain(stripText({ strip: 'passes' })),
     )
-  })
-
-  it('replaces the help overlay too, which is open again once grown back', async () => {
-    const screen = await passingCountsTyped()
-    screen.stdin.write('?')
-    await waitFor(() => expect(screen.plain()).toContain(physicalHelpTitle))
-    screen.resizeTo(100, 28)
-    await noticeShown(screen, 28)
-    expect(screen.plain()).not.toContain(physicalHelpTitle)
-    screen.resizeTo(100, 40)
-    await waitFor(() => expect(screen.plain()).toContain(physicalHelpTitle))
   })
 })
 
