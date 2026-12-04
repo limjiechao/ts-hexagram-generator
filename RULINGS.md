@@ -9850,3 +9850,49 @@ and return to Home.`) / `Press Y to discard · N to keep casting`.
   R-656 Q-12 and Q-14; R-662; R-667 Q-11; CONTEXT.md, the Journal entry;
   ADR-0010; ADR-0042.
 - Folded into: not yet
+
+### R-672: M-037 slice 1's tests; the revision list; Q-M-037-16 to -19
+
+- Date: 2026-12-04
+- Raised in: M-037 slice 1's tester (8e5980d3)
+- Ruled by: delegate (R-423)
+- Ruling:
+  - SEND BACK with four fixes, then approved without return if the file
+    has 10 rows, all red:
+    - the Escape row renders at 80×14, through a `rows` option, since at
+      80×12 the window pages away from two rows until slice 2;
+    - the flow describe is dropped, since `journal-flow.test.ts` pins it;
+    - a long filter's row is pinned exactly (Q-16);
+    - the cursor is pinned bold (Q-17).
+  - The revision list (R-306), under `overhaul/cli-adapter/tests/viewer/`:
+    - `journal-flow.test.ts:329-334`: one `back` gives `filter === ''`,
+      on the list, `confirming: 'none'`; a second gives the filter
+      closed; retitled. `:375` reads `toBe('')`; `:376` and `:336-344`
+      stay.
+    - `browse.test.tsx`:
+      - `:376`, `:772`, `:783` and `:1975` read `'Filter _'`.
+      - `:586` and `:784` read the empty filter's line,
+        `Esc close filter · Enter load · ^D delete`.
+      - `:633`'s title says `"Filter "`.
+      - `:644` reads `'Filter WILL_'`, `:668` `'Filter Ggr/q _'`, `:726`
+        `` `Filter ${typed}_` ``, and `:1205` and `:2433`
+        `'Filter will_'`.
+      - `:684-705` is rewritten and retitled: one Escape clears the
+        text, a second closes the filter, a third quits; `:691` reads
+        `not.toContain('Filter ')`.
+    - `escape-home.test.tsx:913` reads
+      `'Esc close filter · Enter load · ^D delete'`; the title at
+      `:1143` must say that Escape closes the filter.
+    - `record-form.test.tsx:827` reads `not.toContain('Filter ')`.
+  - Q-16 A: a long filter is cut as legacy. The text field is the inner
+    width less 7, less the count, less 1, leaving one space between `_`
+    and the count. Widths are in terminal columns.
+  - Q-17 A: the cursor `_` is bold, as legacy.
+  - Q-18 A: on a terminal too narrow, the filter row is cut at its end;
+    not pinned.
+  - Q-19 A: slice 2 removes the closed list's blank slot. While the filter
+    is open, the viewport, its page and the confirmation's head rows count
+    all three filter rows.
+- Reason: R-671 Q-5, Q-6 and Q-7; R-618; R-306; ADR-0010 and ADR-0012;
+  R-556 Q-22; the legacy `history-list.tsx:351-386`.
+- Folded into: not yet
