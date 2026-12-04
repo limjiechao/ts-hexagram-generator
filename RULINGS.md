@@ -9750,16 +9750,18 @@ and return to Home.`) / `Press Y to discard · N to keep casting`.
   - The revision list (R-306), under `overhaul/cli-adapter/tests/viewer/`:
     - `viewer-wording.test.ts`: `leaveQuery` and `abandonCasting` as
       R-669, word for word; `discardConsultation` unchanged; `:160` the
-      placeholder; `sliderHeaps` moving `'Stalks: 49 | Left Heap:  ⠋ |
-Right Heap:  ⠋ + 1 Hung Stalk'`, settled `… | Right Heap: 24 + 1
-Hung Stalk'` and `… Left Heap:  3 | Right Heap: 45 + 1 Hung Stalk'`.
+      placeholder; `sliderHeaps` moving
+      `'Stalks: 49 | Left Heap:  ⠋ | Right Heap:  ⠋ + 1 Hung Stalk'`,
+      settled `Right Heap: 24 + 1 Hung Stalk` and
+      `Left Heap:  3 | Right Heap: 45 + 1 Hung Stalk`.
     - `escape-home.test.tsx:147-162`: the standalone literals.
-      `:193-208`: from Home, with `Confirming will discard it and return
-to Home.` and the same prompts. The `fromHome` comment drops "and a
-      prompt's `quit`".
+      `:193-208`: from Home, with
+      `Confirming will discard it and return to Home.` and the same
+      prompts. The `fromHome` comment drops "and a prompt's `quit`".
     - `settling-slider.test.tsx` and `sweeping-slider.test.tsx`: the
-      moving regex ` \+ 1 Hung Stalk`; `rightHeap` is `stalks - 1 - pick`;
-      the settled literals (`24 + 1`, `43 + 1`); the titles reworded.
+      moving regex ` \+ 1 Hung Stalk`; `rightHeap` is
+      `stalks - 1 - pick`; the settled literals (`24 + 1`, `43 + 1`);
+      the titles reworded.
     - `virtual-viewer.test.tsx:120`: `rightHeap` is `stalks - 1 - pick`.
     - `typed-pick.test.tsx:195-201`: four rows, or five with a refusal.
     - Watch: `readout.test.tsx:1037-1075` and the placeholder rows, for
