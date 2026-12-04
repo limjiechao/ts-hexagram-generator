@@ -31,6 +31,7 @@ import {
 } from '../support/full-screen-terminal.js'
 import { waitFor, waitForReady, yieldMacrotask } from '../support/ink-waits.js'
 import { ARROW_DOWN, ENTER, ESCAPE } from '../support/keystrokes.js'
+import { openedFromHome } from '../support/opened-from-home.js'
 import { recordedCatalogue } from '../support/recorded-catalogue.js'
 import { untouchedPorts } from '../support/untouched-ports.js'
 
@@ -245,15 +246,11 @@ async function ended(started: Started): Promise<ExitCode> {
 }
 
 /**
- * Home's origin value, which only Home's hand-off passes: a casting run
- * opened from Home names `Esc` as Home, and says so in each box `Escape`
- * opens (CLI manual, section 6.1). Each command run on its own passes
- * none, and keeps its own wording. Its name and spelling are the
- * adapter's own; renaming it changes this one line.
+ * What Home passes each item's run after the io and the ports: its
+ * options, and Home's origin value. The casting runs take it among their
+ * options; the Journal's, Record's and the Playground's, which take only
+ * a mode, after it.
  */
-const openedFromHome = { escapeTo: 'Home' } as const
-
-/** What Home passes each item's run after the io and the ports. */
 function expectedArguments(
   item: HomeItem,
   options: HomeOptions,
@@ -293,7 +290,7 @@ function expectedArguments(
     case 'record':
     case 'browse':
     case 'explore':
-      return [options.mode]
+      return [options.mode, openedFromHome]
   }
 }
 

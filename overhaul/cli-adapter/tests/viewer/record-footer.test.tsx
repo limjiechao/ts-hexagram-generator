@@ -20,6 +20,7 @@ import {
   recordTitle,
   transformationHint,
 } from '#src/viewer/journal-wording.js'
+import type { ConfirmationWording } from '#src/viewer/viewer-wording.js'
 
 import { recordingMount } from '../support/full-screen-mount.js'
 import { fullScreenTerminal } from '../support/full-screen-terminal.js'
@@ -32,6 +33,7 @@ import {
 } from '../support/ink-terminal.js'
 import { waitFor, waitForReady, yieldMacrotask } from '../support/ink-waits.js'
 import { BACKSPACE, ENTER, ESCAPE, SPACE, TAB } from '../support/keystrokes.js'
+import { openedFromHome } from '../support/opened-from-home.js'
 import { untouchedPorts } from '../support/untouched-ports.js'
 
 // The Record a Consultation form's footer and its "Leave without
@@ -49,7 +51,11 @@ import { untouchedPorts } from '../support/untouched-ports.js'
 // `hexagram-history`'s list, `JournalBrowser` drawn over scripted steps,
 // and from Home, `recordFullScreenRun` mounted on a recording terminal
 // over ports that fail the row if anything but the Clock is touched, so no
-// Journal folder is read or written. Every key waits for a witness
+// Journal folder is read or written, and given Home's origin value. Each
+// way has its own key line and box: from the Journal `Escape` goes back
+// to the list, and from Home it returns to Home, so there the key line
+// names `Esc` as Home and the box `Escape` opens says that confirming
+// returns to Home (sections 6.1 and 6.8). Every key waits for a witness
 // (ADR-0012), and a macrotask passes between keys; no bin is run. Every
 // Query is invented.
 
@@ -90,11 +96,27 @@ interface Form {
     readonly mock: { readonly calls: readonly unknown[] }
   }
   readonly close: () => Promise<void>
+  /** The route's key line. */
+  readonly keyHints: string
+  /** The route's box, as `Escape` opens it. */
+  readonly discardRecord: ConfirmationWording
 }
 
 interface Route {
   readonly name: string
   readonly open: (size: Size, colour: boolean) => Promise<Form>
+}
+
+/** From Home: `Esc` named as Home, and confirming returns to Home. */
+const homeKeyHints =
+  'Enter: record   Tab/Shift+Tab: field   Esc: Home   Ctrl+C: quit'
+const homeDiscardRecord: ConfirmationWording = {
+  title: 'Leave without recording?',
+  body: [
+    'What is typed has not been kept.',
+    'Confirming returns to Home and keeps nothing.',
+  ],
+  prompt: 'Press Y to discard · N to go on',
 }
 
 const unrun = (step: string) => (): never => {
@@ -159,6 +181,8 @@ const browseRoute: Route = {
         screen.unmount()
         return Promise.resolve()
       },
+      keyHints: recordKeyHints,
+      discardRecord,
     }
   },
 }
@@ -186,6 +210,7 @@ const homeRoute: Route = {
             untouchedPorts([], { clock }),
             defaultReadingPreference,
             colour ? 'full-screen' : 'full-screen, no colour, typed input',
+            openedFromHome,
           ),
         ),
       ]).then(([outcome]) => {
@@ -216,6 +241,8 @@ const homeRoute: Route = {
         await running
         screen.cleanUp()
       },
+      keyHints: homeKeyHints,
+      discardRecord: homeDiscardRecord,
     }
   },
 }
@@ -259,18 +286,18 @@ function expectFooterAtBottom(
 ): void {
   const all = rowsOf(form)
   expect(all).toHaveLength(rows)
-  expect(row(form, rows - 1).trim()).toBe(recordKeyHints)
+  expect(row(form, rows - 1).trim()).toBe(form.keyHints)
   expect(row(form, rows).trim()).toBe(bottomLine)
-  expect(rowsHolding(form, recordKeyHints)).toBe(1)
+  expect(rowsHolding(form, form.keyHints)).toBe(1)
 }
 
 /** The box, border to border, on rows `top` to `top + 5`. */
 function expectBoxAt(form: Form, top: number): void {
   expect(row(form, top).trim().startsWith('╭')).toBe(true)
-  expect(row(form, top + 1)).toContain(discardRecord.title)
-  expect(row(form, top + 2)).toContain(discardRecord.body[0])
-  expect(row(form, top + 3)).toContain(discardRecord.body[1])
-  expect(row(form, top + 4)).toContain(discardRecord.prompt)
+  expect(row(form, top + 1)).toContain(form.discardRecord.title)
+  expect(row(form, top + 2)).toContain(form.discardRecord.body[0])
+  expect(row(form, top + 3)).toContain(form.discardRecord.body[1])
+  expect(row(form, top + 4)).toContain(form.discardRecord.prompt)
   expect(
     row(form, top + 5)
       .trim()
@@ -455,9 +482,9 @@ describe.each([browseRoute, homeRoute])('the Record form $name', (route) => {
         for (const text of [recordTitle, ...[6, 5, 4, 3, 2, 1].map(unsetLine)])
           expect(rowsHolding(form, text)).toBe(1)
         for (const text of [
-          discardRecord.title,
-          ...discardRecord.body,
-          discardRecord.prompt,
+          form.discardRecord.title,
+          ...form.discardRecord.body,
+          form.discardRecord.prompt,
         ])
           expect(rowsHolding(form, text)).toBe(1)
         expect(fitsTerminal(form.frame(), 80, 24)).toBe(true)

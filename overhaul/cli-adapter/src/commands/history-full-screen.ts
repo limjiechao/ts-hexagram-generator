@@ -35,6 +35,7 @@ import { paletteFor } from '#src/readout/palette.js'
 import { JournalBrowser } from '#src/viewer/journal-browser.js'
 import type { ConsultationRow, JournalSteps } from '#src/viewer/journal-flow.js'
 import type { RowHexagram } from '#src/viewer/journal-wording.js'
+import type { EscapeTo } from '#src/viewer/viewer-wording.js'
 
 /*
  * `hexagram-history` full-screen (CLI manual, sections 6.1, 6.7 and 6.8):
@@ -101,12 +102,18 @@ import type { RowHexagram } from '#src/viewer/journal-wording.js'
  * Consultation Id each time.
  */
 
-/** `hexagram-history` full-screen: list, the screens, then their ending. */
+/**
+ * `hexagram-history` full-screen: list, the screens, then their ending.
+ * `escapeTo` is where `Escape` on the list goes as its key line says:
+ * `quit` when not given, as the command's own run has it; Home passes
+ * `Home` (CLI manual, section 6.2).
+ */
 export async function historyFullScreenRun(
   io: CommandIo,
   ports: CommandPorts,
   preference: ReadingPreference,
   mode: 'full-screen' | 'full-screen, no colour, typed input',
+  options: { readonly escapeTo?: EscapeTo } = {},
 ): Promise<FullScreenOutcome> {
   const colour = mode === 'full-screen'
   const watched = stepsWatcher(command, paletteFor(colour))
@@ -143,6 +150,7 @@ export async function historyFullScreenRun(
           steps,
           colour,
           wrapWidth: readoutWrapWidth,
+          escapeTo: options.escapeTo,
           signals: io.signals,
           onRecordDiscarded: () => {
             watched.discarded()

@@ -68,7 +68,9 @@ import { cutAtEnd } from '#src/viewer/terminal-text.js'
 import { useLatest } from '#src/viewer/use-latest.js'
 import {
   keptViewerTitle,
+  keyHintsEscapingTo,
   type ConfirmationWording,
+  type EscapeTo,
 } from '#src/viewer/viewer-wording.js'
 
 export interface JournalBrowserProps {
@@ -79,6 +81,13 @@ export interface JournalBrowserProps {
   readonly colour: boolean
   /** The Readout's wrap width, 120, capped to the terminal's width. */
   readonly wrapWidth: number
+  /**
+   * Where `Escape` on the list goes, as its key line says: `quit` when not
+   * given, `Home` when Home opened it (CLI manual, section 6.1). Where
+   * `Escape` goes back to the list, the screens say so as they do from
+   * either.
+   */
+  readonly escapeTo?: EscapeTo
   /**
    * The run's interrupt: a `SIGINT` from outside the terminal's keys asks
    * to quit as `Ctrl+C` does. The screens remove their listener as they
@@ -409,6 +418,7 @@ function BrowserBody(props: JournalBrowserProps): ReactElement {
       note={stage.stage === 'list' ? stage.note : undefined}
       confirming={confirming}
       colour={colour}
+      escapeTo={props.escapeTo ?? 'quit'}
       active={!ended}
       onKey={(input, key, page) => {
         if (key.ctrl && input === 'c') {
@@ -518,6 +528,7 @@ function ListScreen(props: {
   readonly note: ListNote | undefined
   readonly confirming: JournalConfirming
   readonly colour: boolean
+  readonly escapeTo: EscapeTo
   readonly active: boolean
   readonly onKey: (input: string, key: Key, page: number) => void
   readonly onConfirm: () => void
@@ -644,7 +655,10 @@ function ListScreen(props: {
       {layout.footer ? (
         <Footer
           content={{
-            keyHints: keyHintsFor(empty, filter),
+            keyHints: keyHintsEscapingTo(
+              keyHintsFor(empty, filter),
+              props.escapeTo,
+            ),
             status: [],
             bottomLine: bottomLineOf(place, note),
           }}

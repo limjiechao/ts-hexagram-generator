@@ -19,6 +19,7 @@ import {
 import { watchingStreams } from '#src/commands/watching-streams.js'
 import { paletteFor } from '#src/readout/palette.js'
 import { Recording } from '#src/viewer/recording.js'
+import type { EscapeTo } from '#src/viewer/viewer-wording.js'
 
 /*
  * Record a Consultation from Home (CLI manual, sections 6.2 and 6.8): the
@@ -62,12 +63,18 @@ import { Recording } from '#src/viewer/recording.js'
  * do, with `hexagram` in place of the command's name.
  */
 
-/** Record a Consultation, full-screen, from Home: the form, its Readout and keep, then the ending. */
+/**
+ * Record a Consultation, full-screen, from Home: the form, its Readout and
+ * keep, then the ending. `escapeTo` is where `Escape` goes as its screens
+ * say: Home passes `Home`; when not given, they say what the form the
+ * Journal reaches by `r` says (CLI manual, sections 6.2 and 6.8).
+ */
 export async function recordFullScreenRun(
   io: CommandIo,
   ports: CommandPorts,
   preference: ReadingPreference,
   mode: 'full-screen' | 'full-screen, no colour, typed input',
+  options: { readonly escapeTo?: EscapeTo } = {},
 ): Promise<FullScreenOutcome> {
   let offset: UtcOffset
   try {
@@ -101,6 +108,7 @@ export async function recordFullScreenRun(
           steps,
           colour,
           wrapWidth: readoutWrapWidth,
+          escapeTo: options.escapeTo,
           signals: io.signals,
           onRecordDiscarded: () => {
             watched.discarded()

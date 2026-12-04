@@ -383,3 +383,33 @@ export const discardRecorded: ConfirmationWording = {
   ],
   prompt: 'Press Y to discard · N to go back',
 }
+
+/*
+ * The Record form Home opens (CLI manual, sections 6.2 and 6.8): `Escape`
+ * returns to Home where the Journal's form goes back to the list, so its
+ * key lines name Home, and a confirmation `Escape` opens changes only the
+ * line saying where `Y` goes. One that `Ctrl+C` or a `SIGINT` opens keeps
+ * the wording above, as those quit Home too.
+ */
+
+/** `recordKeyHints` on the form Home opens. */
+export const recordKeyHintsToHome =
+  'Enter: record   Tab/Shift+Tab: field   Esc: Home   Ctrl+C: quit'
+
+/** `discardRecord`, opened by `Escape` on the form Home opens. */
+export const discardRecordToHome: ConfirmationWording = {
+  ...discardRecord,
+  body: [
+    ...discardRecord.body.slice(0, -1),
+    'Confirming returns to Home and keeps nothing.',
+  ],
+}
+
+/** `discardRecorded`, opened by `Escape` on the form Home opens. */
+export const discardRecordedToHome: ConfirmationWording = {
+  ...discardRecorded,
+  body: [
+    ...discardRecorded.body.slice(0, -1),
+    'Confirming returns to Home without keeping it.',
+  ],
+}

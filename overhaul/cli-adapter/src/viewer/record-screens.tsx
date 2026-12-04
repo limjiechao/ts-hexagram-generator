@@ -44,6 +44,7 @@ import {
   keepingLine,
   keptViewerTitle,
   keyHints,
+  type ConfirmationWording,
 } from '#src/viewer/viewer-wording.js'
 
 /*
@@ -52,6 +53,26 @@ import {
  * screen while the Readout is built, and the Recorded Consultation's
  * Readout; and the one step each stage that runs one asks for.
  */
+
+/**
+ * What the screens say where `Escape` leaves them: the form's key line, the
+ * kept Readout's, and the two confirmations. Reached from the Journal,
+ * `recordScreensWording`; Home's form draws its own.
+ */
+export interface RecordScreensWording {
+  readonly form: string
+  readonly kept: string
+  readonly discardRecord: ConfirmationWording
+  readonly discardRecorded: ConfirmationWording
+}
+
+/** The screens the Journal reaches by `r`, where `Escape` goes back to the list. */
+export const recordScreensWording: RecordScreensWording = {
+  form: recordKeyHints,
+  kept: journalKeyHints.readout,
+  discardRecord,
+  discardRecorded,
+}
 
 /** How a step ends the screens: a port's failure, or an error that is none. */
 export type RecordStepEnding =
@@ -114,8 +135,8 @@ export async function runRecordStep(
 /**
  * The Record a Consultation form, filling from the top, and the footer on
  * the last two rows as on every other screen (CLI manual, section 6.1):
- * `recordKeyHints`, then a bottom line holding the refusal, if any. When
- * leaving would lose an edit, `discardRecord` sits directly above the
+ * the form's key line, then a bottom line holding the refusal, if any.
+ * When leaving would lose an edit, `discardRecord` sits directly above the
  * footer. `Escape` and `Ctrl+C` are heard here, the form's own keys by
  * the form; under the confirmation the form hears none.
  */
@@ -133,8 +154,12 @@ export function RecordScreen(props: {
   readonly onCancel: () => void
   readonly onReady: (() => void) | undefined
   readonly onConfirmationReady: (() => void) | undefined
+  /** `recordScreensWording` when not given. */
+  readonly wording?: RecordScreensWording
 }): ReactElement {
   const { stage, colour, asking } = props
+  const { form: formKeyHints, discardRecord: confirmation } =
+    props.wording ?? recordScreensWording
   const { columns, rows } = useWindowSize()
   const innerColumns = Math.max(1, columns - 3)
   const keys = props.active && !asking
@@ -145,7 +170,11 @@ export function RecordScreen(props: {
     },
     { isActive: keys },
   )
-  const layout = recordLayout(rows, asking, innerColumns)
+  const layout = recordLayout(
+    rows,
+    asking ? confirmation : undefined,
+    innerColumns,
+  )
   // The footer keeps no column for a scrollbar, as Home's keeps none. The
   // refusal is prose, so it is cut at its end; `Footer` then finds it
   // fitting and leaves it as it is.
@@ -175,7 +204,7 @@ export function RecordScreen(props: {
       {asking ? (
         <Box paddingX={1} height={layout.confirmationRows} flexShrink={0}>
           <Confirmation
-            wording={discardRecord}
+            wording={confirmation}
             innerColumns={innerColumns}
             maxRows={layout.confirmationRows}
             colour={colour}
@@ -188,7 +217,7 @@ export function RecordScreen(props: {
       {layout.footer ? (
         <Box paddingX={1} flexShrink={0}>
           <Footer
-            content={{ keyHints: recordKeyHints, status: [], bottomLine }}
+            content={{ keyHints: formKeyHints, status: [], bottomLine }}
             innerColumns={footerColumns}
             colour={colour}
             spaced={layout.spaced}
@@ -214,15 +243,15 @@ const footerRows = 2
 /**
  * The form gives way first, cut from its end; then the footer; then the
  * confirmation's own title and body, cut from their end, never its
- * prompt. With no confirmation open, a blank row keeps the form off the
- * footer while there is room for one.
+ * prompt. With no confirmation `asking`, a blank row keeps the form off
+ * the footer while there is room for one.
  */
 function recordLayout(
   rows: number,
-  asking: boolean,
+  asking: ConfirmationWording | undefined,
   innerColumns: number,
 ): RecordLayout {
-  if (!asking) {
+  if (asking === undefined) {
     const spaced = rows > footerRows
     return {
       formRows: Math.max(0, rows - footerRows - (spaced ? 1 : 0)),
@@ -231,7 +260,7 @@ function recordLayout(
       spaced,
     }
   }
-  const whole = confirmationRows(discardRecord, innerColumns)
+  const whole = confirmationRows(asking, innerColumns)
   if (rows >= whole + footerRows)
     return {
       formRows: rows - whole - footerRows,
@@ -241,7 +270,7 @@ function recordLayout(
     }
   const confirmation = Math.max(
     Math.min(whole, rows),
-    promptRows(discardRecord, innerColumns),
+    promptRows(asking, innerColumns),
   )
   return {
     formRows: Math.max(0, rows - confirmation),
@@ -307,8 +336,12 @@ export function RecordedReadout(props: {
   readonly onCancel: () => void
   readonly onReady: (() => void) | undefined
   readonly onConfirmationReady: (() => void) | undefined
+  /** `recordScreensWording` when not given. */
+  readonly wording?: RecordScreensWording
 }): ReactElement {
   const { stage, colour, asking } = props
+  const { kept: keptKeyHints, discardRecorded: confirmationWording } =
+    props.wording ?? recordScreensWording
   const { columns, rows } = useWindowSize()
   const innerColumns = Math.max(1, columns - 3)
   const failed = stage.stage === 'recorded' && stage.keep.outcome === 'failed'
@@ -326,14 +359,14 @@ export function RecordedReadout(props: {
     footer = { keyHints: '', bottomLine: keepingLine }
   else if (stage.keep.outcome === 'kept')
     footer = {
-      keyHints: journalKeyHints.readout,
+      keyHints: keptKeyHints,
       bottomLine: consultationKeptLine(stage.keep.file, paletteFor(false)),
     }
   else footer = { keyHints: keyHints.keepFailed, bottomLine: keepFailedLine }
-  const whole = confirmationRows(discardRecorded, innerColumns)
+  const whole = confirmationRows(confirmationWording, innerColumns)
   const confirmation = (maxRows?: number): ReactElement => (
     <Confirmation
-      wording={discardRecorded}
+      wording={confirmationWording}
       innerColumns={innerColumns}
       maxRows={maxRows}
       colour={colour}
@@ -358,7 +391,7 @@ export function RecordedReadout(props: {
         {confirmation(
           Math.max(
             Math.min(whole, rows),
-            promptRows(discardRecorded, innerColumns),
+            promptRows(confirmationWording, innerColumns),
           ),
         )}
       </Box>
