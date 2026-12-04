@@ -804,7 +804,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 - Acceptance: `test -f overhaul/cli-adapter/tests/viewer/journal-details.test.tsx && pnpm type:check && pnpm lint:check && pnpm format:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/viewer/journal-details.test.tsx tests/viewer/browse.test.tsx tests/viewer/journal-flow.test.ts tests/viewer/escape-home.test.tsx tests/viewer/home-handoff.test.tsx tests/viewer/record-form.test.tsx tests/viewer/record-footer.test.tsx tests/viewer/record-run.test.tsx tests/viewer/query-block.test.tsx tests/viewer/confirmation.test.tsx tests/viewer/readout.test.tsx tests/viewer/screen-crash.test.tsx tests/commands/root-script-full-screen.test.ts`. A revision list goes to the delegate before each slice's implementer.
 - Slices: (1) the filter: R-671 Q-5, Q-6, the filter words, §6.7; (2) the list's drawing: Q-1 to Q-4, Q-10, Q-11 (a), the `Cannot open —` note; (3) the wording: the list words, Q-8, Q-9, the preamble.
 - Open questions: none (R-673). Deferred to a Phase 4c follow-up Matter (R-673 Q-11 A): the bottom line's absolute path; the Unreadable row's form (B6); the no-match line (B12); the delete box's prompt and path line (B13); paging by a viewport (R-589 Q-10); Unreadable rows under a filter (R-592 Q-38). Also deferred: the Query cursor's blink (R-669 Q-10 B); the confirmation title's red (31, legacy 91).
-- Commits: none yet
+- Commits: slice 1 a484228, 9b3f45c, 649bb74, 13a333d (the filter)
 
 ### M-038: Physical Division's form and help
 
