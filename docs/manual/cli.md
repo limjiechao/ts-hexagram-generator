@@ -113,6 +113,13 @@ The Journal browser (`hexagram-history`):
 - An opened Consultation's title names its Division Method, or Recorded, then
   its Divined At; the legacy app wrote `Consultation · loaded <date-time>`
   (§5, R-642).
+- The key line, on the list and on an empty Journal, names `r record`, which
+  opens the Record a Consultation form (a new feature; §6.8, R-333).
+- An empty Journal's second line names all three casting commands,
+  `Run hexagram-random, hexagram-interactive or hexagram-manual first.`; the
+  legacy line left out `hexagram-manual` (a legacy defect).
+- An opened Consultation's key line ends `Esc back to the Journal`, in place
+  of the legacy `Esc back to history` (R-331).
 
 The Playground (`hexagram-playground`):
 
