@@ -10108,3 +10108,52 @@ and return to Home.`) / `Press Y to discard · N to keep casting`.
     (R-674 Q-21) and the bright red `cannot be written` note (R-674 Q-22).
 - Reason: the owner's call.
 - Folded into: not yet
+
+### R-679: M-038 slice 2's tests; the tester's questions
+
+- Date: 2026-12-04
+- Raised in: M-038 slice 2's tester (13e2ce12)
+- Ruled by: delegate (R-423); the terms check goes to the owner under
+  R-678 Q-14 C
+- Ruling:
+  - SEND BACK, then approved without return at 245 lines or fewer, six
+    rows, all red, in `physical-details.test.tsx` (no second file):
+    - `styleAt` takes a frame row and serves the help too; the second
+      colour reader goes;
+    - the title, hints and status are read through their symbols;
+    - one constant holds the whole help text; the first screen is
+      compared with its head, and one row pages to the end and compares
+      it all, with the handle at the bottom, the closing lines grey and
+      the Chinese runs equal to the glossary's terms;
+    - `PhysicalViewerOptions` gains `escapeTo` (test support);
+    - the rows without colour, from Home, at any height and under
+      `Ctrl+C` are kept.
+  - The revision list (R-306):
+    - `viewer-wording.test.ts`: `:349-354` the new title; `:356-359`
+      deleted.
+    - `physical-help.test.tsx`: the `:32-38` comment; the `:160-168`
+      row's name; mechanical `:140`, `:228`, `:233`, `:258` if the help
+      lines become styled.
+    - `physical-short-terminal.test.tsx`: `:188-197` deleted; the
+      `:32-37` comment revised; `:118-134` stands.
+  - Q-1: the help names the Work alone, as `CONTEXT.md:234` gives it,
+    with no romanisation.
+  - Q-2: the operations' collective term (`CONTEXT.md:44`) is kept in
+    the heading and at `mg:33`'s place, without the romanisation.
+  - Q-3 A: an empty quotation place draws no rows; paragraphs stay one
+    blank row apart.
+  - Q-4: the legacy line breaks are kept, except that a paragraph or
+    Keys row an edit pushes past 74 columns is rewrapped within 74, a
+    Keys row continuing at column 20.
+  - Q-5 A: `?` under the too-short notice opens nothing.
+  - Q-6 A: without colour the closing lines are plain.
+  - Q-7: no second file; the acceptance command is unchanged.
+  - Q-9: where the abandon box sits is free to choose, the help's title
+    staying in view.
+  - Q-10 A: `PhysicalViewerOptions` gains `escapeTo`.
+  - Preamble bullet 5 becomes: "The help gives no romanisation, and in
+    Chinese only the glossary's terms; it leaves out the legacy guide's
+    six classical quotations (R-636, R-678)."
+- Reason: R-636, R-676, R-677, R-678; ADR-0010, ADR-0012; AGENTS.md
+  rule 5.
+- Folded into: not yet
