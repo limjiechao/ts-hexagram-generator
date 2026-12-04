@@ -1132,3 +1132,13 @@ ephemeral-tier material: it may be cited by people, never by source code.
 - Reviewer: APPROVE WITH NITS. Digest: `discardRecordedToHome` is deep-equal to `discardConsultationToHome` (could be one constant); `record-full-screen.ts`'s doc still says "from Home" only; §6.8 does not itself say Record's kept Readout from Home says `Esc Home` (§6.1's rule covers it); the opening key held twice in Recording, as in the casting shell. The reviewer's piped commands were refused by the classifier; it re-ran them plainly.
 - Gate passed (build and test 46/46, stress 0 FULL TURBO, no `consultations/`). Landed as 27c0f33 (tests and import sort folded, R-665), ae0b5fa, 1657d8f; tree matches the slice branch; `matters` type-checks. M-035 is done on matters, about 1,950 lines in all against a budget of 700 to 1,000.
 - Breaches: none.
+
+### Iteration 81 — M-036 slice 1 (the initial scroll and the Round count) — 2026-12-04
+
+- Drafter: 14 questions; found the audit wrong on C8 (the legacy app asks at the Query box), C12 and C18 (already licensed) and C16 (digits already on the prompt row).
+- Delegate R-667: ten ruled; Q-2 (the leave-Query box), Q-3 (the abandon box), Q-10 (unlisted styling: the `Y` line's red, the slider title's dim, the cursor's blink, the typed box's gray border) and Q-14 (budget) referred to the owner. Slices reordered so behaviour, needing no referral, went first.
+- Tester: 26 rows in `casting-details.test.tsx` (20fcdb7), 9 red; a revision list of 11 approved-test lines; Q-15. Delegate R-668: approved; the revision list ruled, four titles added; the deferral preferred in the viewer; Q-15 A (the whole ledger waits). Tester added five Line Value rows (632e60f), 11 red in all.
+- Implementer: 5c2409f (the shell passes no `follow` at the Query), 9102406 (`roundsCounted` drives the progress line, the follow and `dividingSection`'s new `counted`; the revision list applied). About 70 source lines. Lint then failed on two `any` lines in the tester's rows; the tester fixed them (a317fdb).
+- Reviewer: APPROVE WITH NITS. Digest: `dividingSection`'s count check inside its `find` could read like `castingPlaybackSection`'s; `virtualDividingSection`'s doc could say "with no Round held back".
+- Gate passed (build and test 46/46, stress 0 FULL TURBO, no `consultations/`). Landed as 626abb8, a27bd24 (the lint fix folded in), fd2a060, 8db43cb; tree matches the slice branch; `matters` type-checks. Slice 1 is about 520 lines with tests.
+- Breaches: none.
