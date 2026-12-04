@@ -9896,3 +9896,20 @@ and return to Home.`) / `Press Y to discard · N to keep casting`.
 - Reason: R-671 Q-5, Q-6 and Q-7; R-618; R-306; ADR-0010 and ADR-0012;
   R-556 Q-22; the legacy `history-list.tsx:351-386`.
 - Folded into: not yet
+
+### R-673: the owner's answers on M-037
+
+- Date: 2026-12-04
+- Raised in: R-671's referrals (Q-M-037-11, -15)
+- Ruled by: owner
+- Ruling: "11 A, 15 B"
+  - Q-11 A: fold the bold red `Cannot open —` note into M-037's slice 2.
+    Record the rest for a Phase 4c follow-up Matter: the bottom line's
+    absolute path; the Unreadable row's form; the no-match line; the
+    delete box's `N to keep it` and its dropped path line; `PgUp` and
+    `PgDn` moving a viewport page (R-589 Q-10); Unreadable rows listed
+    under a filter (R-592 Q-38).
+  - Q-15 B: about 1,000 to 1,400 lines over the three slices, tests
+    included; the clerk stops and reports at 1,400.
+- Reason: the owner's.
+- Folded into: not yet

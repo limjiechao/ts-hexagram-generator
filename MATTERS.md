@@ -797,12 +797,13 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 - Status: in-progress
 - Phase: 4c
-- Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
-- Scope: The audit's browse rows: blank row, inverse focus bar and colours, scroll status, the filter row and two-step `Esc`, hint words, `Esc back to history`, the centred empty state.
-- Tier-A surface: wording.
-- Free to choose: to be drafted.
-- Acceptance: to be drafted and ratified before it starts.
-- Open questions: none yet.
+- Licensed by: R-618, R-620, R-671, R-672, R-673; `docs/reviews/2026-12-02-ui-parity-audit.md`
+- Scope: The audit's browse rows B2–B4, B7–B11, B18 and B20: no blank row under the title or above the footer, whole rows only; the inverse focus bar and the rows' colours; the scroll status and the key line's and bottom line's leading space; the filter row and two-step `Esc` (revisiting R-589 Q-9 A); the hint words; `Esc back to the Journal` in place of the legacy `Esc back to history` (R-331); the centred empty state; the bold red `Cannot open —` note (R-673). About 1,000 to 1,400 lines in three slices; the clerk stops and reports at 1,400.
+- Tier-A surface: wording; manual §6.7's filter bullet and three preamble lines.
+- Free to choose: R-671 Q-14: how the status reaches the key line; how the coloured segments are drawn; how the rows are windowed to whole rows; how the empty state is centred; whether the filter row is its own component; private names; comment wording; test helpers. Bound by: each line of wording defined once, in `journal-wording.ts`; one status format (`verticalStatus`); `keyHintsEscapingTo` still names `Esc`; the flow pure; `ConfirmationWording` keeps its shape; box heights from `confirmationRows`; `focusMarker` kept for the Record form; the focused Unreadable row's padding ruled (not padded).
+- Acceptance: `test -f overhaul/cli-adapter/tests/viewer/journal-details.test.tsx && pnpm type:check && pnpm lint:check && pnpm format:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/viewer/journal-details.test.tsx tests/viewer/browse.test.tsx tests/viewer/journal-flow.test.ts tests/viewer/escape-home.test.tsx tests/viewer/home-handoff.test.tsx tests/viewer/record-form.test.tsx tests/viewer/record-footer.test.tsx tests/viewer/record-run.test.tsx tests/viewer/query-block.test.tsx tests/viewer/confirmation.test.tsx tests/viewer/readout.test.tsx tests/viewer/screen-crash.test.tsx tests/commands/root-script-full-screen.test.ts`. A revision list goes to the delegate before each slice's implementer.
+- Slices: (1) the filter: R-671 Q-5, Q-6, the filter words, §6.7; (2) the list's drawing: Q-1 to Q-4, Q-10, Q-11 (a), the `Cannot open —` note; (3) the wording: the list words, Q-8, Q-9, the preamble.
+- Open questions: none (R-673). Deferred to a Phase 4c follow-up Matter (R-673 Q-11 A): the bottom line's absolute path; the Unreadable row's form (B6); the no-match line (B12); the delete box's prompt and path line (B13); paging by a viewport (R-589 Q-10); Unreadable rows under a filter (R-592 Q-38). Also deferred: the Query cursor's blink (R-669 Q-10 B); the confirmation title's red (31, legacy 91).
 - Commits: none yet
 
 ### M-038: Physical Division's form and help
