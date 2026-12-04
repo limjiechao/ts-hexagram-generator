@@ -206,7 +206,7 @@ describe('the settling slider', () => {
     ).toBe('Stalks: 49 | Left Heap:  ⠋ | Right Heap:  ⠋ + 1 Hung Stalk')
   })
 
-  it('shows the Pick’s heaps once settled, the Right Heap holding the Hung Stalk', () => {
+  it('shows the Pick’s heaps once settled, the Right Heap without the Hung Stalk', () => {
     expect(
       sliderHeaps(49, { settled: true, leftHeap: 24, rightHeap: 24 }),
     ).toBe('Stalks: 49 | Left Heap: 24 | Right Heap: 24 + 1 Hung Stalk')

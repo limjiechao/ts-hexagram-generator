@@ -216,7 +216,11 @@ export const keepFailedLine = 'The Journal cannot be written. Press r to retry.'
  */
 export { consultationKeptLine } from '#src/commands/plain-casting-wording.js'
 
-/** A confirmation's words: its title, its body lines, and its key prompt. */
+/**
+ * A confirmation's words: its title, its body lines, and its key prompt.
+ * The last body line is the one saying where `Y` goes, which the box draws
+ * as an alert.
+ */
 export interface ConfirmationWording {
   readonly title: string
   readonly body: readonly string[]
