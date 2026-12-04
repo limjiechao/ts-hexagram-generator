@@ -162,7 +162,11 @@ export interface CastingDivision<
   readonly begin: (query: Query, controls: DivisionControls<Own, Event>) => void
   /** The Query the Query box shows in the Division's own stages. */
   readonly queryOf: (stage: Own) => string
-  /** The locked Casting tab's text, and the ledger row it keeps in view. */
+  /**
+   * The locked Casting tab's text, and the ledger row it keeps in view
+   * once the Casting begins; while the Query is typed the tab shows its
+   * top, whatever row is given.
+   */
   readonly casting: (
     stage: LockedStage<Own>,
     palette: Palette,
@@ -552,7 +556,8 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
   else {
     const casting = division.casting(shown.locked, palette)
     sections = { locked: true, casting: casting.text }
-    follow = casting.follow
+    // No Line is being cast yet, so the tab opens at its heading.
+    follow = stage.stage === 'query' ? undefined : casting.follow
   }
   const draft =
     'own' in split
