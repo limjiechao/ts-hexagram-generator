@@ -9596,3 +9596,19 @@ leave`; Record's prompts unchanged; M-036 rewords the abandon box later,
 - Reason: R-600 Q-11/12, R-601 Q-40, R-662 Q-1 to Q-4 and Q-8, R-663
   Q-5; M-035's Free to choose; ADR-0012, ADR-0015.
 - Folded into: not yet
+
+### R-665: M-035 slice 2's tests; Q-M-035-14 to -16
+
+- Date: 2026-12-04
+- Raised in: M-035 slice 2's tester (3f06f5b)
+- Ruled by: delegate (R-423)
+- Ruling: the tests are approved without change; the test commit is
+  folded into the code commit at landing, since alone it cannot
+  type-check. Q-14 a: `recordFullScreenRun`, `historyFullScreenRun` and
+  `playgroundFullScreenRun` take the origin as a trailing optional options
+  object, `(io, ports, preference, mode, { escapeTo })`. Q-15 a: with no
+  origin, `recordFullScreenRun` draws the standalone wording. Q-16 a: no
+  width rows at 80 columns, `Home` being as wide as `quit` and `back`.
+- Reason: R-662 Q-6 and Q-8, R-663 Q-5, R-664; M-035's Free to choose;
+  ADR-0012, ADR-0015.
+- Folded into: not yet
