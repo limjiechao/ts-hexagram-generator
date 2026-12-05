@@ -10170,3 +10170,17 @@ and return to Home.`) / `Press Y to discard · N to keep casting`.
   removed help box (about 85) drove the overrun; the text and the tests
   are pinned.
 - Folded into: not yet
+
+### R-681: the help's Chinese terms
+
+- Date: 2026-12-05
+- Raised in: R-678 Q-14 C ("for the owner to check"); R-679
+- Ruled by: the owner
+- Ruling (verbatim): "Terms okay."
+  - The Physical Division help keeps, as `CONTEXT.md` gives them: the
+    Work (`:234`); the four operations' own term (`:44`), twice; each
+    operation's term (`:44`); the four Line Values' terms (`:163-164`).
+    It drops the plant's name, the three-Rounds term and every
+    romanisation.
+- Reason: the owner's call.
+- Folded into: not yet
