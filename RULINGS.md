@@ -10157,3 +10157,16 @@ and return to Home.`) / `Press Y to discard · N to keep casting`.
 - Reason: R-636, R-676, R-677, R-678; ADR-0010, ADR-0012; AGENTS.md
   rule 5.
 - Folded into: not yet
+
+### R-680: M-038's budget past the stop
+
+- Date: 2026-12-05
+- Raised in: the clerk's stop at 1,400 (R-678 Q-18 B), M-038 slice 2
+- Ruled by: the owner
+- Ruling (verbatim): "A"
+  - M-038 is accepted at about 1,430 changed lines, slice 2's 771 among
+    them; its ceiling is 1,450, leaving room for review fixes.
+- Reason: the owner's call. The full help text (about 110 lines) and the
+  removed help box (about 85) drove the overrun; the text and the tests
+  are pinned.
+- Folded into: not yet
