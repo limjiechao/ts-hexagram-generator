@@ -192,11 +192,11 @@ describe('the typed Pick box as drawn', () => {
     box.unmount()
   })
 
-  it('is always five rows, its three and its border’s, refused or not, so the tabs never jump', () => {
+  it('is four rows, its two and its border’s, or five with a refusal', () => {
     expect(typedPickRows).toBe(5)
     for (const refused of [false, true]) {
       const box = drawn('4', refused)
-      expect(box.plain().split('\n')).toHaveLength(5)
+      expect(box.plain().split('\n')).toHaveLength(refused ? 5 : 4)
       box.unmount()
     }
   })

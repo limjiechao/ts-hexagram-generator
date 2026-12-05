@@ -13,7 +13,7 @@ import { defaultPhysicalPace } from '#src/viewer/playback-pace.js'
 import {
   physicalKeyHints,
   progressLine,
-  roundResolvedLines,
+  roundResolved,
   stripText,
   transcriptionTitle,
 } from '#src/viewer/viewer-wording.js'
@@ -342,7 +342,7 @@ async function resolvedUnderFakeTimers(
   screen.stdin.write(ENTER)
   await formsReady(screen, 1)
   await commitRound(screen, xZhiXCounts(taken + 1))
-  await waitFor(() => expect(screen.plain()).toContain(roundResolvedLines[0]))
+  await waitFor(() => expect(screen.plain()).toContain(roundResolved))
   // Ink binds the newly drawn stage's keys in a passive effect.
   await yieldMacrotask()
   return screen
@@ -353,8 +353,8 @@ describe('Ctrl+R while a resolved Round is shown', () => {
     const screen = await resolvedUnderFakeTimers(4)
     screen.stdin.write(CTRL_R)
     await yieldMacrotask()
-    expect(screen.plain()).toContain(roundResolvedLines[0])
-    expect(screen.plain()).toContain(progressLine(5))
+    expect(screen.plain()).toContain(roundResolved)
+    expect(screen.plain()).toContain(progressLine(4))
     expect(screen.steps.roundAwaited).not.toHaveBeenCalled()
     vi.advanceTimersByTime(defaultPhysicalPace.revealMs)
     await roundAwaitedShown(screen, 2, 3)
@@ -368,8 +368,8 @@ describe('Ctrl+R after the eighteenth Round', () => {
     expect(screen.steps.build).toHaveBeenCalledTimes(1)
     screen.stdin.write(CTRL_R)
     await yieldMacrotask()
-    expect(screen.plain()).toContain(roundResolvedLines[0])
-    expect(screen.plain()).toContain(progressLine(18))
+    expect(screen.plain()).toContain(roundResolved)
+    expect(screen.plain()).toContain(progressLine(17))
     vi.advanceTimersByTime(defaultPhysicalPace.revealMs)
     await waitFor(() => expect(screen.steps.keep).toHaveBeenCalledTimes(1))
     screen.stdin.write(CTRL_R)

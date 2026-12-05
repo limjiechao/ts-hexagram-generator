@@ -78,15 +78,27 @@ export function playbackFollowRow(roundsShown: number): number {
 }
 
 /**
+ * The Rounds counted while the user makes a Casting's Divisions (CLI
+ * manual, sections 6.4 and 6.5): a Round counts once its Pick has been
+ * shown, so while the Pick, or the resolved Round, is still `showing`,
+ * the Round just taken is not counted yet. The progress line, the ledger
+ * and the Casting tab's follow all read this one count, so they move
+ * together, as the legacy app's did.
+ */
+export function roundsCounted(taken: number, showing: boolean): number {
+  return showing ? taken - 1 : taken
+}
+
+/**
  * The Casting tab's text while the user makes a Casting's Divisions, by
  * Virtual or Physical Division (CLI manual, sections 6.4 and 6.5): the
- * Rounds taken so far shown, Line 1's first at the bottom, every other
- * still to come with `·` in each cell, a Line's Line Value once its third
- * Round is taken, and the Division Method line reading `divisionMethod`,
- * with the finished Readout's widths, as `castingPlaybackSection` draws
- * Automatic Division's. Without a Casting, at the Query box, every Round
- * is to come. The Casting tab follows `playbackFollowRow` of the Rounds
- * taken.
+ * first `counted` Rounds of the Casting shown, Line 1's first at the
+ * bottom, every other still to come with `·` in each cell, a Line's Line
+ * Value once its third Round is counted, and the Division Method line
+ * reading `divisionMethod`, with the finished Readout's widths, as
+ * `castingPlaybackSection` draws Automatic Division's. Without a Casting,
+ * at the Query box, every Round is to come. The Casting tab follows
+ * `playbackFollowRow` of the Rounds counted.
  *
  * The ledger of a partial Casting, its Line Values included, comes from
  * `@hexagram/presentation`'s `partialLedgerOf`.
@@ -94,20 +106,28 @@ export function playbackFollowRow(roundsShown: number): number {
 export function dividingSection(
   divisionMethod: DivisionMethod,
   casting: Casting | undefined,
+  counted: number,
   palette: Palette,
 ): string {
   const taken = casting ? partialLedgerOf(casting) : []
   const rows: readonly LedgerRow[] = roundsToCome.map(
     (toCome) =>
-      taken.find((row) => roundIndexOf(row) === roundIndexOf(toCome)) ?? toCome,
+      taken.find(
+        (row) =>
+          roundIndexOf(row) === roundIndexOf(toCome) &&
+          roundIndexOf(row) < counted,
+      ) ?? toCome,
   )
   return ledgerSection(divisionMethod, rows, palette)
 }
 
-/** `dividingSection` reading Virtual, by its earlier name. */
+/**
+ * `dividingSection` reading Virtual, by its earlier name, every Round of
+ * the Casting counted.
+ */
 export function virtualDividingSection(
   casting: Casting | undefined,
   palette: Palette,
 ): string {
-  return dividingSection('virtual', casting, palette)
+  return dividingSection('virtual', casting, roundsToCome.length, palette)
 }

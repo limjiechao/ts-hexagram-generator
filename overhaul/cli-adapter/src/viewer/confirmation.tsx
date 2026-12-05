@@ -10,20 +10,26 @@ const borderColumns = 2
 /** The rows the box's border takes from its height, one above and below. */
 const borderRows = 2
 
-/** The box's title, body and prompt, each wrapped inside its border. */
+/**
+ * The box's title, body and prompt, each wrapped inside its border; the
+ * body's last line, saying where `Y` goes, apart as `whereY`.
+ */
 function wrappedWording(
   wording: ConfirmationWording,
   innerColumns: number,
 ): {
   readonly title: readonly string[]
   readonly body: readonly string[]
+  readonly whereY: readonly string[]
   readonly prompt: readonly string[]
 } {
   const width = Math.max(1, innerColumns - borderColumns)
+  const wrap = (line: string): readonly string[] => rowsOf(line, width)
   return {
-    title: rowsOf(wording.title, width),
-    body: wording.body.flatMap((line) => rowsOf(line, width)),
-    prompt: rowsOf(wording.prompt, width),
+    title: wrap(wording.title),
+    body: wording.body.slice(0, -1).flatMap(wrap),
+    whereY: wording.body.slice(-1).flatMap(wrap),
+    prompt: wrap(wording.prompt),
   }
 }
 
@@ -37,8 +43,8 @@ export function confirmationRows(
   wording: ConfirmationWording,
   innerColumns: number,
 ): number {
-  const { title, body, prompt } = wrappedWording(wording, innerColumns)
-  return title.length + body.length + prompt.length + 2
+  const { title, body, whereY, prompt } = wrappedWording(wording, innerColumns)
+  return title.length + body.length + whereY.length + prompt.length + 2
 }
 
 /**
@@ -55,7 +61,11 @@ export function promptRows(
 export interface ConfirmationProps {
   readonly wording: ConfirmationWording
   readonly innerColumns: number
-  /** Whether its border and title are red; without colour they are bold. */
+  /**
+   * Whether its border and title are red, and the line saying where `Y`
+   * goes bright red, as the legacy box's was; the title and that line are
+   * bold either way (ADR-0010).
+   */
   readonly colour: boolean
   /** `y` or `Y`. */
   readonly onConfirm: () => void
@@ -105,6 +115,7 @@ export function Confirmation(props: ConfirmationProps): ReactElement {
   )
   const title = wrapped.title.slice(0, kept)
   const body = wrapped.body.slice(0, kept - title.length)
+  const whereY = wrapped.whereY.slice(0, kept - title.length - body.length)
   return (
     <Box
       borderStyle="round"
@@ -120,6 +131,16 @@ export function Confirmation(props: ConfirmationProps): ReactElement {
       ))}
       {body.map((row, index) => (
         <Text key={index} wrap="truncate-end">
+          {row}
+        </Text>
+      ))}
+      {whereY.map((row, index) => (
+        <Text
+          key={index}
+          bold
+          color={colour ? 'redBright' : undefined}
+          wrap="truncate-end"
+        >
           {row}
         </Text>
       ))}

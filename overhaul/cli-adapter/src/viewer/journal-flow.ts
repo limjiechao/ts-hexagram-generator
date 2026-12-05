@@ -33,8 +33,8 @@ import {
  *    ends, these four stopping at the ends. `/` opens the filter: typed
  *    keys then narrow the Consultations, by use case 4's own rule
  *    (`narrowedBy`), a pasted chunk typed by the Query box's paste rule,
- *    and one `Escape` clears and closes it. A footer note stays until the
- *    next key.
+ *    and `Escape` clears its text, the filter still open; on an empty
+ *    filter it closes it. A footer note stays until the next key.
  * 2. `Enter` on a Consultation: `opening`, while use case 5 loads it again
  *    by its Id and its Readout is built; then `readout`, the tabs unlocked.
  *    `Escape` there returns to `list`, the same row focused, the filter as
@@ -523,7 +523,10 @@ function onList(
     case 'back': {
       // Escape on a closed filter quits, which the screens do.
       if (place.filter === undefined) return undefined
-      const cleared = { ...place, filter: undefined }
+      const cleared = {
+        ...place,
+        filter: place.filter === '' ? undefined : '',
+      }
       const [first] = listedRows(cleared)
       return {
         place: { ...cleared, focus: place.focus ?? first },

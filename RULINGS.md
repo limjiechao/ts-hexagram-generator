@@ -9414,3 +9414,773 @@ lost.` Q-33 A: the names drop when keeping them would leave the Readout
   type-check (R-655); M-034's budget about 1,000 to 1,300 lines.
 - Reason: R-618, R-620 (1 A), R-636, R-350, ADR-0014, ADR-0037, ADR-0047.
 - Folded into: not yet
+
+### R-658: M-034 slice 1's tests; Q-M-034-22 to -24
+
+- Date: 2026-12-03
+- Raised in: M-034 slice 1's tester (fa37777)
+- Ruled by: delegate (R-423)
+- Ruling: the tests are approved with changes: (1) the all-64-Hexagrams
+  row's callback typed `7 | 8`; (2) the frame shown without colour also
+  pins its roles, the Moving Line `moving-bright`; (3) a new row: the core
+  gives the Standing Hexagram to name, the same in both halves of a cycle
+  and the Emerging Hexagram once the cycle ends. Q-22 a: without colour the
+  Moving Lines are drawn bright, so bold, as the pulsing half's first
+  frame. Q-23 a: the forced pick is clamped as legacy; the `[0, 1)`
+  contract is trusted elsewhere. Q-24 b, amended: the core returns the
+  Standing Hexagram to name, pinned in slice 1. Later slices pin that the
+  no-colour opening is this frame, with the frame count kept in the core
+  only.
+- Reason: R-656 Q-5, Q-6, Q-10 and Q-20; ADR-0010; AGENTS.md rules 5 and 6.
+- Folded into: not yet
+
+### R-659: M-034 slice 2's tests; Q-M-034-25 to -31
+
+- Date: 2026-12-04
+- Raised in: M-034 slice 2's tester (a39b4c3)
+- Ruled by: delegate (R-423)
+- Ruling: the tests are approved with one change: `mountHome` stops
+  passing `bannerIntervalMs` to Home, whose pace is `bannerPace` alone;
+  the helper's own option may default `bannerPace.halfMs`. Q-25 a: the
+  run always uses a crypto-backed `random`; only screen rows give Home a
+  fixed one. Q-26 a: the banner's number is read with the names, through
+  the port, before the menu, with the same failure line; unpinned. Q-27 a:
+  an error in the names read that is no port failure is thrown. Q-28 a: an
+  empty names list is no failure; the number alone is shown. Q-29 a: a
+  SIGINT during the names read ends the run, exit 0, nothing written, no
+  screen; streams are watched only once the menu is up; the read's later
+  rejection is dropped unheard. Q-30 a: `bannerPace` replaces Home's
+  `bannerIntervalMs` prop. Q-31 a: the `hexagram-playground` root-script
+  row names the Scripture Catalogue, as its opening Readout always read
+  it; R-617's `touched` is revisited for both rows. For slice 3: the
+  tests' Line-row reader counts any row of nine `━` as a Line, so a
+  divider drawn with `━` would need it tightened.
+- Reason: R-656 Q-5, Q-7, Q-9 and Q-11; R-657 Q-8; manual §6.1, §6.6 and
+  §7; ADR-0012, ADR-0037; AGENTS.md rules 5 and 6.
+- Folded into: not yet
+
+### R-660: M-034 slice 3's tests; Q-M-034-32 to -39
+
+- Date: 2026-12-04
+- Raised in: M-034 slice 3's tester (3a7caf2)
+- Ruled by: delegate (R-423)
+- Ruling: the tests are approved with changes: the legacy identity rows
+  and the key line defined once in the shared test support and imported
+  by both files; the narrow rows moved to 45 and 44 columns (Q-32); the
+  cut focused row starts at column 2 (Q-35); a 28-row split row (Q-33);
+  each row's left margin the floor of half the spare (Q-34); a 16-row
+  ladder step (Q-37); the focus bar with no foreground (Q-36); the key
+  line dim, with and without colour (Q-38); "Static Line" capitalised.
+  Q-32 c: the wordmark is left out below 45 columns and shown whole from
+  45, never cut; R-656 Q-17's 44 is revisited, the content width being
+  the columns less 3, and the preamble reads "under 45 columns". Q-33 a:
+  an odd spare row goes below. Q-34: each row centred on its own, the odd
+  spare column on the right. Q-35 a: a row wider than the content is cut
+  to it and starts at column 2. Q-36 a: the focus bar is bold inverse of
+  the default colours. Q-37 a: the identity's gap goes with the seal and
+  motto; the Figure with the menu needs 16 rows. Q-38 a: the key line is
+  dim. Q-39 a: gaps shrink only for height. The names rows read `#N
+<name>` (`#N` alone with no name), as the Playground, Browse and the
+  Readout write a number; the menu is cut at its bottom under 9 rows.
+  ADR-0014's amendment lands in its own docs commit, with this text under
+  its Date: "Amended 2026-12-04 (R-657). The overhaul's Home, the
+  `hexagram` command's first screen (CLI manual, section 6.2), draws this
+  identity as the legacy app's Home did: the screen spaces the name and
+  the tagline with ideographic spaces (U+3000), `易　筮　占` and
+  `黑窗問易　受命終端`, the space standing in the tagline for its comma,
+  over the `HEXAGRAM` wordmark and `Yijing Yarrow Oracle in your
+terminal`. The spacing is the screen's layout, not a competing name: the
+  name and tagline remain 易筮占 and 黑窗問易，受命終端 as written below."
+  Its "Where it's enforced" first bullet becomes "The Home banner / splash
+  and CLI identity copy in `@hexagram/shell` (the legacy app), and the
+  overhaul's Home in `@hexagram/cli-adapter` (CLI manual, section 6.2)."
+  §6.2's two abnormal-ending bullets merge into one: "Abnormal endings,
+  each on stderr with exit 1: stdout is not a TTY, or `CI` is set (6.1);
+  the Scripture Catalogue cannot be read for the banner's names
+  (`hexagram: the Scripture Catalogue cannot be read`), before the menu
+  opens."
+- Reason: R-618, R-656 Q-3, Q-7, Q-12, Q-16 and Q-17, R-657 Q-2 and
+  Q-15, R-659; the legacy `ScreenShell` and its Yoga centring; ADR-0010,
+  ADR-0012, ADR-0014; AGENTS.md rules 2 and 5.
+- Folded into: not yet
+
+### R-661: two approved tests fixed for M-034 slice 3
+
+- Date: 2026-12-04
+- Raised in: M-034 slice 3's implementer
+- Ruled by: delegate (R-423)
+- Ruling: (1) `screen-crash.test.tsx`'s `focusedIn` trims the marker it
+  takes, as its copies in `home-handoff.test.tsx` and `home.test.tsx`
+  already do, its doc comment as theirs: "The item whose row is marked: the
+  one whose marker differs from the rest, the blanks that centre each row
+  left out." (2) The root-script row for `hexagram` checks `titles:
+[homeTitle]` and loses its comment that Home has no title line; the test
+  imports `homeTitle`, not `homeIdentity`, which stays, as Home draws its
+  identity from it.
+- Reason: R-656 Q-1 (Home's title; R-617's note revisited) and Q-3, R-660
+  Q-34; AGENTS.md rule 5; precedents R-646, R-650, R-652, R-654. The clerk
+  had quoted a sentence as R-656 Q-1 that was in the delegate's report but
+  never recorded; this ruling rests on the recorded text.
+- Folded into: not yet
+
+### R-662: M-035's surface; Q-M-035-1 to -11
+
+- Date: 2026-12-04
+- Raised in: M-035's drafter (`Q-M-035-1` to `-11`)
+- Ruled by: delegate (R-423); Q-5, Q-7 item 3 and Q-11 referred to the
+  owner
+- Ruling:
+  - Q-1 A: on a screen opened from Home, `Esc` is named `Home`, in each
+    line's layout: `Esc: Home` in the colon lines (the Query, Automatic,
+    Virtual, Physical with its too-short line, and the Record form),
+    `Esc Home` in the `·` lines (the Journal list and its empty list, the
+    Playground's Lines pane).
+  - Q-2 A: a screen opened by its own command keeps today's wording, byte
+    for byte.
+  - Q-3 A: from Home the kept Readout's line ends `Esc Home` (the three
+    casting Viewers, the Playground's Readout pane, Record's kept
+    Readout); `Esc discard` and the empty building line unchanged; listed
+    in the preamble as a legacy defect fixed.
+  - Q-4 A: from Home, a box `Escape` opens says Home's wording; one
+    `Ctrl+C` or a SIGINT opens keeps today's; the opening key becomes
+    drawn state.
+  - Q-6 A: `Esc` back to a parent is unchanged (the Journal's opened
+    Readout, the filter, the Record form reached by `r` and its Readout,
+    the Physical help, the Playground's typing run); Record-from-Home's
+    kept Readout stops reusing the Journal's Readout line.
+  - Q-7 A, reworded: the manual lines in this Matter's entry.
+  - Q-8 B: one adapter-internal origin value, optional, defaulting to the
+    standalone wording; only Home's `opened()` passes Home's, pinned in
+    `home-handoff.test.tsx`; no React context.
+  - Q-9 A, with rows for the nested `Esc` lines, both Record paths, the
+    Playground's typing run from Home, and standalone lines unchanged.
+  - Q-10 A, with the origin value's name, spelling and default Tier B.
+- Reason: R-600 Q-11/12, R-601 Q-40, R-618, R-620 (audit H12), R-636,
+  R-647 Q-9, R-651 Q-27; the legacy `exitLabel`, the legacy kept
+  Readout's `Esc quit` and the legacy box by opening key, each verified;
+  ADR-0042; AGENTS.md rules 2 and 7.
+- Folded into: not yet
+
+### R-663: M-035's box wording, the key's name and the budget; Q-M-035-5, -7.3, -11
+
+- Date: 2026-12-04
+- Raised in: R-662's referrals
+- Ruled by: owner
+- Owner's answer, verbatim: "5 A, 7.3 A, 11 A"
+- Ruling: Q-5 A: from Home, a box `Escape` opens changes only the line
+  saying where `Y` goes (`Confirming returns to Home and keeps nothing.`
+  or `…without keeping it.`), and `Press Y to quit` becomes `Press Y to
+leave`; Record's prompts unchanged; M-036 rewords the abandon box later,
+  keeping both variants by opening key. Q-7.3 A: the key is `Esc`
+  everywhere, and the preamble's Throughout notes "The key is named `Esc`,
+  not `ESC`." Q-11 A: two slices, (1) the origin value, the casting
+  screens, their boxes, §6.1 and §6.2, (2) the Journal, Record, the
+  Playground, §6.6, §6.8 and the preamble; M-035's budget about 700 to
+  1,000 lines.
+- Reason: R-618, R-636, R-655, ADR-0047.
+- Folded into: not yet
+
+### R-664: M-035 slice 1's tests; Q-M-035-12, -13
+
+- Date: 2026-12-04
+- Raised in: M-035 slice 1's tester (36c169f)
+- Ruled by: delegate (R-423)
+- Ruling: the tests are approved without change. The origin value
+  travels as a field of the run's options; its name, spelling and value
+  may change in the hand-off test's one constant without new approval.
+  Q-12: the existing wording objects keep their shape (no new keys in
+  them); the Home lines are separate constants or built from one
+  destination word, the implementer's choice; a width check, if added,
+  goes in `escape-home.test.tsx`. Q-13 a: a box `Escape` opened stays as
+  it is when `Ctrl+C` or a SIGINT comes, as today; unpinned.
+- Reason: R-600 Q-11/12, R-601 Q-40, R-662 Q-1 to Q-4 and Q-8, R-663
+  Q-5; M-035's Free to choose; ADR-0012, ADR-0015.
+- Folded into: not yet
+
+### R-665: M-035 slice 2's tests; Q-M-035-14 to -16
+
+- Date: 2026-12-04
+- Raised in: M-035 slice 2's tester (3f06f5b)
+- Ruled by: delegate (R-423)
+- Ruling: the tests are approved without change; the test commit is
+  folded into the code commit at landing, since alone it cannot
+  type-check. Q-14 a: `recordFullScreenRun`, `historyFullScreenRun` and
+  `playgroundFullScreenRun` take the origin as a trailing optional options
+  object, `(io, ports, preference, mode, { escapeTo })`. Q-15 a: with no
+  origin, `recordFullScreenRun` draws the standalone wording. Q-16 a: no
+  width rows at 80 columns, `Home` being as wide as `quit` and `back`.
+- Reason: R-662 Q-6 and Q-8, R-663 Q-5, R-664; M-035's Free to choose;
+  ADR-0012, ADR-0015.
+- Folded into: not yet
+
+### R-666: two corrections to M-035's manual wording
+
+- Date: 2026-12-04
+- Raised in: M-035 slice 2's implementer
+- Ruled by: delegate (R-423)
+- Ruling: (1) §6.8's inserted clause ends at "…`back` from the Journal."
+  and the field list begins "It has three fields: …", so the fields
+  describe the form, not the key line. (2) The preamble's Throughout
+  merges its two key notes into "The keys are named `Space` and `Esc`, not
+  `SPACE` and `ESC`."
+- Reason: the approved clause and R-663 Q-7.3 A kept word for word; only
+  the joining punctuation and a repeated phrase change (ADR-0042).
+- Folded into: not yet
+
+### R-667: M-036's surface; Q-M-036-1 to -14
+
+- Date: 2026-12-04
+- Raised in: M-036's drafter (`Q-M-036-1` to `-14`)
+- Ruled by: delegate (R-423); Q-2, Q-3, Q-10 and Q-14 referred to the
+  owner
+- Ruling:
+  - Q-1 A: the placeholder is `Enter your Query for the oracle.`, one
+    constant, shared by the Record form.
+  - Q-4 A: while the Query is typed the Casting tab shows its top; from
+    the Query's Enter it follows Line 1; all three screens.
+  - Q-5 A: the heaps row reads `Stalks: 49 | Left Heap: 24 | Right Heap:
+24 + 1 Hung Stalk` (moving: `Right Heap:  ⠹ + 1 Hung Stalk`), the
+    settled right value `stalks − 1 − pick`; R-556 Q-18 A revisited.
+  - Q-6 A: the heaps' glyphs counter-rotate, both `⠋` at step 0; both
+    sliders.
+  - Q-7 A: a Round counts once its Pick has been shown (the Virtual
+    slider at the end of its 1 s; Physical Division at the end of the
+    resolved wait or the second `Enter`); the ledger cell and the follow
+    move with it; Automatic and typed Virtual unchanged; the Clock still
+    read at the 18th Pick.
+  - Q-8 (new): with no refusal the typed box is the legacy box exactly,
+    four rows, a dim heading, the legacy blank rows above it; a refusal
+    row takes a blank row above, so the tabs keep their height; listed.
+  - Q-9 A: the key line stays empty and the keys held while the Readout is
+    built and kept; listed as a legacy defect.
+  - Q-11: the manual changes only in §6.1's third bullet, folding R-557
+    and Q-9; preamble entries for Q-8 and Q-9, and for Q-2 and Q-3 as
+    answered. Parity details (Q-4, Q-5, Q-7) take no manual line.
+  - Q-12 A, amended: the rows follow these rulings; changes to approved
+    tests come to the delegate as a revision list (R-306).
+  - Q-13 A, with: how the blank rows give way is free to choose; deferring
+    the count must not move the Clock read.
+  - Slices: the behaviour slice (Q-4, Q-7) first, needing no referral;
+    then the wording and drawing slice.
+- Reason: R-331, R-556 (a delegate ruling, revisited), R-557, R-564,
+  R-569, R-618, R-620 (1), R-636; the legacy code, each claim verified;
+  CONTEXT.md; ADR-0042; AGENTS.md §6.
+- Folded into: not yet
+
+### R-668: M-036 slice 1's tests; the revision list; Q-M-036-15
+
+- Date: 2026-12-04
+- Raised in: M-036 slice 1's tester (20fcdb70)
+- Ruled by: delegate (R-423)
+- Ruling:
+  - The tests are approved, with rows for Q-15 added before the
+    implementer starts.
+  - The revision list (R-306), under `overhaul/cli-adapter/tests/viewer/`:
+    - `virtual-viewer.test.tsx:267-268` reads `'·'` and 0 while shown,
+      and `'1'` and 1 after the show; its title at :257 is reworded.
+    - `virtual-viewer.test.tsx:296` reads 0.
+    - `virtual-viewer.test.tsx:333-334` reads 0 and `'·'`; its title
+      becomes "asks to abandon the Casting, the shown Pick not yet
+      counted".
+    - `virtual-viewer.test.tsx:503-504` reads 17 and `'·'` while shown,
+      with no check for 18 after.
+    - `manual.test.tsx:819-820` reads 0 and `'·'`; its title at :810 is
+      reworded.
+    - `manual.test.tsx:898` reads 0; its title at :897 becomes "the Round
+      shown not yet counted".
+    - `manual.test.tsx:1095` reads 17.
+    - `manual.test.tsx:1177` reads 0.
+    - `line-retraction.test.tsx:357` reads 4.
+    - `line-retraction.test.tsx:372` reads 17.
+    - `manual-run.test.tsx:876` reads 17.
+    - `manual.test.tsx:765` and `:1041` end the wait with a second Enter,
+      not `revealMs: 0`.
+  - The deferral is preferred in the viewer, with the flow functions
+    unchanged. Moving it into the flow functions is Tier B and is
+    allowed only if:
+    - a revision list for `virtual-flow` and `physical-flow` is approved
+      first;
+    - `picksTaken` keeps its meaning, or is renamed;
+    - the "already in the Casting" titles are reworded.
+  - Q-15 A: while a Pick or Round is shown, the whole ledger shows the
+    Casting as of the Rounds counted. A completed Line's Line Value
+    appears with its third Round's cell. No manual line.
+- Reason:
+  - The legacy ledger was drawn whole from `partialCasting`, which
+    changed only at `splitCommitted` after the show (`viewer-flow.ts`).
+  - R-667 Q-7 and Q-12; R-306; ADR-0012.
+- Folded into: not yet
+
+### R-669: the owner's answers on M-036
+
+- Date: 2026-12-04
+- Raised in: R-667's referrals (Q-M-036-2, -3, -10, -14)
+- Ruled by: owner
+- Ruling: "2 A, 3 A, 10 B, 14 A"
+  - Q-2 A: leaving the Query box with a Query typed asks, in a box of its
+    own: `Discard this Query?` / `The Query typed has not been cast.` /
+    `Confirming will discard it and quit.` (from Home, opened by `Escape`:
+    `Confirming will discard it and return to Home.`) / `Press Y to
+discard · N to keep typing`. Listed in the preamble as a legacy
+    defect.
+  - Q-3 A: the abandon box reads `Discard this Consultation?` / `The
+Casting in progress has not been kept.` / `Confirming will discard it
+and quit.` (from Home, opened by `Escape`: `Confirming will discard it
+and return to Home.`) / `Press Y to discard · N to keep casting`.
+    R-663's `Press Y to leave` goes. A box opened by `Ctrl+C` or SIGINT
+    keeps `quit`. No preamble entry.
+  - Q-10 B: fold into M-036 the box's bold red line saying where `Y` goes,
+    the dim slider title, and the typed box's gray border. Record the
+    Query cursor's blink for a later Matter.
+  - Q-14 A: about 700 to 1,050 lines over the two slices, tests included.
+- Reason: the owner's.
+- Folded into: not yet
+
+### R-670: M-036 slice 2's tests; the revision list; Q-M-036-16 to -19
+
+- Date: 2026-12-04
+- Raised in: M-036 slice 2's tester (24a127f8)
+- Ruled by: delegate (R-423)
+- Ruling:
+  - The tests are approved, with one fix: the confirmations' red check
+    measures only the text of the line saying where `Y` goes, not the
+    whole row and its red border. The clerk also drops the four
+    placeholder rows in `casting-details`, which repeat pins that
+    `viewer-wording:160` and the screens' own rows already hold.
+  - The revision list (R-306), under `overhaul/cli-adapter/tests/viewer/`:
+    - `viewer-wording.test.ts`: `leaveQuery` and `abandonCasting` as
+      R-669, word for word; `discardConsultation` unchanged; `:160` the
+      placeholder; `sliderHeaps` moving
+      `'Stalks: 49 | Left Heap:  ⠋ | Right Heap:  ⠋ + 1 Hung Stalk'`,
+      settled `Right Heap: 24 + 1 Hung Stalk` and
+      `Left Heap:  3 | Right Heap: 45 + 1 Hung Stalk`.
+    - `escape-home.test.tsx:147-162`: the standalone literals.
+      `:193-208`: from Home, with
+      `Confirming will discard it and return to Home.` and the same
+      prompts. The `fromHome` comment drops "and a prompt's `quit`".
+    - `settling-slider.test.tsx` and `sweeping-slider.test.tsx`: the
+      moving regex ` \+ 1 Hung Stalk`; `rightHeap` is
+      `stalks - 1 - pick`; the settled literals (`24 + 1`, `43 + 1`);
+      the titles reworded.
+    - `virtual-viewer.test.tsx:120`: `rightHeap` is `stalks - 1 - pick`.
+    - `typed-pick.test.tsx:195-201`: four rows, or five with a refusal.
+    - Watch: `readout.test.tsx:1037-1075` and the placeholder rows, for
+      truncation.
+  - Q-16 A: the line saying where `Y` goes is bold red, with colour, in
+    every `Confirmation` (the Record and Journal boxes included), and
+    bold without colour. Flag the change to the owner at landing.
+  - Q-17: the moving spacing stays as pinned.
+  - Q-18: two blank rows above the typed box, one with a refusal; the tabs
+    never move.
+  - Q-19: `typed-pick.test.tsx:220` is unchanged. The gray border is
+    gated on colour.
+- Reason:
+  - R-669 Q-10 B; legacy `ConfirmModal`, whose line saying where `Y`
+    goes was bold red in the casting box and the delete box;
+  - ADR-0010 and ADR-0044; R-667 Q-5, Q-6 and Q-8; AGENTS.md §6.
+- Folded into: not yet
+
+### R-671: M-037's surface; Q-M-037-1 to -15
+
+- Date: 2026-12-04
+- Raised in: M-037's drafter (`Q-M-037-1` to `-15`)
+- Ruled by: delegate (R-423); Q-11 (c), (d) and the unscheduled defects,
+  and Q-15, referred to the owner
+- Ruling:
+  - Q-1 A: no blank row under the title or above the footer on the list;
+    the Readout keeps its blank row above the footer.
+  - Q-2 A: the focused Consultation's two lines are bold inverse, padded
+    to the inner width, with no marker and no colour inside. A focused
+    Unreadable row is inverse over its text, not padded, its first line
+    bold red and its second dim. `unfocusedMarker` goes; `focusMarker`
+    stays for the Record form only.
+  - Q-3 A: the legacy colours. On a Consultation the bracketed Divined At
+    is grey, the Query bold bright white, the second line not dim, and
+    the arrow segment bold red. On an Unreadable row the first line is
+    bold red and the second dim. Without colour, bold and dim stay.
+  - Q-4 A: the key line starts with the list's status, three spaces, then
+    the hints, on every populated list and in the filter. N is the rows
+    listed; a–b are the whole rows in view; the arrows are grey when
+    everything fits. With no row listed it reads `▲ 0–0 of 0 ▼`. No
+    status on the empty Journal.
+  - Q-5 A: the open filter is a blank row, the filter row, a blank row.
+    The filter row is `Filter ` (dim), the text (bold), `_`, and the
+    count right-aligned and dim. A long filter is cut at its start with
+    `…`.
+  - Q-6 A, revisiting the delegate's R-589 Q-9 A: with text typed, `Esc`
+    clears it and the filter stays open; on an empty filter `Esc` closes
+    it. Focus is kept both times. R-589 Q-9's paste rule stands.
+  - Q-7 A: the legacy hint words, with only the licensed changes:
+    - list:
+      `↑/↓ nav · PgUp/PgDn page · g/G first/last · Enter load · / filter · r record · ^D delete · Esc quit`
+    - filter with text: `Esc clear filter · Enter load · ^D delete`
+    - empty filter: `Esc close filter · Enter load · ^D delete`
+    - empty Journal: `r record · Esc quit`
+    - From Home, `Esc Home` replaces `Esc quit` (R-662). The line is cut
+      at its end, as legacy. Flag to the owner at landing: at 80 columns
+      `r record`, `^D delete` and `Esc quit` are cut off.
+  - Q-8 A: an opened Consultation's key line ends
+    `Esc back to the Journal`; the Record-from-Journal kept Readout
+    shares the constant; listed.
+  - Q-9 (new): the legacy empty state, centred on both axes, with no
+    status and a blank bottom line. The lines are `No consultations yet.`
+    (plain) and
+    `Run hexagram-random, hexagram-interactive or hexagram-manual first.`
+    (dim). The key line alone names `r`.
+  - Q-10 A: one leading space on every list key line and bottom line,
+    the empty Journal's included.
+  - Q-11 (a): whole rows only, folded. Q-11 (b): no change; the title
+    keeps `· M unreadable` at 0 (R-636).
+  - Q-12: §6.7's filter bullet ends "`Escape` clears the text; on an
+    empty filter it closes the filter." Three preamble lines: `r record`
+    (a new feature), the empty text's three commands (a legacy defect),
+    and `Esc back to the Journal` (R-331). Parity details take no manual
+    line.
+  - Q-13 A: one new file, `tests/viewer/journal-details.test.tsx`;
+    `pnpm format:check` added to the acceptance command; a revision list
+    goes to the delegate before each slice's implementer.
+  - Q-14 A: Free to choose as drafted, bound by its list; the focused
+    Unreadable row's padding is ruled, not free.
+  - Slices: (1) the filter: Q-5, Q-6, the filter words, §6.7; (2) the
+    list's drawing: Q-1 to Q-4, Q-10, Q-11 (a) and the owner's folds;
+    (3) the wording: the list words, Q-8, Q-9, the preamble. Slice 1 may
+    start before the owner answers.
+- Reason: R-618, R-636; the legacy code, each claim verified; R-589 and
+  R-556 were delegate rulings, revisited as R-667 did; R-331; R-333;
+  R-656 Q-12 and Q-14; R-662; R-667 Q-11; CONTEXT.md, the Journal entry;
+  ADR-0010; ADR-0042.
+- Folded into: not yet
+
+### R-672: M-037 slice 1's tests; the revision list; Q-M-037-16 to -19
+
+- Date: 2026-12-04
+- Raised in: M-037 slice 1's tester (8e5980d3)
+- Ruled by: delegate (R-423)
+- Ruling:
+  - SEND BACK with four fixes, then approved without return if the file
+    has 10 rows, all red:
+    - the Escape row renders at 80×14, through a `rows` option, since at
+      80×12 the window pages away from two rows until slice 2;
+    - the flow describe is dropped, since `journal-flow.test.ts` pins it;
+    - a long filter's row is pinned exactly (Q-16);
+    - the cursor is pinned bold (Q-17).
+  - The revision list (R-306), under `overhaul/cli-adapter/tests/viewer/`:
+    - `journal-flow.test.ts:329-334`: one `back` gives `filter === ''`,
+      on the list, `confirming: 'none'`; a second gives the filter
+      closed; retitled. `:375` reads `toBe('')`; `:376` and `:336-344`
+      stay.
+    - `browse.test.tsx`:
+      - `:376`, `:772`, `:783` and `:1975` read `'Filter _'`.
+      - `:586` and `:784` read the empty filter's line,
+        `Esc close filter · Enter load · ^D delete`.
+      - `:633`'s title says `"Filter "`.
+      - `:644` reads `'Filter WILL_'`, `:668` `'Filter Ggr/q _'`, `:726`
+        `` `Filter ${typed}_` ``, and `:1205` and `:2433`
+        `'Filter will_'`.
+      - `:684-705` is rewritten and retitled: one Escape clears the
+        text, a second closes the filter, a third quits; `:691` reads
+        `not.toContain('Filter ')`.
+    - `escape-home.test.tsx:913` reads
+      `'Esc close filter · Enter load · ^D delete'`; the title at
+      `:1143` must say that Escape closes the filter.
+    - `record-form.test.tsx:827` reads `not.toContain('Filter ')`.
+  - Q-16 A: a long filter is cut as legacy. The text field is the inner
+    width less 7, less the count, less 1, leaving one space between `_`
+    and the count. Widths are in terminal columns.
+  - Q-17 A: the cursor `_` is bold, as legacy.
+  - Q-18 A: on a terminal too narrow, the filter row is cut at its end;
+    not pinned.
+  - Q-19 A: slice 2 removes the closed list's blank slot. While the filter
+    is open, the viewport, its page and the confirmation's head rows count
+    all three filter rows.
+- Reason: R-671 Q-5, Q-6 and Q-7; R-618; R-306; ADR-0010 and ADR-0012;
+  R-556 Q-22; the legacy `history-list.tsx:351-386`.
+- Folded into: not yet
+
+### R-673: the owner's answers on M-037
+
+- Date: 2026-12-04
+- Raised in: R-671's referrals (Q-M-037-11, -15)
+- Ruled by: owner
+- Ruling: "11 A, 15 B"
+  - Q-11 A: fold the bold red `Cannot open —` note into M-037's slice 2.
+    Record the rest for a Phase 4c follow-up Matter: the bottom line's
+    absolute path; the Unreadable row's form; the no-match line; the
+    delete box's `N to keep it` and its dropped path line; `PgUp` and
+    `PgDn` moving a viewport page (R-589 Q-10); Unreadable rows listed
+    under a filter (R-592 Q-38).
+  - Q-15 B: about 1,000 to 1,400 lines over the three slices, tests
+    included; the clerk stops and reports at 1,400.
+- Reason: the owner's.
+- Folded into: not yet
+
+### R-674: M-037 slice 2's tests; Q-M-037-20 to -23
+
+- Date: 2026-12-04
+- Raised in: M-037 slice 2's tester (6bc60ae6)
+- Ruled by: delegate (R-423); adding Q-21 and Q-22 to the follow-up Matter
+  referred to the owner
+- Ruling:
+  - SEND BACK with five fixes, then approved without return if the file
+    has 27 rows (17 red, slice 1's 10 green) and `readout.test.tsx` gains
+    one green row:
+    - the Readout guard moves to `readout.test.tsx`'s footer describe;
+    - each kind's focused and unfocused rows are merged into one render,
+      both colour variants kept;
+    - two redundant status entries are dropped;
+    - the bottom line's leading space is folded into the first describe;
+    - slice 1's header comment drops "the marker".
+  - The SGR codes follow legacy's palette. The `Cannot open —` note is
+    pinned as bold red alone, without legacy's dim; the owner may
+    overturn this at landing.
+  - The revision list is empty. The implementer watches:
+    - `browse.test.tsx:960-983` and `:2563-2587`, where the status must
+      never read nonsense when the rows area is 0;
+    - the 120-column `toContain(journalKeyHints.list)` rows;
+    - `readout.test.tsx:689-745`, whose status stays after the hints;
+    - `record-footer.test.tsx`;
+    - slice 1's rows.
+  - Q-20 A: N and a–b count the rows listed, Unreadable rows included,
+    never the no-match line; unpinned.
+  - Q-21 A: today's page-at-a-time window stays in M-037.
+  - Q-22 A: only `Cannot open —` turns bold red in M-037.
+  - Q-23: the scrollbar on an odd rows area is free to choose.
+  - The focused Unreadable row's second line is inverse over its indent,
+    as legacy.
+- Reason: R-671 Q-1 to Q-4, Q-10, Q-11 and Q-14; R-673; R-592 Q-38;
+  legacy `output-palette.ts`, `history-list-rows.tsx` and
+  `history-list-footer.tsx`; ADR-0012.
+- Folded into: not yet
+
+### R-675: M-037 slice 3's tests; Q-M-037-24 and -25
+
+- Date: 2026-12-04
+- Raised in: M-037 slice 3's tester (fd22b557)
+- Ruled by: delegate (R-423)
+- Ruling:
+  - The tests are approved, with two fixes made by the clerk: the opened
+    Readout row's absent-word check is dropped, since its exact ending
+    covers it; a header line over 80 columns is rewrapped.
+  - The revision list (R-306), in
+    `overhaul/cli-adapter/tests/viewer/escape-home.test.tsx`:
+    - `:883` and `:894`: the list line becomes
+      `↑/↓ nav · PgUp/PgDn page · g/G first/last · Enter load · / filter · r record · ^D delete · Esc quit`,
+      or with `Esc Home`.
+    - `:914` and `:916`: the opened Readout line becomes
+      `Tab switch · ↑↓ scroll · </> pan · g/G ends · Esc back to the Journal`.
+  - Q-24 A: at 80 columns the opened Readout's key line is cut at its end
+    with `…`, losing its status, as legacy; flag to the owner at landing
+    with R-671 Q-7's flag.
+  - Q-25: the list's key line is cut at its end with `…`, as legacy's
+    `truncateEnd` and today's `cutAtEnd`.
+  - The preamble's Journal browser list gains three bullets after the
+    one on an opened Consultation's title:
+    - "The key line, on the list and on an empty Journal, names
+      `r record`, which opens the Record a Consultation form (a new
+      feature; §6.8, R-333)."
+    - "An empty Journal's second line names all three casting commands,
+      `Run hexagram-random, hexagram-interactive or hexagram-manual first.`;
+      the legacy line left out `hexagram-manual` (a legacy defect)."
+    - "An opened Consultation's key line ends `Esc back to the Journal`,
+      in place of the legacy `Esc back to history` (R-331)."
+  - §6.7 is unchanged in this slice.
+- Reason: R-671 Q-7 to Q-12; R-618; legacy `history-list-footer.tsx:79`,
+  `viewer-layout.ts:93-98` and `viewer-chrome.tsx:276-286`; R-306.
+- Folded into: not yet
+
+### R-676: M-038's surface
+
+- Date: 2026-12-04
+- Raised in: M-038's drafter (`m038-items.md`, Q-M-038-1 to -18)
+- Ruled by: delegate (R-423); Q-13, Q-14 and Q-18 referred to the owner
+- Ruling:
+  - Q-1 A: the title is `Line N/6 · Round R/3 · Step P/4`, centred and
+    dim; P follows the focused count.
+  - Q-2 A: the prompts are `How many piles of 4 stalks in the LEFT heap?`
+    and `What Remainder is left in the LEFT heap?` (and `RIGHT`); the
+    hints `(valid 0 to N)` and `(valid 1 to 4)`, dim.
+  - Q-3 A: the resolved pane reads `Resolved.` and
+    `Enter to advance (or wait N s)`, N the run's `--manual-reveal-ms` in
+    seconds in shortest decimal form (`2.5` at the default).
+  - Q-4 B: the key line is
+    `Enter: commit   Tab/Shift+Tab: field   Esc: quit   Ctrl+C: quit`,
+    then `   · Ctrl+R retract Line` within R-581's window, then
+    `   · ?: help`; `Esc: Home` from Home (R-662). No `</>: pan`. Flag at
+    landing: at 100 columns the retractable line is cut by 2 columns.
+  - Q-5 A: `?` opens the help during a resolved Round's wait, which starts
+    again in full when the help closes; the key line there is
+    `Enter: advance   Esc: quit   Ctrl+C: quit   · ?: help`.
+  - Q-6 A: the 95-column body is centred in the box's inner width, the
+    title centred on its own, both clamping to 0; the strip starts at the
+    body's left edge; the pane moves down one row (prompt beside `Piles`,
+    hint beside `Fours`, box beside `Subtotal` to the Hung Stalk row,
+    dots beside `Total`).
+  - Q-7 C: today's card value column stays, listed in the preamble.
+  - Q-8 A: legacy's colours (computed values cyan; unfocused counts and
+    their `?` bold bright white; green and red bright, 92 and 91); bold
+    stays without colour. Flag at landing.
+  - Q-9 A: `Shift+Tab: go back`, plain, right-aligned to the box's inner
+    edge on the strip's third row, in every state but resolved; the form
+    stays 24 rows and the minimum 34.
+  - Q-10 A: the help is a full screen of its own: no border, one column
+    of padding, the title bold grey, the text windowed to `rows − 2` with
+    the `Scrollbar`, a dim key line with `verticalStatus` when the text
+    overflows, cut at its end. Revisits the delegate's R-580 Q-14 A ("in
+    the form's box") and R-586 Q-48 A.
+  - Q-11 A: `?` opens it, `?` or `Esc` closes it, from Home too; drawn at
+    any height, the notice replacing only the form (revisits R-586 Q-47
+    A); `Ctrl+C` opens the abandon box on the help's screen, `N`
+    returning to the help at its top (R-587); it reopens at its top.
+  - Q-12 A: the legacy guide's English with edits E1 to E25 as the
+    delegate amended them (amendments listed in MINUTES iteration 86); headings bold bright white, quotation lines and
+    their English grey; slots hold only the owner's text.
+  - Q-15 A as adjusted: §6.5's help sentence and five preamble bullets,
+    worded in the delegate's report.
+  - Q-16 A: one new file,
+    `overhaul/cli-adapter/tests/viewer/physical-details.test.tsx`, a
+    revision list before each implementer, and one row pinning the slots'
+    bytes.
+  - Q-17 A, bound also by the form's 24 rows, the hint's place, Q-3's
+    format, Q-12's styles and no agent-written text in a slot.
+  - Slices: 1, the form (Q-1 to Q-9, preamble bullets 1 to 4), may start
+    now; 2, the help (Q-10 to Q-12, the slots, §6.5, bullet 5), waits on
+    Q-13 and Q-14.
+- Reason: R-618, R-331, R-580, R-581, R-586, R-587, R-636, R-662, R-674;
+  ADR-0011; legacy `manual-prompt.tsx`, `manual-diagram*.ts`,
+  `help-overlay.tsx`, `output-palette.ts`.
+- Folded into: not yet
+
+### R-677: M-038 slice 1's tests; the tester's questions
+
+- Date: 2026-12-04
+- Raised in: M-038 slice 1's tester (a86cf357)
+- Ruled by: delegate (R-423)
+- Ruling:
+  - SEND BACK, then approved without return at 280 lines or fewer, about
+    six rows, all red:
+    - the key line describe goes, with its imports; `escape-home.test.tsx`
+      pins those lines;
+    - the typing form's colour picture is drawn once, at 120 columns, the
+      120-column row deleted, and the Tab walk folded in as one
+      `Shift+Tab` to `Step 3/4`;
+    - each `it.each([true, false])` picture becomes one colour picture
+      plus one style-only row without colour;
+    - the help row drops its check on the form while the help is open.
+  - The revision list (R-306):
+    - `viewer-wording.test.ts`: `:283-291` the title prefix and the step
+      suffix; `:295-300` the prompts; `:303-316` the `(valid …)` ranges;
+      `:336-339` `Resolved.` and the second line at 2500 and 3000;
+      `:365-372` the three key lines, `tooShort` unchanged.
+    - `escape-home.test.tsx`: `:139-143` and `:184-188`, the three lines
+      each, with `Esc: Home` at the second.
+    - `physical-help.test.tsx`: `:95-115` expects the help to open during
+      the wait; `:212-229` is deleted, the new file pinning it.
+    - Mechanical: every `roundResolvedLines[0]` reads the new `Resolved.`
+      constant, and `manual.test.tsx:820` reads it with the second line.
+  - Q-1 A: `transcriptionTitle(line, round)` returns `Line N/6 · Round R/3`;
+    the step suffix is defined in `viewer-wording.ts` too.
+  - Q-2 B: a constant `Resolved.`, and a function of the wait for the
+    second line.
+  - Q-3 A: the resolved lines sit beside `Piles` and `Fours`.
+  - Q-4 A: while resolved the title keeps the step focused at `Enter`.
+  - Q-5: dim is pinned with colour and without.
+- Reason: R-676; R-306; R-657 Q-38, R-671 Q-3; ADR-0010, ADR-0012;
+  legacy `manual-prompt.tsx:622`, `output-palette.ts`,
+  `manual-diagram-heap-cards.ts`.
+- Folded into: not yet
+
+### R-678: the owner's answers on M-038 and the follow-up Matter
+
+- Date: 2026-12-04
+- Raised in: R-676 (Q-M-038-13, -14, -18); R-674 (the follow-up Matter)
+- Ruled by: the owner
+- Ruling (verbatim): "13 B, 14 C (14.1 ii, 14.2 ii), 18 B, 1"
+  - Q-13 B: slice 2 ships the help's headed text with the six quotation
+    places left empty; a later Matter fills them from the owner's source.
+  - Q-14 C: the help keeps only the Chinese terms `CONTEXT.md` already
+    gives, for the owner to check, and drops the rest, the plant's among
+    them; no romanisation.
+    - 14.1 ii: the help names the Work as `CONTEXT.md` gives it, 周易.
+    - 14.2 ii: operation 2 is named "Hang one".
+  - Q-18 B: M-038's budget is 1,000 to 1,400 lines; the clerk stops at
+    1,400.
+  - "1": the Phase 4c follow-up Matter also takes the legacy list window
+    (R-674 Q-21) and the bright red `cannot be written` note (R-674 Q-22).
+- Reason: the owner's call.
+- Folded into: not yet
+
+### R-679: M-038 slice 2's tests; the tester's questions
+
+- Date: 2026-12-04
+- Raised in: M-038 slice 2's tester (13e2ce12)
+- Ruled by: delegate (R-423); the terms check goes to the owner under
+  R-678 Q-14 C
+- Ruling:
+  - SEND BACK, then approved without return at 245 lines or fewer, six
+    rows, all red, in `physical-details.test.tsx` (no second file):
+    - `styleAt` takes a frame row and serves the help too; the second
+      colour reader goes;
+    - the title, hints and status are read through their symbols;
+    - one constant holds the whole help text; the first screen is
+      compared with its head, and one row pages to the end and compares
+      it all, with the handle at the bottom, the closing lines grey and
+      the Chinese runs equal to the glossary's terms;
+    - `PhysicalViewerOptions` gains `escapeTo` (test support);
+    - the rows without colour, from Home, at any height and under
+      `Ctrl+C` are kept.
+  - The revision list (R-306):
+    - `viewer-wording.test.ts`: `:349-354` the new title; `:356-359`
+      deleted.
+    - `physical-help.test.tsx`: the `:32-38` comment; the `:160-168`
+      row's name; mechanical `:140`, `:228`, `:233`, `:258` if the help
+      lines become styled.
+    - `physical-short-terminal.test.tsx`: `:188-197` deleted; the
+      `:32-37` comment revised; `:118-134` stands.
+  - Q-1: the help names the Work alone, as `CONTEXT.md:234` gives it,
+    with no romanisation.
+  - Q-2: the operations' collective term (`CONTEXT.md:44`) is kept in
+    the heading and at `mg:33`'s place, without the romanisation.
+  - Q-3 A: an empty quotation place draws no rows; paragraphs stay one
+    blank row apart.
+  - Q-4: the legacy line breaks are kept, except that a paragraph or
+    Keys row an edit pushes past 74 columns is rewrapped within 74, a
+    Keys row continuing at column 20.
+  - Q-5 A: `?` under the too-short notice opens nothing.
+  - Q-6 A: without colour the closing lines are plain.
+  - Q-7: no second file; the acceptance command is unchanged.
+  - Q-9: where the abandon box sits is free to choose, the help's title
+    staying in view.
+  - Q-10 A: `PhysicalViewerOptions` gains `escapeTo`.
+  - Preamble bullet 5 becomes: "The help gives no romanisation, and in
+    Chinese only the glossary's terms; it leaves out the legacy guide's
+    six classical quotations (R-636, R-678)."
+- Reason: R-636, R-676, R-677, R-678; ADR-0010, ADR-0012; AGENTS.md
+  rule 5.
+- Folded into: not yet
+
+### R-680: M-038's budget past the stop
+
+- Date: 2026-12-05
+- Raised in: the clerk's stop at 1,400 (R-678 Q-18 B), M-038 slice 2
+- Ruled by: the owner
+- Ruling (verbatim): "A"
+  - M-038 is accepted at about 1,430 changed lines, slice 2's 771 among
+    them; its ceiling is 1,450, leaving room for review fixes.
+- Reason: the owner's call. The full help text (about 110 lines) and the
+  removed help box (about 85) drove the overrun; the text and the tests
+  are pinned.
+- Folded into: not yet
+
+### R-681: the help's Chinese terms
+
+- Date: 2026-12-05
+- Raised in: R-678 Q-14 C ("for the owner to check"); R-679
+- Ruled by: the owner
+- Ruling (verbatim): "Terms okay."
+  - The Physical Division help keeps, as `CONTEXT.md` gives them: the
+    Work (`:234`); the four operations' own term (`:44`), twice; each
+    operation's term (`:44`); the four Line Values' terms (`:163-164`).
+    It drops the plant's name, the three-Rounds term and every
+    romanisation.
+- Reason: the owner's call.
+- Folded into: not yet

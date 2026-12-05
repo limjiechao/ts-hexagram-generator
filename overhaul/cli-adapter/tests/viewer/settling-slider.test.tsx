@@ -121,13 +121,13 @@ async function slider(overrides: Partial<SettlingSliderProps> = {}) {
 
 /** The heaps row while it moves: a turning glyph in each heap. */
 const movingHeaps =
-  /Stalks: 49 \| Left Heap: {2}\p{Script=Braille} \| Right Heap: {2}\p{Script=Braille} \| Hung Stalk: 1/u
+  /Stalks: 49 \| Left Heap: {2}\p{Script=Braille} \| Right Heap: {2}\p{Script=Braille} \+ 1 Hung Stalk/u
 
 const settledHeaps = (round: RoundShown): string =>
   sliderHeaps(round.stalks, {
     settled: true,
     leftHeap: round.pick,
-    rightHeap: round.stalks - round.pick,
+    rightHeap: round.stalks - 1 - round.pick,
   })
 
 describe('the settling slider as it opens', () => {
@@ -153,7 +153,7 @@ describe('the settling slider as it opens', () => {
   it('shows a turning glyph in each heap, never a number', async () => {
     const box = await slider()
     expect(box.plain()).toContain(
-      sliderHeaps(49, { settled: false, glyph: '⠋' }),
+      sliderHeaps(49, { settled: false, leftGlyph: '⠋', rightGlyph: '⠋' }),
     )
     box.unmount()
   })
@@ -267,13 +267,13 @@ describe('settling on the Pick', () => {
     box.unmount()
   })
 
-  it('shows the Right Heap with the Hung Stalk in it', async () => {
+  it('shows the Right Heap without the Hung Stalk', async () => {
     const box = await slider()
     for (let step = 1; step <= 23; step += 1)
       await box.stepTo(sweptTo(step, 1, 47))
     await waitFor(() =>
       expect(box.plain()).toContain(
-        'Stalks: 49 | Left Heap: 24 | Right Heap: 25 | Hung Stalk: 1',
+        'Stalks: 49 | Left Heap: 24 | Right Heap: 24 + 1 Hung Stalk',
       ),
     )
     box.unmount()

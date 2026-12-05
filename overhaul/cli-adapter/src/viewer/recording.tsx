@@ -13,10 +13,17 @@ import type { QuitBy } from '#src/viewer/automatic-flow.js'
 import { DrawingBoundary } from '#src/viewer/casting-viewer-shell.js'
 import type { JournalEnding } from '#src/viewer/journal-flow.js'
 import {
+  discardRecordedToHome,
+  discardRecordToHome,
+  recordKeyHintsToHome,
+} from '#src/viewer/journal-wording.js'
+import {
   KeepingScreen,
   RecordedReadout,
   RecordScreen,
+  recordScreensWording,
   runRecordStep,
+  type RecordScreensWording,
 } from '#src/viewer/record-screens.js'
 import {
   nextRecordStage,
@@ -27,6 +34,11 @@ import {
   type RecordSteps,
 } from '#src/viewer/record-stages.js'
 import { useLatest } from '#src/viewer/use-latest.js'
+import {
+  keyHints,
+  keyHintsEscapingTo,
+  type EscapeTo,
+} from '#src/viewer/viewer-wording.js'
 
 export interface RecordingProps {
   /** The Clock's UTC offset, which the form opens holding, read by the run. */
@@ -36,6 +48,13 @@ export interface RecordingProps {
   readonly colour: boolean
   /** The Readout's wrap width, 120, capped to the terminal's width. */
   readonly wrapWidth: number
+  /**
+   * Where `Escape` goes as it ends the screens, as their key lines and the
+   * confirmations it opens say: `Home` when Home opened them; when not
+   * given, the wording of the form the Journal reaches by `r` (CLI manual,
+   * section 6.8).
+   */
+  readonly escapeTo?: EscapeTo
   /**
    * The run's interrupt: a `SIGINT` from outside the terminal's keys asks
    * to quit as `Ctrl+C` does. The screens remove their listener as they
@@ -153,8 +172,10 @@ function RecordingBody(props: RecordingProps): ReactElement {
   const onEnd = useLatest(props.onEnd)
   const latestSteps = useLatest(props.steps)
   // The key that opened the confirmation now asked, which a confirmed quit
-  // names.
+  // names: read at once by `confirm`, and drawn, since the box says where
+  // `Y` goes by the key that opened it.
   const askedBy = useRef<QuitBy>('escape')
+  const [openedBy, setOpenedBy] = useState<QuitBy>('escape')
 
   const end = useCallback(
     (ending: JournalEnding): void => {
@@ -177,8 +198,10 @@ function RecordingBody(props: RecordingProps): ReactElement {
         return
       }
       if (move.stage === stage && move.confirming === confirming) return
-      if (move.confirming !== 'none' && confirming === 'none')
+      if (move.confirming !== 'none' && confirming === 'none') {
         askedBy.current = event.event === 'quit asked' ? 'interrupt' : 'escape'
+        setOpenedBy(askedBy.current)
+      }
       stateRef.current = move
       setState(move)
     },
@@ -229,6 +252,7 @@ function RecordingBody(props: RecordingProps): ReactElement {
   }, [stage, latestSteps, send, end])
 
   const asking = confirming !== 'none'
+  const wording = recordingWording(props.escapeTo, openedBy)
   if (stage.stage === 'recording')
     return (
       <RecordScreen
@@ -250,6 +274,7 @@ function RecordingBody(props: RecordingProps): ReactElement {
         onCancel={cancel}
         onReady={props.onReady}
         onConfirmationReady={props.onConfirmationReady}
+        wording={wording}
       />
     )
   if (stage.stage === 'building' || stage.sections === undefined)
@@ -272,6 +297,30 @@ function RecordingBody(props: RecordingProps): ReactElement {
       onCancel={cancel}
       onReady={props.onScreenReady}
       onConfirmationReady={props.onConfirmationReady}
+      wording={wording}
     />
   )
+}
+
+/**
+ * From Home, `Esc` named as Home, the kept Readout's line the casting
+ * Viewers' as Home opens them, and each box as the key that opened it
+ * says (CLI manual, section 6.1); otherwise the Journal's form's.
+ */
+function recordingWording(
+  escapeTo: EscapeTo | undefined,
+  openedBy: QuitBy,
+): RecordScreensWording {
+  if (escapeTo !== 'Home') return recordScreensWording
+  const byEscape = openedBy === 'escape'
+  return {
+    form: recordKeyHintsToHome,
+    kept: keyHintsEscapingTo(keyHints.readout, 'Home'),
+    discardRecord: byEscape
+      ? discardRecordToHome
+      : recordScreensWording.discardRecord,
+    discardRecorded: byEscape
+      ? discardRecordedToHome
+      : recordScreensWording.discardRecorded,
+  }
 }

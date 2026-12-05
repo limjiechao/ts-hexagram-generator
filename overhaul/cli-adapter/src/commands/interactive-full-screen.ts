@@ -18,6 +18,7 @@ import {
   defaultVirtualPace,
   type VirtualPace,
 } from '#src/viewer/playback-pace.js'
+import type { EscapeTo } from '#src/viewer/viewer-wording.js'
 import type { VirtualDivisionSteps } from '#src/viewer/virtual-flow.js'
 import { VirtualViewer } from '#src/viewer/virtual-viewer.js'
 
@@ -72,6 +73,12 @@ export interface InteractiveFullScreenOptions {
   readonly wrapWidth: number
   /** `--slider-sweep-ms`, 1800 when not given. */
   readonly pace: Omit<VirtualPace, 'pickShownMs'>
+  /**
+   * Where `Escape` goes where it would end the Viewer: `quit` when not
+   * given, as the command's own run has it; Home passes `Home` (CLI manual,
+   * section 6.2).
+   */
+  readonly escapeTo?: EscapeTo
 }
 
 /** `hexagram-interactive` full-screen: the Viewer, then its ending. */
@@ -103,6 +110,7 @@ export async function interactiveFullScreenRun(
         typedInput: options.mode === 'full-screen, typed input',
         colour,
         wrapWidth: options.wrapWidth,
+        escapeTo: options.escapeTo,
         pace: { ...options.pace, pickShownMs: defaultVirtualPace.pickShownMs },
         signals: io.signals,
         onEnd,

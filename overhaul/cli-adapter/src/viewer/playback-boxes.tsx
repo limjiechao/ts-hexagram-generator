@@ -297,8 +297,12 @@ export function SettlingSlider(props: SettlingSliderProps): ReactElement {
   const heaps = sliderHeaps(
     round.stalks,
     settled
-      ? { settled, leftHeap: round.pick, rightHeap: round.stalks - round.pick }
-      : { settled, glyph: turningGlyphs[step % turningGlyphs.length] ?? '' },
+      ? {
+          settled,
+          leftHeap: round.pick,
+          rightHeap: round.stalks - 1 - round.pick,
+        }
+      : turningHeaps(step),
   )
   return (
     <SliderBox
@@ -317,7 +321,7 @@ export function SettlingSlider(props: SettlingSliderProps): ReactElement {
 }
 
 /**
- * A slider's box: its five rows, the title bold, each centred on the
+ * A slider's box: its five rows, the title dim, each centred on the
  * widest and panned, inside a round border.
  */
 function SliderBox(props: {
@@ -338,7 +342,7 @@ function SliderBox(props: {
       flexDirection="column"
     >
       {rows.map((row, index) => (
-        <Text key={index} bold={index === 0} wrap="truncate-end">
+        <Text key={index} dimColor={index === 0} wrap="truncate-end">
           {columnWindow(centre(row, drawnColumns), pan, contentColumns)}
         </Text>
       ))}
@@ -372,9 +376,7 @@ function sliderSize(
   const widest = Math.max(
     textWidth(title),
     textWidth(sliderBar(min, min, max)),
-    textWidth(
-      sliderHeaps(round.stalks, { settled: false, glyph: turningGlyphs[0] }),
-    ),
+    textWidth(sliderHeaps(round.stalks, turningHeaps(0))),
   )
   return { rows: 5 + borderRows, columns: widest + borderColumns }
 }
@@ -392,6 +394,23 @@ const turningGlyphs = [
   '⠇',
   '⠏',
 ] as const
+
+/**
+ * The heaps' glyphs at `step`: the left turning forward, the right
+ * backward, both at the first glyph at step 0, as today.
+ */
+function turningHeaps(step: number): {
+  readonly settled: false
+  readonly leftGlyph: string
+  readonly rightGlyph: string
+} {
+  const { length } = turningGlyphs
+  return {
+    settled: false,
+    leftGlyph: turningGlyphs[step % length] ?? '',
+    rightGlyph: turningGlyphs[(length - (step % length)) % length] ?? '',
+  }
+}
 
 /** The bar of valid Picks, `█` on the cursor's, between `▕` and `▏`. */
 function sliderBar(cursor: number, min: number, max: number): string {
@@ -607,11 +626,8 @@ export function SweepingSlider(props: SweepingSliderProps): ReactElement {
   const heaps = sliderHeaps(
     round.stalks,
     shown
-      ? { settled: true, leftHeap: pick, rightHeap: round.stalks - pick }
-      : {
-          settled: false,
-          glyph: turningGlyphs[step % turningGlyphs.length] ?? '',
-        },
+      ? { settled: true, leftHeap: pick, rightHeap: round.stalks - 1 - pick }
+      : turningHeaps(step),
   )
   return (
     <SliderBox
@@ -663,11 +679,11 @@ export interface TypedPickProps {
 
 /**
  * The typed Pick box, with typed input in place of the slider (CLI
- * manual, section 6.4): three rows, the Round's heading, plain casting's
- * Pick prompt with the Pick typed and a cursor, and, after a refused Pick
- * until the next key, plain casting's invalid-Pick line, bold, and red
- * unless without colour; its row is kept empty otherwise, so the tabs
- * never jump. Nothing moves (ADR-0010).
+ * manual, section 6.4): the Round's heading, dim, plain casting's Pick
+ * prompt with the Pick typed and a cursor, and, after a refused Pick until
+ * the next key, plain casting's invalid-Pick line, bold, and red unless
+ * without colour. Its border is grey with colour. Nothing moves
+ * (ADR-0010).
  */
 export function TypedPick(props: TypedPickProps): ReactElement {
   const { round, typed, refused, innerColumns, colour, active } = props
@@ -695,11 +711,12 @@ export function TypedPick(props: TypedPickProps): ReactElement {
   return (
     <Box
       borderStyle="round"
+      borderColor={colour ? 'gray' : undefined}
       width={innerColumns}
       flexShrink={0}
       flexDirection="column"
     >
-      <Text bold wrap="truncate-end">
+      <Text dimColor wrap="truncate-end">
         {typedPickHeading(round.line, round.round)}
       </Text>
       <Text wrap="truncate-end">
@@ -707,13 +724,18 @@ export function TypedPick(props: TypedPickProps): ReactElement {
         {typed}
         {active ? <Text inverse> </Text> : null}
       </Text>
-      {/* A space without a refusal, so the row is still drawn. */}
-      <Text bold color={colour ? 'red' : undefined} wrap="truncate-end">
-        {refused ? invalidPickLine(round.validPicks) : ' '}
-      </Text>
+      {refused ? (
+        <Text bold color={colour ? 'red' : undefined} wrap="truncate-end">
+          {invalidPickLine(round.validPicks)}
+        </Text>
+      ) : null}
     </Box>
   )
 }
 
-/** The rows the typed Pick box takes: its three and its border's two. */
+/**
+ * The rows kept below the tabs for the typed Pick box: its rows with a
+ * refusal, so the tabs never jump. Without one it is a row shorter, and
+ * that row stays blank above it.
+ */
 export const typedPickRows: number = 3 + borderRows

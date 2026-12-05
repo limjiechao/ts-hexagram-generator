@@ -31,10 +31,10 @@ export function keptViewerTitle(title: string, divinedAt: string): string {
 }
 
 /**
- * The Query box's placeholder while it is empty. Today's is `Enter your
- * query for the oracle.`
+ * The Query box's placeholder while it is empty, the Record form's too.
+ * Today's is `Enter your query for the oracle.`
  */
-export const queryPlaceholder = 'Enter your Query.'
+export const queryPlaceholder = 'Enter your Query for the oracle.'
 
 /**
  * The footer's bottom line while the Query is typed. Today's is `Type your
@@ -109,24 +109,27 @@ export function sliderTitle(line: LinePosition, round: 1 | 2 | 3): string {
 /**
  * The row under the settling slider. While it moves, each heap shows a
  * turning glyph, never a number: `Stalks: 49 | Left Heap:  ⠋ | Right Heap:
- *  ⠋ | Hung Stalk: 1`; once it settles, the Pick's heaps: `Stalks: 49 |
- * Left Heap: 24 | Right Heap: 25 | Hung Stalk: 1`. The Right Heap still
- * holds the Hung Stalk, as the ledger's 右 Heap column does. Today's reads
- * `… | Right Heap: 24 + 1 suspended`.
+ *  ⠋ + 1 Hung Stalk`; once it settles, the Pick's heaps, the Right Heap
+ * without the Hung Stalk: `Stalks: 49 | Left Heap: 24 | Right Heap: 24 + 1
+ * Hung Stalk`. Today's names the Hung Stalk `suspended`.
  */
 export function sliderHeaps(
   stalks: number,
   heaps:
-    | { readonly settled: false; readonly glyph: string }
+    | {
+        readonly settled: false
+        readonly leftGlyph: string
+        readonly rightGlyph: string
+      }
     | {
         readonly settled: true
         readonly leftHeap: number
         readonly rightHeap: number
       },
 ): string {
-  const left = heaps.settled ? String(heaps.leftHeap) : heaps.glyph
-  const right = heaps.settled ? String(heaps.rightHeap) : heaps.glyph
-  return `Stalks: ${String(stalks)} | Left Heap: ${left.padStart(2)} | Right Heap: ${right.padStart(2)} | Hung Stalk: 1`
+  const left = heaps.settled ? String(heaps.leftHeap) : heaps.leftGlyph
+  const right = heaps.settled ? String(heaps.rightHeap) : heaps.rightGlyph
+  return `Stalks: ${String(stalks)} | Left Heap: ${left.padStart(2)} | Right Heap: ${right.padStart(2)} + 1 Hung Stalk`
 }
 
 /**
@@ -213,12 +216,19 @@ export const keepFailedLine = 'The Journal cannot be written. Press r to retry.'
  */
 export { consultationKeptLine } from '#src/commands/plain-casting-wording.js'
 
-/** A confirmation's words: its title, its body lines, and its key prompt. */
+/**
+ * A confirmation's words: its title, its body lines, and its key prompt.
+ * The last body line is the one saying where `Y` goes, which the box draws
+ * as an alert.
+ */
 export interface ConfirmationWording {
   readonly title: string
   readonly body: readonly string[]
   readonly prompt: string
 }
+
+/** The line saying where `Y` goes in the two boxes that discard. */
+const discardsAndQuits = 'Confirming will discard it and quit.'
 
 /**
  * Asked before quitting at the Query box once a Query is typed that is not
@@ -226,27 +236,20 @@ export interface ConfirmationWording {
  * question here too.
  */
 export const leaveQuery: ConfirmationWording = {
-  title: 'Leave this Query?',
-  body: [
-    'The Query typed has not been cast.',
-    'Confirming quits and keeps nothing.',
-  ],
-  prompt: 'Press Y to quit · N to go on typing',
+  title: 'Discard this Query?',
+  body: ['The Query typed has not been cast.', discardsAndQuits],
+  prompt: 'Press Y to discard · N to keep typing',
 }
 
 /**
  * Asked before quitting while the Casting plays back. Today's reads
- * `Discard this consultation?`, `The cast in progress has not been
- * saved.`, `Confirming will discard it and quit.` and `Press Y to discard ·
- * N to keep casting`.
+ * `Discard this consultation?` and `The cast in progress has not been
+ * saved.` above the same last two lines.
  */
 export const abandonCasting: ConfirmationWording = {
-  title: 'Abandon this Casting?',
-  body: [
-    'The Casting in progress will not be kept.',
-    'Confirming quits and keeps nothing.',
-  ],
-  prompt: 'Press Y to quit · N to go on',
+  title: 'Discard this Consultation?',
+  body: ['The Casting in progress has not been kept.', discardsAndQuits],
+  prompt: 'Press Y to discard · N to keep casting',
 }
 
 /**
@@ -260,6 +263,51 @@ export const discardConsultation: ConfirmationWording = {
     'Confirming quits without keeping it.',
   ],
   prompt: 'Press Y to discard · N to go back',
+}
+
+/*
+ * A casting screen opened from Home (CLI manual, sections 6.1 and 6.2):
+ * `Escape` returns to Home wherever it would otherwise quit, so the screen
+ * says so. Its key lines are the ones above and below, `Esc` named by
+ * `keyHintsEscapingTo`; a confirmation `Escape` opens changes only the line
+ * saying where `Y` goes. One that `Ctrl+C` or a `SIGINT` opens keeps the
+ * wording above, as those quit Home too.
+ */
+
+/** Where `Escape` goes where it would end the screen: `quit`, or Home. */
+export type EscapeTo = 'quit' | 'Home'
+
+/**
+ * A key line with `Esc` named by where it goes, in the line's own layout:
+ * `Esc: quit` becomes `Esc: Home`, and `Esc quit` `Esc Home`. A line where
+ * `Esc` does anything else, `Esc discard` or `Esc back`, is unchanged.
+ */
+export function keyHintsEscapingTo(keyHints: string, to: EscapeTo): string {
+  return keyHints.replace(/\bEsc(:?) quit\b/u, `Esc$1 ${to}`)
+}
+
+/** `discardsAndQuits`, in a box `Escape` opened on a screen Home opened. */
+const discardsAndReturnsHome = 'Confirming will discard it and return to Home.'
+
+/** `leaveQuery`, opened by `Escape` on a screen Home opened. */
+export const leaveQueryToHome: ConfirmationWording = {
+  ...leaveQuery,
+  body: [...leaveQuery.body.slice(0, -1), discardsAndReturnsHome],
+}
+
+/** `abandonCasting`, opened by `Escape` on a screen Home opened. */
+export const abandonCastingToHome: ConfirmationWording = {
+  ...abandonCasting,
+  body: [...abandonCasting.body.slice(0, -1), discardsAndReturnsHome],
+}
+
+/** `discardConsultation`, opened by `Escape` on a screen Home opened. */
+export const discardConsultationToHome: ConfirmationWording = {
+  ...discardConsultation,
+  body: [
+    ...discardConsultation.body.slice(0, -1),
+    'Confirming returns to Home without keeping it.',
+  ],
 }
 
 /*
@@ -343,16 +391,20 @@ export const virtualKeyHints = {
 export const physicalViewerTitle = 'Consultation · Physical Division'
 
 /**
- * The Transcription form's first row: `Line 2/6 · Round 3/3 — transcribe
- * the four counts`. Today's is `Line 2/6 · Cast 3/3 · Step 1/4`, which
- * names a Round by a word the glossary avoids; the step it named is shown
- * by the dots beside the diagram alone.
+ * The Transcription form's first row begins `Line 2/6 · Round 3/3` and
+ * ends with `transcriptionStep`: `Line 2/6 · Round 3/3 · Step 1/4`, as
+ * the legacy form's, which named a Round by a word the glossary avoids.
  */
 export function transcriptionTitle(
   line: LinePosition,
   round: 1 | 2 | 3,
 ): string {
-  return roundHeading(line, round, 'transcribe the four counts')
+  return roundName(line, round)
+}
+
+/** The title's end: ` · Step 3/4`, the count focused, 1 to 4. */
+export function transcriptionStep(step: number): string {
+  return ` · Step ${String(step)}/4`
 }
 
 /** The four counts of a Transcription, as the form names its fields. */
@@ -363,27 +415,26 @@ export type CountName =
   | 'remainderRight'
 
 /**
- * The prompt beside the diagram for the count being typed. Today's ask
- * `How many piles of 4 stalks in the LEFT heap?` and `How many leftover
- * stalks in the LEFT heap?`; a leftover is a Remainder.
+ * The prompt beside the diagram for the count being typed, as the legacy
+ * form's, except that its leftover is a Remainder.
  */
 export const countPrompts: Readonly<Record<CountName, string>> = {
-  pilesLeft: 'How many piles of four in the left heap?',
-  remainderLeft: 'What Remainder is left in the left heap?',
-  pilesRight: 'How many piles of four in the right heap?',
-  remainderRight: 'What Remainder is left in the right heap?',
+  pilesLeft: 'How many piles of 4 stalks in the LEFT heap?',
+  remainderLeft: 'What Remainder is left in the LEFT heap?',
+  pilesRight: 'How many piles of 4 stalks in the RIGHT heap?',
+  remainderRight: 'What Remainder is left in the RIGHT heap?',
 }
 
 /**
- * The dim hint under the prompt: `(0 to 12)` for a pile count, the
- * Round's stalks divided by four and rounded down, and `(1 to 4)` for a
- * Remainder. Today's reads `(valid 0 to 12)`. A hint, never a check: the
+ * The dim hint under the prompt: `(valid 0 to 12)` for a pile count, the
+ * Round's stalks divided by four and rounded down, and `(valid 1 to 4)`
+ * for a Remainder, as the legacy form's. A hint, never a check: the
  * checks are ADR-0011's alone.
  */
 export function countRange(count: CountName, stalks: number): string {
   return count === 'pilesLeft' || count === 'pilesRight'
-    ? `(0 to ${String(Math.floor(stalks / 4))})`
-    : '(1 to 4)'
+    ? `(valid 0 to ${String(Math.floor(stalks / 4))})`
+    : '(valid 1 to 4)'
 }
 
 /**
@@ -467,8 +518,7 @@ export type StripState =
  *   Line's third Round `✓ Pick 21. The Line Value is 9.` Today's: `→
  *   next cast: 44 unparted`.
  *
- * Today's strip also ends `Shift+Tab: go back` on the right; the key
- * hints carry it instead.
+ * `goBackHint` sits on the strip's last row, apart from its text.
  */
 export function stripText(state: StripState): string {
   switch (state.strip) {
@@ -496,6 +546,13 @@ export function stripText(state: StripState): string {
     }
   }
 }
+
+/**
+ * At the form's right edge in every state but a resolved Round's, as the
+ * legacy form's; on the strip's last row, since a check's text may take
+ * two.
+ */
+export const goBackHint = 'Shift+Tab: go back'
 
 /** The marks that carry a failure and a pass in both colour modes. */
 const failed = '✗'
@@ -531,14 +588,18 @@ export function missingStalksValue(
 }
 
 /**
- * Beside the diagram while a resolved Round is shown. Today's reads
- * `Resolved.` and `Enter to advance (or wait 2.5 s)`; the wait is now
- * `--manual-reveal-ms`'s, so no time is named.
+ * Beside the diagram while a resolved Round is shown, `roundResolvedWait`
+ * under it. As the legacy form's.
  */
-export const roundResolvedLines: readonly string[] = [
-  'Round resolved.',
-  'Press Enter to go on, or wait.',
-]
+export const roundResolved = 'Resolved.'
+
+/**
+ * The resolved Round's second line, naming the run's `--manual-reveal-ms`
+ * in seconds, in the fewest digits: `Enter to advance (or wait 2.5 s)`.
+ */
+export function roundResolvedWait(revealMs: number): string {
+  return `Enter to advance (or wait ${String(revealMs / 1000)} s)`
+}
 
 /**
  * Below the tabs in place of the form while the terminal is under 34 rows
@@ -553,66 +614,168 @@ export function tooShortNotice(rows: number): readonly string[] {
   ]
 }
 
-/** The help overlay's title. Today's is `Manual casting · the yarrow-stalk procedure`. */
-export const physicalHelpTitle = 'Physical Division · the four counts'
+/**
+ * The help's title, the legacy guide's with the Division Method's name
+ * for its avoided `Manual casting`.
+ */
+export const physicalHelpTitle =
+  'Physical Division · the yarrow-stalk procedure'
 
 /**
- * The help overlay's body, in glossary terms only. Today's guide also
- * quotes the 繫辭 in Chinese with English renderings; this one quotes no
- * classical text. Any classical quote is added later, and only from a
- * source the owner supplies: agents never transcribe or choose scripture.
+ * A line of the help's text: plain, a heading, one of its two closing
+ * lines, or the place of one of the legacy guide's six classical
+ * quotations. Agents never transcribe or choose scripture, so a place is
+ * filled only from the owner's source; until then it draws no rows.
  */
-export const physicalHelpLines: readonly string[] = [
-  'Each Round, divide the stalks into a left heap and a right heap. Take',
-  'the Hung Stalk from the right heap. Count each heap off in fours.',
+export type PhysicalHelpLine =
+  | string
+  | { readonly heading: string }
+  | { readonly closing: string }
+  | { readonly quotation: 1 | 2 | 3 | 4 | 5 | 6 }
+
+/**
+ * The help's text: the legacy guide's English, edited to the glossary's
+ * words. Its only Chinese is the glossary's terms, as `CONTEXT.md` gives
+ * them: the Work, the four operations and each one, and the Line Values.
+ * It gives no romanisation.
+ */
+export const physicalHelpLines: readonly PhysicalHelpLine[] = [
+  { heading: 'What this is' },
   '',
-  'Then type four counts: the piles of four in the left heap and its',
-  'Remainder, then the same for the right heap. Tab and Shift+Tab move',
-  'between them.',
+  'For some three thousand years the 周易 has been consulted by',
+  'sorting a bundle of dried yarrow stalks by hand. This mode lets you',
+  'perform that rite yourself: you do the dividing and counting on the table',
+  'before you, and the program quietly records each Division, derives the',
+  'Lines, and keeps the Consultation.',
   '',
-  'A Remainder is 1 to 4, never 0: a heap that counts off evenly leaves',
-  'a Remainder of 4.',
+  'You begin with fifty stalks. One is drawn out at the very start and set',
+  'aside — never again touched — leaving forty-nine stalks in play.',
   '',
-  'The Set-aside, the Hung Stalk with both Remainders, is 5 or 9 in a',
-  "Line's first Round, and 4 or 8 in its second and third. Any other",
-  'means a Remainder was miscounted.',
+  { quotation: 1 },
+  { heading: 'The four operations (四營)' },
   '',
-  'The piles of four, the Remainders and the Hung Stalk add up to the',
-  "Round's stalks. MISSING STALKS shows how many are not yet counted.",
+  'A single Round — the classical four operations (四營) — works',
+  'the forty-nine stalks (and, in later Rounds, what remains of them) through',
+  'four movements. You need only transcribe what each movement leaves in',
+  'your hands.',
   '',
-  'The strip under the diagram names the first check that fails. Enter',
-  'commits the Round once every check passes.',
+  '  1. Divide (分二). Divide the stalks into two heaps at random — one to',
+  '     the left hand, one to the right.',
   '',
-  'Ctrl+R retracts the Line being transcribed, or the Line just completed',
-  "before the next Line's first Round is committed, so its Rounds can be",
-  'transcribed again. It reaches back one finished Line at most, and',
-  'never once the eighteenth Round is committed.',
+  { quotation: 2 },
+  '  2. Hang one (掛一). Take a single stalk from the right heap and hold',
+  '     it apart between two fingers. It is counted at the end, but it is',
+  '     never sorted.',
+  '',
+  { quotation: 3 },
+  '  3. Count by fours (揲四). Lay each heap out in piles of four until',
+  '     four or fewer stalks remain. Those last few stalks are that',
+  '     heap’s Remainder.',
+  '',
+  { quotation: 4 },
+  '  4. Gather the odd stalks (歸奇). Collect the two Remainders together',
+  '     with the Hung Stalk and lay them aside: they are the Set-aside.',
+  '     Whatever is left returns to the bundle for the next Round.',
+  '',
+  { quotation: 5 },
+  { heading: 'What you tell the program each Round' },
+  '',
+  'Once the two heaps are sorted, the prompt asks you for four numbers. Press',
+  'Tab to move forward through the fields, Shift+Tab to move back, and Enter',
+  'to confirm once the figures are sound.',
+  '',
+  '  • The left heap’s piles of four — how many complete groups of four',
+  '    stalks it yielded.',
+  '  • The left heap’s Remainder — the stalks left over once those piles',
+  '    are counted off (always one, two, three, or four).',
+  '  • The right heap’s piles of four — the same count for the right heap.',
+  '  • The right heap’s Remainder — the right heap’s leftover, likewise one',
+  '    to four.',
+  '',
+  { heading: 'Why a Remainder is never zero' },
+  '',
+  'A heap that divides evenly into fours does not leave nothing behind — it',
+  'leaves a final group of four. In this counting the Remainder is therefore',
+  'always one, two, three, or four, and the prompt will gently refuse a zero.',
+  '',
+  { heading: 'A check drawn from the rite itself' },
+  '',
+  'The Set-aside — the Hung Stalk and the two Remainders added together — may',
+  'fall only on certain numbers. In a Line’s first Round their sum is either',
+  'five or nine; in its second and third it is either four or eight. Any',
+  'other total means a full group of four was mistaken for a Remainder —',
+  'return it to the piles and count once more.',
+  '',
+  { heading: 'The count must always balance' },
+  '',
+  'Not a single stalk is ever lost. The program adds together —',
+  '',
+  '    four times the left heap’s bundles, plus the left heap’s remainder,',
+  '    plus four times the right heap’s bundles, plus the right heap’s',
+  '    remainder, and finally the Hung Stalk',
+  '',
+  '— and confirms that the total equals the number of stalks you began the',
+  'Round with. MISSING STALKS shows how many are not yet',
+  'accounted for, and is marked ✓ once every check passes.',
+  '',
+  { heading: 'Three Rounds make a Line; six Lines make a Hexagram' },
+  '',
+  'Three Rounds settle a single Line, and the Lines are',
+  'built from the bottom upward until six in all have formed. With each Round',
+  'the pile grows smaller as each Set-aside is removed.',
+  '',
+  { quotation: 6 },
+  'Each Line settles into one of four Line Values:',
+  '',
+  '  • 7 — Young Yang (少陽): a solid line, at rest.',
+  '  • 8 — Young Yin (少陰): a broken line, at rest.',
+  '  • 9 — Old Yang (老陽): a solid line in motion, which turns into yin.',
+  '  • 6 — Old Yin (老陰): a broken line in motion, which turns into yang.',
+  '',
+  'The Moving Lines — the sixes and the nines — flip polarity,',
+  'revealing the Emerging Hexagram beside the Standing Hexagram.',
+  '',
+  { heading: 'Keys' },
+  '',
+  '  Tab / Shift+Tab   move between the four fields',
+  '  Enter             confirm the Round (press it again during the pause',
+  '                    to move straight on)',
+  '  Ctrl+R            retract the Line being transcribed, or the Line just',
+  '                    completed',
+  '  ? or Esc          close this guide',
+  '',
+  {
+    closing:
+      'Take your time. The count before you on the table is the oracle; the',
+  },
+  { closing: 'clock is not.' },
 ]
 
-/** The help overlay's footer. As today. */
+/** The help's key line, before its status. As the legacy guide's. */
 export const physicalHelpHints =
   '↑↓ scroll · PgUp/PgDn page · g/G ends · ? or Esc close'
 
-/** The footer's key hints while the user transcribes, one line each. */
+/**
+ * The footer's key hints while the user transcribes, one line each, in the
+ * legacy form's layout. None names `<` and `>`, which still pan the form.
+ */
 export const physicalKeyHints = {
   /**
    * While the form awaits the four counts and `lineRetraction` gives no
-   * Line.
-   * Today's reads `Enter: commit   Tab/Shift+Tab: field   Esc: quit
-   * Ctrl+C: quit   · ?: help`.
+   * Line. As the legacy form's.
    */
   transcribing:
-    'Enter: commit   Tab/Shift+Tab: count   ?: help   </>: pan   Esc: quit   Ctrl+C: quit',
+    'Enter: commit   Tab/Shift+Tab: field   Esc: quit   Ctrl+C: quit   · ?: help',
   /**
    * While the form awaits the four counts and `lineRetraction` gives a
    * Line: the incomplete Line, or the Line just completed. Never while a
-   * resolved Round is shown. Today's appends `· Ctrl+R rewind line`, a
-   * word the glossary avoids.
+   * resolved Round is shown. The legacy form's `rewind line` used a word
+   * the glossary avoids.
    */
   retractable:
-    'Enter: commit   Tab/Shift+Tab: count   Ctrl+R: retract Line   ?: help   </>: pan   Esc: quit   Ctrl+C: quit',
-  /** While a resolved Round is shown. New. */
-  resolved: 'Enter: go on   Esc: quit   Ctrl+C: quit',
+    'Enter: commit   Tab/Shift+Tab: field   Esc: quit   Ctrl+C: quit   · Ctrl+R retract Line   · ?: help',
+  /** While a resolved Round is shown, `?` opening the help. */
+  resolved: 'Enter: advance   Esc: quit   Ctrl+C: quit   · ?: help',
   /** While the notice that the terminal is too short is shown. New. */
   tooShort: 'Esc: quit   Ctrl+C: quit',
 } as const

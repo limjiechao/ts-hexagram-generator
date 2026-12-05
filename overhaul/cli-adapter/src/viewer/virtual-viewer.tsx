@@ -1,3 +1,4 @@
+import { Box } from 'ink'
 import type { ReactElement } from 'react'
 
 import type { CommandSignals } from '#src/commands/entry-point.js'
@@ -5,6 +6,7 @@ import { pickAmong } from '#src/commands/plain-casting.js'
 import {
   dividingSection,
   playbackFollowRow,
+  roundsCounted,
 } from '#src/readout/casting-playback.js'
 import {
   CastingViewerShell,
@@ -26,6 +28,7 @@ import {
   progressLine,
   virtualKeyHints,
   virtualViewerTitle,
+  type EscapeTo,
 } from '#src/viewer/viewer-wording.js'
 import {
   castingShown,
@@ -51,6 +54,11 @@ export interface VirtualViewerProps {
   readonly colour: boolean
   /** `--wrap-width`, capped to the terminal's width. */
   readonly wrapWidth: number
+  /**
+   * Where `Escape` goes where it would end the Viewer: `quit` when not
+   * given, `Home` when Home opened it (CLI manual, section 6.1).
+   */
+  readonly escapeTo?: EscapeTo
   readonly pace: VirtualPace
   /**
    * The run's interrupt: a `SIGINT` from outside the terminal's keys asks
@@ -101,6 +109,7 @@ export function VirtualViewer(props: VirtualViewerProps): ReactElement {
       division={virtualDivision(props)}
       colour={props.colour}
       wrapWidth={props.wrapWidth}
+      escapeTo={props.escapeTo}
       signals={props.signals}
       onEnd={props.onEnd}
       onReady={props.onReady}
@@ -108,6 +117,10 @@ export function VirtualViewer(props: VirtualViewerProps): ReactElement {
     />
   )
 }
+
+/** The Rounds counted at a stage: the slider's Pick counts once shown. */
+const countedBy = (stage: VirtualStage): number =>
+  roundsCounted(picksTaken(stage), stage.stage === 'pick shown')
 
 /** The stages in which the user divides: Virtual Division's own. */
 type DividingStage = Extract<
@@ -190,19 +203,23 @@ function virtualDivision(
     },
     queryOf: (stage) => stage.query,
     casting: (stage, palette) => ({
-      text: dividingSection('virtual', castingShown(stage), palette),
-      follow: playbackFollowRow(picksTaken(stage)),
+      text: dividingSection(
+        'virtual',
+        castingShown(stage),
+        countedBy(stage),
+        palette,
+      ),
+      follow: playbackFollowRow(countedBy(stage)),
     }),
     footer: (stage) => ({
       keyHints: typedInput ? virtualKeyHints.typed : virtualKeyHints.slider,
-      bottomLine: progressLine(picksTaken(stage)),
+      bottomLine: progressLine(countedBy(stage)),
     }),
     holdsKeys: (stage) => typedInput && stage.stage === 'dividing',
     roundBox: (stage, { innerColumns, asking, controls }) => {
       // The Round's box stays one box from its Division to its Pick shown,
       // so the slider never draws again from its start.
-      const taken = picksTaken(stage) - (stage.stage === 'pick shown' ? 1 : 0)
-      const key = String(taken)
+      const key = String(countedBy(stage))
       const round =
         stage.stage === 'dividing'
           ? roundAwaitedOf(stage.casting, stage.round)
@@ -212,33 +229,38 @@ function virtualDivision(
           key,
           rows: typedPickRows,
           columns: innerColumns,
+          // A refusal takes the blank row above the box, so the box grows
+          // upward and its bottom, like the tabs, stays put.
           render: (columnsInside) => (
-            <TypedPick
-              key={key}
-              round={round}
-              typed={stage.typed}
-              refused={stage.refused}
-              innerColumns={columnsInside}
-              colour={colour}
-              active={!asking}
-              onTyped={(edit) => {
-                // Applied to the Pick the last event left, not this render's.
-                const latest = controls.stage()
-                if (latest.stage === 'dividing')
-                  controls.send({
-                    event: 'pick typed',
-                    typed: edit(latest.typed),
-                  })
-              }}
-              onEnter={() => {
-                const latest = controls.stage()
-                if (latest.stage !== 'dividing') return
-                const pick = pickAmong(latest.typed, latest.round.validPicks)
-                if (pick === undefined) controls.send({ event: 'pick refused' })
-                else take(pick, controls)
-              }}
-              onReady={props.onRoundReady}
-            />
+            <Box marginTop={stage.refused ? 0 : 1}>
+              <TypedPick
+                key={key}
+                round={round}
+                typed={stage.typed}
+                refused={stage.refused}
+                innerColumns={columnsInside}
+                colour={colour}
+                active={!asking}
+                onTyped={(edit) => {
+                  // Applied to the Pick the last event left, not this render's.
+                  const latest = controls.stage()
+                  if (latest.stage === 'dividing')
+                    controls.send({
+                      event: 'pick typed',
+                      typed: edit(latest.typed),
+                    })
+                }}
+                onEnter={() => {
+                  const latest = controls.stage()
+                  if (latest.stage !== 'dividing') return
+                  const pick = pickAmong(latest.typed, latest.round.validPicks)
+                  if (pick === undefined)
+                    controls.send({ event: 'pick refused' })
+                  else take(pick, controls)
+                }}
+                onReady={props.onRoundReady}
+              />
+            </Box>
           ),
         }
       }

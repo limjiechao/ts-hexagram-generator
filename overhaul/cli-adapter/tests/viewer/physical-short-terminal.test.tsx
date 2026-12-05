@@ -7,7 +7,7 @@ import {
   physicalHelpTitle,
   physicalKeyHints,
   progressLine,
-  roundResolvedLines,
+  roundResolved,
   stripText,
   tooShortNotice,
   transcriptionTitle,
@@ -31,9 +31,10 @@ import { typeKeys } from '../support/virtual-viewer-mount.js'
 
 // `hexagram-manual` on a terminal that shrinks under 34 rows during a
 // Casting (CLI manual, section 6.5; ADR-0010): a notice to make it taller
-// replaces the Transcription form, or the help overlay, and nothing
-// transcribed is lost. While it shows no key reaches the form, a resolved
-// Round's while runs on, and quitting still asks first. Tested in the
+// replaces only the Transcription form, and nothing transcribed is lost;
+// an open help is drawn at any height. While the notice shows no key
+// reaches the form, `?` opens nothing, a resolved Round's wait runs on,
+// and quitting still asks first. Tested in the
 // Viewer over fake steps: no port, no Journal, no bin.
 
 await vi.hoisted(async () => {
@@ -184,17 +185,6 @@ describe('while the user transcribes', () => {
       expect(screen.plain()).toContain(stripText({ strip: 'passes' })),
     )
   })
-
-  it('replaces the help overlay too, which is open again once grown back', async () => {
-    const screen = await passingCountsTyped()
-    screen.stdin.write('?')
-    await waitFor(() => expect(screen.plain()).toContain(physicalHelpTitle))
-    screen.resizeTo(100, 28)
-    await noticeShown(screen, 28)
-    expect(screen.plain()).not.toContain(physicalHelpTitle)
-    screen.resizeTo(100, 40)
-    await waitFor(() => expect(screen.plain()).toContain(physicalHelpTitle))
-  })
 })
 
 describe('while a resolved Round is shown', () => {
@@ -208,18 +198,18 @@ describe('while a resolved Round is shown', () => {
     screen.stdin.write(ENTER)
     await formsReady(screen, 1)
     await commitRound(screen, xZhiXCounts(1))
-    await waitFor(() => expect(screen.plain()).toContain(roundResolvedLines[0]))
+    await waitFor(() => expect(screen.plain()).toContain(roundResolved))
     // Most of the while passes before the resize, the rest after it, so a
     // wait drawn again and started afresh by the notice would not be out.
     const before = 1500
     vi.advanceTimersByTime(before)
     await yieldMacrotask()
-    expect(screen.plain()).toContain(roundResolvedLines[0])
+    expect(screen.plain()).toContain(roundResolved)
     screen.resizeTo(100, 28)
     await waitFor(() => {
       for (const row of tooShortNotice(28))
         expect(screen.plain()).toContain(row)
-      expect(screen.plain()).not.toContain(roundResolvedLines[0])
+      expect(screen.plain()).not.toContain(roundResolved)
     })
     vi.advanceTimersByTime(defaultPhysicalPace.revealMs - before)
     await yieldMacrotask()
@@ -232,7 +222,7 @@ describe('while a resolved Round is shown', () => {
     const screen = await mountPhysicalViewer({ pace: { revealMs: 60_000 } })
     await beginTranscribing(screen)
     await commitRound(screen, xZhiXCounts(1))
-    await waitFor(() => expect(screen.plain()).toContain(roundResolvedLines[0]))
+    await waitFor(() => expect(screen.plain()).toContain(roundResolved))
     screen.resizeTo(100, 28)
     await waitFor(() => expect(screen.plain()).toContain(tooShortNotice(28)[0]))
     await yieldMacrotask()

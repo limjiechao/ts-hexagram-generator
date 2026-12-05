@@ -36,7 +36,7 @@ import {
   physicalKeyHints,
   physicalViewerTitle,
   progressLine,
-  roundResolvedLines,
+  roundResolved,
   stripText,
   transcriptionTitle,
 } from '#src/viewer/viewer-wording.js'
@@ -640,9 +640,7 @@ describe('abandoning the Casting while the user transcribes', () => {
         expect(run.viewer.plain()).toContain(stripText({ strip: 'passes' })),
       )
       run.viewer.stdin.write(ENTER)
-      await waitFor(() =>
-        expect(run.viewer.plain()).toContain(roundResolvedLines[0]),
-      )
+      await waitFor(() => expect(run.viewer.plain()).toContain(roundResolved))
       await yieldMacrotask()
       run.viewer.stdin.write(ESCAPE)
       await confirmationShown(run.viewer, abandonCasting)
@@ -865,15 +863,13 @@ describe('a stream that ends or fails', () => {
           expect(run.viewer.plain()).toContain(stripText({ strip: 'passes' })),
         )
         run.viewer.stdin.write(ENTER)
-        await waitFor(() =>
-          expect(run.viewer.plain()).toContain(roundResolvedLines[0]),
-        )
+        await waitFor(() => expect(run.viewer.plain()).toContain(roundResolved))
         await yieldMacrotask()
         // Every resolved Round but the last is cut short by a second Enter.
         if (index < 17) run.viewer.stdin.write(ENTER)
       }
       await waitFor(() => expect(touched).toContain('Clock'))
-      expect(run.viewer.plain()).toContain(progressLine(18))
+      expect(run.viewer.plain()).toContain(progressLine(17))
       expect(touched).not.toContain('Scripture Catalogue')
       act(run.terminal)
 
@@ -1201,11 +1197,9 @@ describe('through the entry point', () => {
         expect(run.viewer.plain()).toContain(stripText({ strip: 'passes' })),
       )
       run.viewer.stdin.write(ENTER)
-      await waitFor(() =>
-        expect(run.viewer.plain()).toContain(roundResolvedLines[0]),
-      )
+      await waitFor(() => expect(run.viewer.plain()).toContain(roundResolved))
       await yieldMacrotask(500)
-      expect(run.viewer.plain()).toContain(roundResolvedLines[0])
+      expect(run.viewer.plain()).toContain(roundResolved)
       expect(run.terminal.stderr()).toBe('')
       run.viewer.stdin.write(ENTER)
       await roundAwaited(run.viewer, 1)

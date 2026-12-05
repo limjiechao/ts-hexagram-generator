@@ -34,16 +34,21 @@ import { ReadoutScreen, type BelowTabsBox } from '#src/viewer/readout-screen.js'
 import { useLatest } from '#src/viewer/use-latest.js'
 import {
   abandonCasting,
+  abandonCastingToHome,
   blankQueryLine,
   consultationKeptLine,
   discardConsultation,
+  discardConsultationToHome,
   keepFailedLine,
   keepingLine,
   keptViewerTitle,
   keyHints,
+  keyHintsEscapingTo,
   leaveQuery,
+  leaveQueryToHome,
   queryHint,
   type ConfirmationWording,
+  type EscapeTo,
 } from '#src/viewer/viewer-wording.js'
 
 /*
@@ -157,7 +162,11 @@ export interface CastingDivision<
   readonly begin: (query: Query, controls: DivisionControls<Own, Event>) => void
   /** The Query the Query box shows in the Division's own stages. */
   readonly queryOf: (stage: Own) => string
-  /** The locked Casting tab's text, and the ledger row it keeps in view. */
+  /**
+   * The locked Casting tab's text, and the ledger row it keeps in view
+   * once the Casting begins; while the Query is typed the tab shows its
+   * top, whatever row is given.
+   */
   readonly casting: (
     stage: LockedStage<Own>,
     palette: Palette,
@@ -174,6 +183,19 @@ export interface CastingDivision<
    * Query box does; quitting is then heard by the shell.
    */
   readonly holdsKeys: (stage: Own) => boolean
+  /**
+   * A screen of the Division's own in place of the whole casting screen,
+   * if any, a confirmation opening on it. Unset, or giving undefined, the
+   * casting screen is drawn; it stays mounted, hidden, under the other, so
+   * it goes on where it was once the other closes.
+   */
+  readonly screen?: (
+    stage: Own,
+    options: {
+      readonly confirmation: ReactNode
+      readonly controls: DivisionControls<Own, Event>
+    },
+  ) => ReactNode
   /**
    * The Round's box below the tabs, if any; hidden, not unmounted, while
    * a confirmation is open, so the Round goes on once it closes.
@@ -198,6 +220,12 @@ export interface CastingViewerShellProps<
   readonly colour: boolean
   /** `--wrap-width`, capped to the terminal's width. */
   readonly wrapWidth: number
+  /**
+   * Where `Escape` goes where it would end the Viewer, as its key lines and
+   * the confirmations it opens say: `quit` when not given, `Home` when Home
+   * opened it (CLI manual, section 6.1).
+   */
+  readonly escapeTo?: EscapeTo
   /**
    * The run's interrupt: a `SIGINT` from outside the terminal's keys asks
    * to quit as `Ctrl+C` does. The Viewer removes its listener as it ends.
@@ -382,8 +410,10 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
   }
 
   // The key that opened the confirmation now asked, which a confirmed quit
-  // names.
+  // names: read at once by `confirm`, and drawn, since the box says where
+  // `Y` goes by the key that opened it.
   const askedBy = useRef<QuitBy>('escape')
+  const [openedBy, setOpenedBy] = useState<QuitBy>('escape')
   const quit = useCallback(
     (by: QuitBy): void => {
       const { stage, confirming } = stateRef.current
@@ -392,6 +422,7 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
       if (asked === 'held') return
       if (asked !== 'nothing') {
         askedBy.current = by
+        setOpenedBy(by)
         send({ event: 'quit asked' })
         return
       }
@@ -538,7 +569,8 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
   else {
     const casting = division.casting(shown.locked, palette)
     sections = { locked: true, casting: casting.text }
-    follow = casting.follow
+    // No Line is being cast yet, so the tab opens at its heading.
+    follow = stage.stage === 'query' ? undefined : casting.follow
   }
   const draft =
     'own' in split
@@ -564,8 +596,15 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
       onEnter={onEnter}
     />
   )
+  const escapeTo = props.escapeTo ?? 'quit'
   const confirmation =
-    confirming === 'none' ? undefined : confirmationWording[confirming]
+    confirming === 'none'
+      ? undefined
+      : (escapeTo === 'Home' && openedBy === 'escape'
+          ? confirmationWordingToHome
+          : confirmationWording)[confirming]
+  const footer =
+    'own' in split ? division.footer(split.own) : footerFor(split.shell)
   const confirmationBox =
     confirmation === undefined ? null : (
       <Confirmation
@@ -580,20 +619,25 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
       />
     )
   const asking = confirmationBox !== null
+  const ownScreen =
+    own === undefined
+      ? undefined
+      : division.screen?.(own, { confirmation: confirmationBox, controls })
   const box = belowTabs({
     round:
       own === undefined
         ? undefined
         : division.roundBox(own, { innerColumns, asking, controls }),
     innerColumns,
-    confirming: confirmationBox,
+    // Drawn on the Division's screen instead, so only one hears its keys.
+    confirming: ownScreen === undefined ? confirmationBox : null,
     confirmationHeight:
       confirmation === undefined
         ? 0
         : confirmationRows(confirmation, innerColumns),
   })
 
-  return (
+  const screen = (
     <ReadoutScreen
       title={
         kept && consultation !== undefined
@@ -614,14 +658,24 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
       colour={colour}
       box={box}
       follow={follow}
-      footer={
-        'own' in split ? division.footer(split.own) : footerFor(split.shell)
+      footer={{
+        ...footer,
+        keyHints: keyHintsEscapingTo(footer.keyHints, escapeTo),
+      }}
+      // A Division's own screen hides the Readout, which must hear no key.
+      keysHeld={
+        confirming !== 'none' || boxHoldsKeys || ownScreen !== undefined
       }
-      keysHeld={confirming !== 'none' || boxHoldsKeys}
       onQuit={escape}
       onInterrupt={interrupt}
       onReady={props.onReady}
     />
+  )
+  return (
+    <Box flexDirection="column">
+      <Box display={ownScreen === undefined ? 'flex' : 'none'}>{screen}</Box>
+      {ownScreen}
+    </Box>
   )
 }
 
@@ -640,6 +694,14 @@ const confirmationWording: Readonly<
   'leave query': leaveQuery,
   'abandon casting': abandonCasting,
   'discard consultation': discardConsultation,
+}
+
+const confirmationWordingToHome: Readonly<
+  Record<Exclude<Confirming, 'none'>, ConfirmationWording>
+> = {
+  'leave query': leaveQueryToHome,
+  'abandon casting': abandonCastingToHome,
+  'discard consultation': discardConsultationToHome,
 }
 
 /** The stages in which the tabs are unlocked on the Readout. */

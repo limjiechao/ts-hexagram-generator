@@ -19,6 +19,7 @@ import { RandomSourceFailureError } from '#src/commands/random-source-failure.js
 import type { AutomaticDivisionSteps } from '#src/viewer/automatic-flow.js'
 import { AutomaticViewer } from '#src/viewer/automatic-viewer.js'
 import { defaultPace, type PlaybackPace } from '#src/viewer/playback-pace.js'
+import type { EscapeTo } from '#src/viewer/viewer-wording.js'
 
 /*
  * `hexagram-random` full-screen (CLI manual, sections 6.1 and 6.3): the run
@@ -68,6 +69,12 @@ export interface RandomFullScreenOptions {
   readonly wrapWidth: number
   /** `--slider-sweep-ms`, `--cast-bounce-ms` and `--cast-reveal-ms`. */
   readonly pace: Omit<PlaybackPace, 'settledHoldMs'>
+  /**
+   * Where `Escape` goes where it would end the Viewer: `quit` when not
+   * given, as the command's own run has it; Home passes `Home` (CLI manual,
+   * section 6.2).
+   */
+  readonly escapeTo?: EscapeTo
 }
 
 const command = 'hexagram-random'
@@ -95,6 +102,7 @@ export async function randomFullScreenRun(
         typedInput: options.mode === 'full-screen, typed input',
         colour,
         wrapWidth: options.wrapWidth,
+        escapeTo: options.escapeTo,
         pace: { ...options.pace, settledHoldMs: defaultPace.settledHoldMs },
         signals: io.signals,
         onEnd,

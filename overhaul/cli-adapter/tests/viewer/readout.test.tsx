@@ -687,6 +687,14 @@ describe('resizing', () => {
 })
 
 describe('the footer', () => {
+  it('keeps a blank row above the footer, its key line one column in', async () => {
+    const screen = await mount({}, 80, 12)
+    const lines = screen.plain().split('\n')
+    expect(lines.at(-3)?.trim()).toBe('')
+    expect(lines.at(-2)?.startsWith(` ${keyHints.readout}`)).toBe(true)
+    screen.unmount()
+  })
+
   it('shows the key hints, then the scroll and pan status to their right', async () => {
     const screen = await mount({}, 100, 16)
     await waitFor(() => {

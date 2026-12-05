@@ -126,12 +126,13 @@ export function unreadableRow(
 
 /**
  * In the list's place while the Journal holds no Consultation and no
- * Unreadable file. Today's reads `No consultations yet.` and `Run
- * hexagram-random or hexagram-interactive first.`
+ * Unreadable file, centred on both axes, the second line dim. The legacy
+ * words, but that the second names all three casting commands; the key
+ * line alone names `r`.
  */
 export const emptyJournalLines: readonly string[] = [
-  'The Journal holds no Consultation yet.',
-  'Press r to record one, or cast one with hexagram-random, hexagram-interactive or hexagram-manual.',
+  'No consultations yet.',
+  'Run hexagram-random, hexagram-interactive or hexagram-manual first.',
 ]
 
 /**
@@ -141,18 +142,21 @@ export const emptyJournalLines: readonly string[] = [
 export const noMatchLine = 'No Consultation has a Query containing the filter.'
 
 /**
- * The filter's row, above the list while the filter is open: `Filter:
- * granary` with a cursor, then on the right the number of Consultations
- * it keeps, `3 matches`, `1 match`. Today's reads `Filter <text>`. It
- * never calls the filter a Query: the filter is transient search text
- * (CONTEXT.md, Query).
+ * The filter's row, set off by a blank row above and below while the
+ * filter is open: `Filter ` dim, the text and the cursor `_` bold, then
+ * at the row's end the number of Consultations it keeps, `filterMatches`,
+ * dim. As today. It never calls the filter a Query: the filter is
+ * transient search text (CONTEXT.md, Query).
  */
-export function filterRow(filter: string, matches: number): string {
-  return `Filter: ${filter}${filterCursor}   ${counted(matches, 'match', 'matches')}`
-}
+export const filterLabel = 'Filter '
 
 /** The filter's cursor after its text, drawn as text so it needs no colour. */
-const filterCursor = '█'
+export const filterCursor = '_'
+
+/** The filter row's count: `3 matches`, `1 match`. As today. */
+export function filterMatches(matches: number): string {
+  return counted(matches, 'match', 'matches')
+}
 
 // --- The footer -----------------------------------------------------------
 
@@ -162,22 +166,25 @@ const filterCursor = '█'
  */
 export const journalKeyHints = {
   /**
-   * The list, with no filter typed. Today's reads `↑/↓ nav · PgUp/PgDn
-   * page · g/G first/last · Enter load · / filter · ^D delete · ESC quit`.
+   * The list, with no filter typed: the legacy words, with `r record` added
+   * and `ESC` written `Esc`.
    */
-  list: '↑↓ move · PgUp/PgDn page · g/G ends · Enter open · / filter · r record · Ctrl+D delete · Esc quit',
+  list: '↑/↓ nav · PgUp/PgDn page · g/G first/last · Enter load · / filter · r record · ^D delete · Esc quit',
   /**
-   * While the filter is open: typed keys go to it. Today's reads `Esc
-   * clear filter · Enter load · ^D delete`.
+   * While the filter is open with text typed, which typed keys go to and
+   * `Escape` clears. As today.
    */
-  filtering: '↑↓ move · Enter open · Ctrl+D delete · Esc clear filter',
+  filterTyped: 'Esc clear filter · Enter load · ^D delete',
+  /** While the filter is open and empty, which `Escape` closes. As today. */
+  filterEmpty: 'Esc close filter · Enter load · ^D delete',
   /** The Journal empty. Today's reads `ESC quit`. */
   empty: 'r record · Esc quit',
   /**
-   * An opened Readout. Today's reads `Tab switch · ↑↓ scroll · </> pan ·
-   * g/G ends · Esc back to history`.
+   * An opened Readout, and the Readout kept by recording from the list:
+   * `Escape` goes back to the Journal, named as the glossary names it.
    */
-  readout: 'Tab switch · ↑↓ scroll · </> pan · g/G ends · Esc back',
+  readout:
+    'Tab switch · ↑↓ scroll · </> pan · g/G ends · Esc back to the Journal',
 } as const
 
 /**
@@ -270,7 +277,7 @@ export const recordTitle = 'Record a Consultation'
 /**
  * The form's field labels, in `Tab` order (CLI manual, section 6.8). The
  * Query field is the casting Viewers' Query box, its placeholder
- * `Enter your Query.` and its paste rule shared.
+ * `queryPlaceholder` and its paste rule shared.
  */
 export const recordLabels = {
   query: 'Query',
@@ -318,12 +325,11 @@ export const lineValueNames: Readonly<Record<LineValue, string>> = {
 }
 
 /**
- * The marker before the Record form's focused field and chosen Line and
- * the browse list's focused row, text so it never relies on colour
- * (ADR-0010); every other row is indented as far.
+ * The marker before the Record form's focused field and chosen Line, text
+ * so it never relies on colour (ADR-0010); every other field and Line is
+ * indented as far.
  */
 export const focusMarker = '> '
-export const unfocusedMarker = '  '
 
 /** The dim hint under the Transformation field. */
 export const transformationHint =
@@ -382,4 +388,34 @@ export const discardRecorded: ConfirmationWording = {
     'Confirming leaves it without keeping it.',
   ],
   prompt: 'Press Y to discard · N to go back',
+}
+
+/*
+ * The Record form Home opens (CLI manual, sections 6.2 and 6.8): `Escape`
+ * returns to Home where the Journal's form goes back to the list, so its
+ * key lines name Home, and a confirmation `Escape` opens changes only the
+ * line saying where `Y` goes. One that `Ctrl+C` or a `SIGINT` opens keeps
+ * the wording above, as those quit Home too.
+ */
+
+/** `recordKeyHints` on the form Home opens. */
+export const recordKeyHintsToHome =
+  'Enter: record   Tab/Shift+Tab: field   Esc: Home   Ctrl+C: quit'
+
+/** `discardRecord`, opened by `Escape` on the form Home opens. */
+export const discardRecordToHome: ConfirmationWording = {
+  ...discardRecord,
+  body: [
+    ...discardRecord.body.slice(0, -1),
+    'Confirming returns to Home and keeps nothing.',
+  ],
+}
+
+/** `discardRecorded`, opened by `Escape` on the form Home opens. */
+export const discardRecordedToHome: ConfirmationWording = {
+  ...discardRecorded,
+  body: [
+    ...discardRecorded.body.slice(0, -1),
+    'Confirming returns to Home without keeping it.',
+  ],
 }

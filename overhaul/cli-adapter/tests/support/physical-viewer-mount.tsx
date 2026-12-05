@@ -101,7 +101,7 @@ export function unmountAllPhysical(): void {
 
 /** What a row may set; the witnesses, `onEnd` and the signals are the mount's. */
 export type PhysicalViewerOptions = Partial<
-  Pick<PhysicalViewerProps, 'colour' | 'wrapWidth' | 'pace'>
+  Pick<PhysicalViewerProps, 'colour' | 'wrapWidth' | 'pace' | 'escapeTo'>
 > & { readonly steps?: FakePhysicalSteps }
 
 /** The Viewer as mounted, with its steps, its witnesses and its frame. */

@@ -26,7 +26,7 @@ Throughout:
   Automatic, Virtual and Physical, not random, interactive and manual; a
   Casting has Rounds, not casts; the stalks are divided, not parted; a Hung
   Stalk, not a suspended stalk; a Query, a Consultation and the Journal. The
-  key is named `Space`, not `SPACE`.
+  keys are named `Space` and `Esc`, not `SPACE` and `ESC`.
 - Hexagram and Trigram names are given as the Editions give them, without a
   romanisation; the legacy app added pinyin and Wade-Giles (R-519, R-636).
 - A failure of the Journal, the Catalogue, the Clock or the Random Source
@@ -40,8 +40,18 @@ Home (`hexagram`):
 - Physical Division is refused on a terminal under 34 rows, with a note
   naming the height needed and the height there is; the legacy app opened it
   and drew it broken (a legacy defect; §2, §6.5, ADR-0010).
-- At 80 × 24 the whole menu fits; the legacy app clipped its top and two of
-  its items (a legacy defect).
+- The banner names its Hexagram by its number and by its names as the Editions
+  give them, one row each, in place of the legacy Chinese name and its
+  Wade-Giles and Wilhelm–Baynes row (R-519, R-636).
+- The menu's items use the glossary's terms,
+  `Cast a Consultation · Virtual Division` in place of
+  `New interactive consultation`, and so on (R-331).
+- On a short terminal the block-letter wordmark goes first, then the blank rows
+  between blocks shrink to one, then the divider and the English tagline go,
+  then the names, then the Chinese name and tagline, and last the Figure; the
+  title, menu and footer stay. On a terminal under 45 columns the wordmark is
+  left out and other rows are cut at their end. At 80 × 24 the whole menu fits;
+  the legacy app clipped its top and two of its items (a legacy defect).
 
 The casting screens:
 
@@ -49,15 +59,28 @@ The casting screens:
   legacy app showed it only for an opened Consultation (R-520, R-620).
 - Enter on a blank Query says that a blank Query is refused; the legacy app
   did nothing (§6.3).
+- With a Query typed, leaving the Query box asks `Discard this Query?`; the
+  legacy app asked its playback's question, about a cast in progress, before
+  any Round (a legacy defect; §6.1, R-557, R-669).
 - The ledger has two header rows, Chinese over English, and a Division
   Method line (§5, ADR-0027).
 - The kept line gives the Journal file's absolute path, cut at its start if
   it is too long: `Consultation kept in <path>.` (R-534).
+- While the Consultation is being kept the key line is empty, and `Escape`
+  and `Ctrl+C` wait until the keep ends; the legacy line offered `Esc: quit`,
+  and its box could cut a keep short (a legacy defect; §6.1, R-556, R-564,
+  R-667).
 - A keep that fails says `The Journal cannot be written. Press r to retry.`,
   with its own key hints and a box asking `Discard this Consultation?`
   (§6.1, R-350).
 - The Readout always has four tabs, a Transformation without Moving Lines
   too; the legacy app showed two (§3, §5).
+- Opened from Home, the Readout's key line says `Esc Home` once the
+  Consultation is kept; the legacy one said `Esc quit` though `Escape`
+  returned to Home (a legacy defect; §6.1).
+- When a Pick is refused, the typed Pick box takes a blank row above it for
+  the refusal, so the tabs keep their height; the legacy box pushed the tabs
+  up a row (a legacy defect; §6.4, R-667).
 
 Physical Division (`hexagram-manual`):
 
@@ -72,6 +95,18 @@ stalks, not 49.`; a passed form and a resolved Round say so with `✓`. The
 - Under 34 rows the command is refused at its start, and a notice replaces
   the form if the terminal shrinks during a Casting; the legacy app drew the
   form broken (a legacy defect; §2, §6.5, R-339).
+- The card values sit one column further right than the legacy form's, so
+  that `Hung Stalk` fits its card (R-331).
+- `Shift+Tab: go back` is on the strip's last row, since a check's text may
+  take two rows (R-339).
+- While a resolved Round is shown, `Tab` and `Ctrl+R` do nothing, and the key
+  line names only `Enter`, `Esc`, `Ctrl+C` and `?`; the legacy form still
+  moved between counts and retracted, and its key line named them (R-580).
+- A Remainder from 5 to 9, and a pile count above the Round's stalks divided
+  by four, can be typed, and the checks name them; the legacy form refused
+  the key (§6.5, R-580).
+- The help gives no romanisation, and in Chinese only the glossary's terms;
+  it leaves out the legacy guide's six classical quotations (R-636, R-678).
 
 The Journal browser (`hexagram-history`):
 
@@ -90,6 +125,13 @@ The Journal browser (`hexagram-history`):
 - An opened Consultation's title names its Division Method, or Recorded, then
   its Divined At; the legacy app wrote `Consultation · loaded <date-time>`
   (§5, R-642).
+- The key line, on the list and on an empty Journal, names `r record`, which
+  opens the Record a Consultation form (a new feature; §6.8, R-333).
+- An empty Journal's second line names all three casting commands,
+  `Run hexagram-random, hexagram-interactive or hexagram-manual first.`; the
+  legacy line left out `hexagram-manual` (a legacy defect).
+- An opened Consultation's key line ends `Esc back to the Journal`, in place
+  of the legacy `Esc back to history` (R-331).
 
 The Playground (`hexagram-playground`):
 
@@ -366,9 +408,14 @@ Reading Preference (R-341).
   `PgUp`, `PgDn`, `g` and `G` scroll; `<` and `>` pan wide content.
 - While a Casting is in progress, the other tabs are locked and the Casting
   tab follows the Line being cast. A footer shows progress, `N/18`.
-- `Escape` goes back or quits; `Ctrl+C` quits. If quitting would lose
-  unsaved work, a Casting in progress or a Consultation that failed to save,
-  the CLI asks for confirmation first. An abandoned Casting keeps nothing.
+- `Escape` goes back or quits; `Ctrl+C` quits. On a screen opened from Home,
+  `Escape` returns to Home wherever it would otherwise quit, and the key line
+  names it `Home` in place of `quit`; a confirmation that `Escape` opens there
+  says that confirming returns to Home. If quitting would lose unsaved work,
+  a typed Query, a Casting in progress or a Consultation that failed to save,
+  the CLI asks for confirmation first; while the Consultation is being kept,
+  `Escape` and `Ctrl+C` wait until the keep ends. An abandoned Casting keeps
+  nothing.
 - If keeping fails, the Readout stays on screen with the error, and `r`
   retries. Discarding the unsaved Consultation instead is a quit, exit 0.
 - After a Consultation is kept, the footer shows the file it was kept in.
@@ -399,13 +446,26 @@ command ever exits 13.
 
 ### 6.2 `hexagram`: Home
 
-Opens a banner and a menu leading to the other commands: casting with each
-Division Method, recording (6.8), browsing, and the Playground. It takes the
-casting options of section 7 and passes them on. All six command names are
-kept for parity; on-screen text uses the glossary terms (R-331).
+Opens on a title line, `hexagram`, over the product's identity, a banner and a
+menu, centred on the screen. The banner draws a Hexagram at random each time
+Home opens, each Line with its Line Value, and under it the Hexagram's number
+and its names, one row for each Edition the Reading Preference shows. For half
+of each cycle it stands still; then its Moving Lines show as 6 or 9 with their
+marks and, with colour, pulse red; the next cycle starts from the Emerging
+Hexagram. Without colour the banner stands still, its Moving Lines shown as 6
+or 9 with their marks. The menu leads to the other commands: casting with each
+Division Method, recording (6.8), browsing, and the Playground. `↑` and `↓`
+move, wrapping; `Enter` opens; `Escape` and `Ctrl+C` quit. In an item it
+opens, `Escape`, where the item would quit, returns to the menu with that item
+focused; `Ctrl+C` quits Home too (R-600). It takes the casting options of
+section 7 and passes them on. All six command names are kept for parity;
+on-screen text uses the glossary terms (R-331).
 
 - Normal ending: the user quits from the menu. Exit 0.
-- Abnormal ending: stdout is not a TTY, or `CI` is set (6.1). Exit 1.
+- Abnormal endings, each on stderr with exit 1: stdout is not a TTY, or
+  `CI` is set (6.1); the Scripture Catalogue cannot be read for the banner's
+  names (`hexagram: the Scripture Catalogue cannot be read`), before the menu
+  opens.
 
 ### 6.3 `hexagram-random`: cast with Automatic Division
 
@@ -466,7 +526,10 @@ STALKS` gauge when `conservation` fails first, are marked ✗; a
 - Once every check passes, Enter commits the Round. The resolved Round stays
   highlighted for a moment (`--manual-reveal-ms`); a second Enter skips the
   wait.
-- `Ctrl+R` is Line Retraction (section 4). `?` opens a help overlay.
+- `Ctrl+R` is Line Retraction (section 4). `?` opens the help, a screen of
+  its own that scrolls as a Readout does, while a Round is transcribed or
+  shown resolved; `?` or `Escape` closes it, and the Casting goes on where it
+  was, a resolved Round's wait starting again.
 - If the terminal shrinks below 34 rows during a Casting, a notice to make it
   taller replaces the diagram, and nothing transcribed is lost (R-339).
 - After the eighteenth Round, the Cast Consultation is kept with Division
@@ -494,10 +557,11 @@ Emerging Hexagram is drawn dim. There `↑` and `↓` choose the Line, wrapping;
 its Polarity; `6` to `9` set it and choose the Line above, `Backspace` taking
 back the last one typed; `r` sets all six back to 7; `<` and `>` pan the
 Hexagrams when the pane is too narrow; and `Escape` first reverts Line Values
-just typed. The Readout pane (section 5), opening on its Standing Hexagram tab,
-takes the keys of 6.1 and updates as the Lines change: both Hexagrams and every
-Applicable Passage, as in section 4. On a short terminal the Lines pane leaves
-out the names and Trigrams. The Playground keeps nothing (ADR-0026).
+just typed, and otherwise quits, or returns to Home when the Playground was
+opened from it. The Readout pane (section 5), opening on its Standing Hexagram
+tab, takes the keys of 6.1 and updates as the Lines change: both Hexagrams and
+every Applicable Passage, as in section 4. On a short terminal the Lines pane
+leaves out the names and Trigrams. The Playground keeps nothing (ADR-0026).
 
 _Today's app_ shows the Line Statements only when exactly one line moves, and
 offers a save that keeps a Consultation with no Casting. ADR-0024 and
@@ -514,7 +578,8 @@ Full-screen, except for the maintenance options. Opens the browse list
 
 - `↑` and `↓` move (wrapping at the ends), `PgUp`, `PgDn`, `g` and `G` jump.
 - `/` starts a filter: the list narrows, as the user types, to Consultations
-  whose Query contains the text, ignoring case. `Escape` clears it.
+  whose Query contains the text, ignoring case. `Escape` clears the text; on
+  an empty filter it closes the filter.
 - `Enter` opens the focused Consultation as a Readout, its Divined At in the
   title line. `Escape` returns to the list, focused on it again. Opening never
   writes the file.
@@ -566,14 +631,15 @@ Endings:
 ### 6.8 Recording, exporting and merging
 
 - **Record a Consultation** (R-333). A full-screen form, reached from Home
-  and from `hexagram-history`, with three fields: the Query, Divined At (a
-  date, or a date and time), and the six Line Values: `↑` and `↓` choose the
-  Line, wrapping; `→` steps its Line Value 7, 9, 8, 6 and `←` back, an unset
-  Line starting at 7 with `→` and at 6 with `←`; `Space` flips a set Line's
-  Polarity; and `6` to `9` set it and choose the Line above, as in the
-  Playground (6.6). Enter keeps a Recorded Consultation and opens its Readout. A
-  blank Query, or a Divined At that is not a valid date, is refused, and the
-  bottom line says why.
+  and from `hexagram-history`; `Escape` goes back there, its key line naming
+  it `Home` from Home and `back` from the Journal. It has three fields: the
+  Query, Divined At (a date, or a date and time), and the six Line Values: `↑`
+  and `↓` choose the Line, wrapping; `→` steps its Line Value 7, 9, 8, 6 and
+  `←` back, an unset Line starting at 7 with `→` and at 6 with `←`; `Space`
+  flips a set Line's Polarity; and `6` to `9` set it and choose the Line above,
+  as in the Playground (6.6). Enter keeps a Recorded Consultation and opens its
+  Readout. A blank Query, or a Divined At that is not a valid date, is refused,
+  and the bottom line says why.
 - **Export** (R-347). `hexagram-history --export <path>`, with an optional
   `--filter <text>`, writes a Readout of each matching Consultation in the
   browse list's order and in the Reading Preference given (section 7). The
@@ -608,7 +674,7 @@ value is a positive whole number. An unknown option or a bad value is refused
 | `--cast-bounce-ms <n>`                              | `hexagram-random`, `hexagram`                         | how long the slider moves before it settles on the machine's Pick                                                | 1500               |
 | `--cast-reveal-ms <n>`                              | `hexagram-random`, `hexagram`                         | with typed input, the pause before each Pick appears                                                             | 700                |
 | `--manual-reveal-ms <n>`                            | `hexagram-manual`, `hexagram`                         | how long a resolved Round stays highlighted                                                                      | 2500               |
-| `--banner-interval-ms <n>`                          | `hexagram`                                            | the banner animation's pace                                                                                      | 2160               |
+| `--banner-interval-ms <n>`                          | `hexagram`                                            | how long each half of the banner's cycle, still and pulsing, lasts                                               | 2160               |
 | `--script traditional\|simplified`                  | every command that shows a Readout or exports         | the Chinese script (R-340)                                                                                       | traditional        |
 | `--translation <edition>`                           | the same                                              | a Translation to show; repeatable, in order                                                                      | Legge              |
 | `--commentary <work>`                               | the same                                              | a Commentary to show; repeatable, in order                                                                       | 大象, 小象         |

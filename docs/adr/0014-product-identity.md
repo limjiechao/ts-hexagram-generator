@@ -3,6 +3,14 @@
 Status: Accepted
 Date: 2026-05-22
 
+Amended 2026-12-04 (R-657). The overhaul's Home, the `hexagram` command's
+first screen (CLI manual, section 6.2), draws this identity as the legacy
+app's Home did: the screen spaces the name and the tagline with ideographic
+spaces (U+3000), `易　筮　占` and `黑窗問易　受命終端`, the space standing in the
+tagline for its comma, over the `HEXAGRAM` wordmark and `Yijing Yarrow Oracle in
+your terminal`. The spacing is the screen's layout, not a competing name: the
+name and tagline remain 易筮占 and 黑窗問易，受命終端 as written below.
+
 The product is named **易筮占** (Chinese) / **Yijing Yarrow Oracle** (English), with
 the Chinese tagline **黑窗問易，受命終端**. The names are not decorative — they encode
 the product's stance, so they're recorded here as a decision rather than left to a
@@ -53,7 +61,9 @@ declines to claim the meaning-making it _isn't_ (占).
 
 ## Where it's enforced
 
-- The Home banner / splash and CLI identity copy in `@hexagram/shell`.
+- The Home banner / splash and CLI identity copy in `@hexagram/shell` (the
+  legacy app), and the overhaul's Home in `@hexagram/cli-adapter` (CLI manual,
+  section 6.2).
 - `CONTEXT.md` — the domain vocabulary that keeps "consultation", "reading", and the
   Viewer/Readout split consistent with this stance.
 

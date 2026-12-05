@@ -47,9 +47,9 @@ import { roundAwaitedOf } from '#src/viewer/virtual-flow.js'
  *    `lineRetraction`'s window; `?` opens the help overlay.
  * 3. `round resolved`: the Round just committed is in the ledger and the
  *    form shows it resolved for `--manual-reveal-ms`, which a second
- *    `Enter` cuts short; then the next Round awaits. Only `Enter` and
- *    quitting are heard: neither `Ctrl+R` nor `?`. The wait starts again
- *    in full once a confirmation opened meanwhile closes.
+ *    `Enter` cuts short; then the next Round awaits. Only `Enter`, `?` and
+ *    quitting are heard, not `Ctrl+R`. The wait starts again in full once
+ *    a confirmation or the help opened meanwhile closes.
  * 4. After the eighteenth Round, the Viewer runs `build`, one Clock read
  *    giving the Cast Consultation its Divined At and its Consultation Id
  *    (ADR-0046), Division Method Physical (ADR-0027); its Round is shown
@@ -136,6 +136,8 @@ export type PhysicalStage =
         readonly draft: TranscriptionDraft
       }
       readonly after: AfterRound
+      /** Absent until the help is first opened over the Round. */
+      readonly helpOpen?: boolean
     }
   | SettlingStage
 
@@ -211,7 +213,8 @@ export type PhysicalEvent =
  * The state after an event; one that does not apply changes nothing.
  * While a confirmation is open only `confirmed` and `cancelled` apply, the
  * resolved Round's wait starting again in full once the confirmation
- * closes. `line retracted` and `help` apply only while transcribing.
+ * closes. `line retracted` applies only while transcribing, and `help`
+ * while transcribing or while a resolved Round is shown.
  * `Enter` on a Transcription that fails a check changes nothing: the
  * strip already names the check.
  */
@@ -252,6 +255,7 @@ function nextPhysicalStage(
     case 'transcribing':
       return nextTranscribing(stage, event)
     case 'round resolved':
+      if (event.event === 'help') return { ...stage, helpOpen: event.open }
       if (event.event !== 'round shown') return stage
       return stage.after.next === 'round'
         ? transcribingAt(

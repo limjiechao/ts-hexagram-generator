@@ -2,33 +2,40 @@ import type { HomeItem } from '#src/viewer/home-flow.js'
 import { transcriptionMinimumRows } from '#src/viewer/transcription-rows.js'
 
 /*
- * Every string `hexagram`'s Home draws (CLI manual, section 6.2): the
- * banner's identity lines, the menu, its key hints and its notes. Each
- * says whether it is today's, edited to the glossary's terms, or new.
- * What each item opens draws its own command's strings, unchanged.
- *
- * The identity lines are ADR-0014's fixed identity, as written there:
- * new surfaces align to it and coin no competing name. The banner's
- * animated Figure carries no text but its Line Values and their marks;
- * how it moves is the banner's own.
+ * Every string `hexagram`'s Home draws (CLI manual, section 6.2): its
+ * title, the identity block, the menu, its key line and its one note.
+ * Each says whether it is today's, edited to the glossary's terms, or
+ * new. What each item opens draws its own command's strings,
+ * unchanged.
  *
  * Nothing here relies on colour alone (ADR-0010): the focused item is
  * marked by text.
  */
 
+/** The title, on the screen's first row. Today's. */
+export const homeTitle = 'hexagram'
+
 /**
- * The banner's identity lines, above the animated Figure: the product's
- * Chinese name, its Chinese tagline and its English name, each as
- * ADR-0014 writes it. Today's draws `易　筮　占` spaced, the tagline as
- * `黑窗問易　受命終端`, a divider, a block-letter `HEXAGRAM` wordmark,
- * and `Yijing Yarrow Oracle in your terminal`; the wordmark names the
- * command, not the product, so it is not carried over.
+ * The identity block's rows of text, as today's draws them: the
+ * product's name and tagline as ADR-0014 writes them, spaced with
+ * ideographic spaces (U+3000) as a matter of layout, then the divider and
+ * the English tagline. The wordmark sits between the divider and the
+ * English tagline.
  */
 export const homeIdentity = {
-  name: '易筮占',
-  tagline: '黑窗問易，受命終端',
-  englishName: 'Yijing Yarrow Oracle',
+  seal: '易　筮　占',
+  motto: '黑窗問易　受命終端',
+  divider: '──── ◇ ────',
+  tagline: 'Yijing Yarrow Oracle in your terminal',
 } as const
+
+/** The block-letter `HEXAGRAM` wordmark, its rows all one width. Today's. */
+export const homeWordmark: readonly string[] = [
+  '▗▖ ▗▖▗▄▄▄▖▗▖  ▗▖ ▗▄▖  ▗▄▄▖▗▄▄▖  ▗▄▖ ▗▖  ▗▖',
+  '▐▌ ▐▌▐▌    ▝▚▞▘ ▐▌ ▐▌▐▌   ▐▌ ▐▌▐▌ ▐▌▐▛▚▞▜▌',
+  '▐▛▀▜▌▐▛▀▀▘  ▐▌  ▐▛▀▜▌▐▌▝▜▌▐▛▀▚▖▐▛▀▜▌▐▌  ▐▌',
+  '▐▌ ▐▌▐▙▄▄▖▗▞▘▝▚▖▐▌ ▐▌▝▚▄▞▘▐▌ ▐▌▐▌ ▐▌▐▌  ▐▌',
+]
 
 /**
  * Each menu item's label, one line, in the glossary's terms (CLI manual,
@@ -47,25 +54,18 @@ export const homeItemLabels: Readonly<Record<HomeItem, string>> = {
 }
 
 /**
- * The footer's bottom line while an item is focused: what it does, in one
- * sentence, so the labels stay short. New.
+ * What marks the focused item, before its label; the others take two
+ * spaces. Today's.
  */
-export const homeItemNotes: Readonly<Record<HomeItem, string>> = {
-  virtual: 'Divide the stalks on screen, Round by Round.',
-  automatic: 'The machine divides the stalks.',
-  physical: 'Divide real stalks and transcribe each Round.',
-  record: 'Keep a Consultation divined elsewhere, from its Transformation.',
-  browse: 'Open or delete the Consultations kept in the Journal.',
-  explore: 'Set any Transformation and read it; nothing is kept.',
-}
+export const homeFocusMarker = '› '
 
-/** The footer's key hints on the menu. Today's reads ` ↑/↓ nav · Enter select · Esc quit`. */
-export const homeKeyHints = '↑↓ move · Enter choose · Esc quit'
+/** The key line, over the bottom line. Today's, its leading space kept. */
+export const homeKeyHints = ' ↑/↓ nav · Enter select · Esc quit'
 
 /**
- * The footer's bottom line, in place of the focused item's note until
- * the next key, when Physical Division is chosen on a terminal under 34
- * rows: `hexagram-manual` refuses to start there (CLI manual, section
+ * The footer's bottom line, blank but for this note until the next key,
+ * when Physical Division is chosen on a terminal under 34 rows:
+ * `hexagram-manual` refuses to start there (CLI manual, section
  * 6.5), and Home stays on its menu rather than end. New: today opens the
  * manual flow at any height.
  */

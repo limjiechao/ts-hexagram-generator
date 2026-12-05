@@ -1,8 +1,6 @@
 import path from 'node:path'
 import process from 'node:process'
 
-import { bundledScriptureCatalogue } from '@hexagram/catalogue-bundled/bundled-scripture-catalogue'
-
 import type { Command, CommandPorts } from '#src/commands/entry-point.js'
 import { run as historyRun } from '#src/commands/hexagram-history.js'
 import { run as interactiveRun } from '#src/commands/hexagram-interactive.js'
@@ -13,6 +11,7 @@ import { run as homeRun } from '#src/commands/hexagram.js'
 import { processIo } from '#src/process-adapters.js'
 
 import { emptyJournalStore } from './empty-journal.js'
+import { recordedCatalogue } from './recorded-catalogue.js'
 import { untouchedPorts } from './untouched-ports.js'
 
 // Run as its own process by `root-script-full-screen.test.ts`, never by
@@ -22,11 +21,11 @@ import { untouchedPorts } from './untouched-ports.js'
 // terminal 120 columns by 40 rows. Once Ink binds the screen's key handler
 // and sets raw mode, a SIGINT quits it, and the run's exit code is
 // written on stdout, then every port use as a JSON list, so the test can
-// see the first screen touched no port but the empty Journal's listing.
-// Should the screen go without the run hearing, nothing keeps the process
-// alive: Node ends it with exit 13. The Catalogue alone is real, the
-// bundled one, read-only and unrecorded; every other port is a stand-in,
-// the Journal an empty one.
+// see the first screen touched no port but the empty Journal's listing
+// and the Catalogue. Should the screen go without the run hearing,
+// nothing keeps the process alive: Node ends it with exit 13. The
+// Catalogue alone is real, the bundled one, read-only and recorded once;
+// every other port is a stand-in, the Journal an empty one.
 
 const commands: Readonly<Record<string, Command>> = {
   hexagram: homeRun,
@@ -56,7 +55,7 @@ Object.assign(process.stdin, {
 
 const touched: string[] = []
 const untouched = untouchedPorts(touched, {
-  scriptureCatalogue: bundledScriptureCatalogue,
+  scriptureCatalogue: recordedCatalogue(touched),
 })
 const ports: CommandPorts = {
   scriptureCatalogue: untouched.scriptureCatalogue,

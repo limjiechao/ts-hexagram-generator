@@ -9,6 +9,7 @@ import type { CommandSignals } from '#src/commands/entry-point.js'
 import {
   dividingSection,
   playbackFollowRow,
+  roundsCounted,
 } from '#src/readout/casting-playback.js'
 import {
   CastingViewerShell,
@@ -48,6 +49,7 @@ import {
   physicalViewerTitle,
   progressLine,
   tooShortNotice,
+  type EscapeTo,
   type StripState,
 } from '#src/viewer/viewer-wording.js'
 import { roundAwaitedOf } from '#src/viewer/virtual-flow.js'
@@ -58,6 +60,11 @@ export interface PhysicalViewerProps {
   readonly colour: boolean
   /** `--wrap-width`, capped to the terminal's width. */
   readonly wrapWidth: number
+  /**
+   * Where `Escape` goes where it would end the Viewer: `quit` when not
+   * given, `Home` when Home opened it (CLI manual, section 6.1).
+   */
+  readonly escapeTo?: EscapeTo
   readonly pace: PhysicalPace
   /**
    * The run's interrupt: a `SIGINT` from outside the terminal's keys asks
@@ -69,8 +76,8 @@ export interface PhysicalViewerProps {
   /** Called once the screen's key handler is bound (ADR-0012). */
   readonly onReady?: () => void
   /**
-   * Called each time the form has its key handler bound, once for each
-   * Round awaited (ADR-0012).
+   * Called each time the form has its key handler bound: once for each
+   * Round awaited, and again each time the help closes (ADR-0012).
    */
   readonly onRoundReady?: () => void
   /**
@@ -79,8 +86,8 @@ export interface PhysicalViewerProps {
    */
   readonly onConfirmationReady?: () => void
   /**
-   * Called each time the help overlay has its key handler bound, once for
-   * each time it opens (ADR-0012).
+   * Called each time the help's text has its key handler bound, once for
+   * each time it opens or a confirmation over it closes (ADR-0012).
    */
   readonly onHelpReady?: () => void
 }
@@ -97,7 +104,8 @@ export interface PhysicalViewerProps {
  * confirmations, retry and endings. Its states are `physical-flow.ts`'s.
  *
  * `Ctrl+R` retracts a Line by `lineRetraction`'s window, and `?` opens the
- * help overlay in the form's place. While the terminal is under
+ * help, a screen of its own at any height, a resolved Round's wait
+ * stopping while it is open. While the terminal is under
  * `transcriptionMinimumRows` during a Casting, `tooShortNotice` replaces
  * the form, which then hears no key, and nothing transcribed is lost.
  *
@@ -114,6 +122,7 @@ export function PhysicalViewer(props: PhysicalViewerProps): ReactElement {
       division={physicalDivision(props, rows)}
       colour={props.colour}
       wrapWidth={props.wrapWidth}
+      escapeTo={props.escapeTo}
       signals={props.signals}
       onEnd={props.onEnd}
       onReady={props.onReady}
@@ -121,6 +130,13 @@ export function PhysicalViewer(props: PhysicalViewerProps): ReactElement {
     />
   )
 }
+
+/**
+ * The Rounds counted at a stage: a committed Round counts once it has been
+ * shown resolved.
+ */
+const countedBy = (stage: PhysicalStage): number =>
+  roundsCounted(picksTaken(stage), stage.stage === 'round resolved')
 
 /** The stages in which the user transcribes: Physical Division's own. */
 type TranscribingStage = Extract<
@@ -138,9 +154,6 @@ function physicalDivision(
   const { steps, colour } = props
   const pace = timerSafePhysicalPace(props.pace)
   const tooShort = rows < transcriptionMinimumRows
-  // While the notice shows, neither the form nor the help overlay is drawn.
-  const helpOver = (stage: TranscribingStage): boolean =>
-    !tooShort && helpShown(stage)
 
   /**
    * `Enter`, read against the stage the last event left, not a render's:
@@ -236,29 +249,47 @@ function physicalDivision(
     },
     queryOf: (stage) => stage.query,
     casting: (stage, palette) => ({
-      text: dividingSection('physical', castingShown(stage), palette),
-      follow: playbackFollowRow(picksTaken(stage)),
+      text: dividingSection(
+        'physical',
+        castingShown(stage),
+        countedBy(stage),
+        palette,
+      ),
+      follow: playbackFollowRow(countedBy(stage)),
     }),
     footer: (stage) => ({
       keyHints: tooShort ? physicalKeyHints.tooShort : keyHintsFor(stage),
-      bottomLine: progressLine(picksTaken(stage)),
+      bottomLine: progressLine(countedBy(stage)),
     }),
     // The form takes only digits, the count keys and Enter, which the
     // locked screen leaves alone, so the screen keeps scrolling, panning
-    // and quitting. The help overlay holds every key, quitting heard by
-    // the shell, and Escape closes it.
-    holdsKeys: (stage) => helpOver(stage),
+    // and quitting. The help holds every key, quitting heard by the shell,
+    // and Escape closes it.
+    holdsKeys: helpShown,
     escape: (stage) =>
-      helpOver(stage) ? { event: 'help', open: false } : undefined,
+      helpShown(stage) ? { event: 'help', open: false } : undefined,
+    screen: (stage, { confirmation, controls }) =>
+      helpShown(stage) ? (
+        <PhysicalHelp
+          colour={colour}
+          confirmation={confirmation}
+          onClose={() => {
+            controls.send({ event: 'help', open: false })
+          }}
+          onReady={props.onHelpReady}
+        />
+      ) : undefined,
     roundBox: (stage, { innerColumns, asking, controls }) => {
+      // Under the help nothing is drawn: the form opens again as it closes,
+      // and a resolved Round's wait starts again in full.
+      if (helpShown(stage)) return
       // The Round's form stays one form from its Transcription to its
-      // resolved showing, so it never draws again from its start.
-      const taken =
-        picksTaken(stage) - (stage.stage === 'round resolved' ? 1 : 0)
-      const key = String(taken)
+      // resolved showing; only the help draws it again from its start.
+      const key = String(countedBy(stage))
       const shown = shownOf(stage)
       // A resolved Round's wait is drawn first in each box, the same
-      // element whatever follows it, so it runs on under the notice.
+      // element whatever follows it, so it runs on under the notice; only
+      // a confirmation stops it.
       const reveal =
         stage.stage === 'round resolved' ? (
           <RevealWait
@@ -288,26 +319,6 @@ function physicalDivision(
           ),
         }
       }
-      if (helpShown(stage))
-        return {
-          key,
-          rows: transcriptionFormSize.rows,
-          columns: transcriptionFormSize.columns,
-          render: (columnsInside) => (
-            <>
-              {reveal}
-              <PhysicalHelp
-                innerColumns={columnsInside}
-                colour={colour}
-                active={!asking}
-                onClose={() => {
-                  controls.send({ event: 'help', open: false })
-                }}
-                onReady={props.onHelpReady}
-              />
-            </>
-          ),
-        }
       return {
         key,
         rows: transcriptionFormSize.rows,
@@ -335,6 +346,7 @@ function physicalDivision(
               }}
               innerColumns={columnsInside}
               pan={pan}
+              revealMs={pace.revealMs}
               colour={colour}
               active={!asking}
               onTyped={(edit) => {
@@ -367,9 +379,8 @@ function physicalDivision(
   }
 }
 
-/** Whether the help overlay is open in the form's place. */
-const helpShown = (stage: TranscribingStage): boolean =>
-  stage.stage === 'transcribing' && stage.helpOpen
+/** Whether the help is open in place of the casting screen. */
+const helpShown = (stage: TranscribingStage): boolean => stage.helpOpen === true
 
 /**
  * The footer's key hints: `Ctrl+R` offered only while `lineRetraction`'s
@@ -501,8 +512,8 @@ function RoundForm(
 
 /**
  * A resolved Round's wait: `revealMs`, then `onShown`. Stopped by a
- * confirmation and started again, the wait starts again in full. It draws
- * nothing.
+ * confirmation or the help and started again, the wait starts again in
+ * full. It draws nothing.
  */
 function RevealWait(props: {
   readonly active: boolean
@@ -524,9 +535,9 @@ function RevealWait(props: {
 }
 
 /**
- * The notice in place of the form, or of the help overlay, while the
- * terminal is under `transcriptionMinimumRows` (ADR-0010); the Playground
- * draws its own in place of its panes. It hears no key.
+ * The notice in place of the form while the terminal is under
+ * `transcriptionMinimumRows` (ADR-0010); the Playground draws its own in
+ * place of its panes. It hears no key.
  */
 export function ShortNotice(props: {
   readonly lines: readonly string[]

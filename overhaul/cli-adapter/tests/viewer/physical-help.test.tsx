@@ -7,10 +7,8 @@ import {
 } from '#src/viewer/physical-flow.js'
 import {
   abandonCasting,
-  physicalHelpLines,
   physicalHelpTitle,
   progressLine,
-  roundResolvedLines,
   stripText,
   transcriptionTitle,
 } from '#src/viewer/viewer-wording.js'
@@ -20,8 +18,6 @@ import { CTRL_C, CTRL_R, ENTER, ESCAPE, TAB } from '../support/keystrokes.js'
 import { xZhiXCounts, xZhiXRound } from '../support/physical-casting.js'
 import {
   beginTranscribing,
-  commitRound,
-  formsReady,
   mountPhysicalViewer,
   physicalConfirmationShown,
   roundAwaitedShown,
@@ -32,13 +28,13 @@ import {
 import { xZhiXAfter } from '../support/virtual-casting.js'
 import { typeKeys } from '../support/virtual-viewer-mount.js'
 
-// `hexagram-manual`'s help overlay (CLI manual, section 6.5): `?` opens it
-// in the Transcription form's box while the user transcribes, and `?` or
+// `hexagram-manual`'s help (CLI manual, section 6.5): `?` opens it in
+// place of the casting screen while the user transcribes, and `?` or
 // `Escape` closes it, the Division claiming `Escape` before the shell
 // would ask to quit. While open it holds every key but `Ctrl+C`, which,
-// like a SIGINT, asks to abandon the Casting. Its text is in glossary terms
-// only. Tested as the flow's event and in the Viewer over fake steps: no
-// port, no Journal, no bin.
+// like a SIGINT, asks to abandon the Casting. Its text is pinned in
+// physical-details.test.tsx. Tested as the flow's event and in the Viewer
+// over fake steps: no port, no Journal, no bin.
 
 await vi.hoisted(async () => {
   const { env } = await import('node:process')
@@ -51,6 +47,9 @@ const asQuery = (text: string): Query => {
 }
 
 const query = asQuery('Will the ford hold?')
+
+// The help's first and last lines, as physical-details.test.tsx pins them.
+const [helpFirst, helpLast] = ['What this is', 'clock is not.']
 
 afterEach(() => {
   vi.useRealTimers()
@@ -92,7 +91,7 @@ describe('the flow’s help event', () => {
     ).toEqual(transcribing(false))
   })
 
-  it('opens nothing while a resolved Round is shown', () => {
+  it('opens it while a resolved Round is shown', () => {
     const resolved: PhysicalState = {
       stage: {
         stage: 'round resolved',
@@ -108,9 +107,10 @@ describe('the flow’s help event', () => {
       },
       confirming: 'none',
     }
-    expect(nextPhysicalState(resolved, { event: 'help', open: true })).toEqual(
-      resolved,
-    )
+    expect(nextPhysicalState(resolved, { event: 'help', open: true })).toEqual({
+      ...resolved,
+      stage: { ...resolved.stage, helpOpen: true },
+    })
   })
 
   it('opens nothing while a confirmation is open', () => {
@@ -139,7 +139,7 @@ async function helpShown(
 ): Promise<void> {
   await waitFor(() => {
     expect(screen.plain()).toContain(physicalHelpTitle)
-    expect(screen.plain()).toContain(physicalHelpLines[0])
+    expect(screen.plain()).toContain(helpFirst)
   })
   await waitFor(() =>
     expect(screen.onHelpReady.mock.calls.length).toBeGreaterThanOrEqual(count),
@@ -160,7 +160,7 @@ async function helpOverPassingCounts(): Promise<MountedPhysicalViewer> {
 }
 
 describe('opening and closing the help overlay', () => {
-  it('? opens it in the form’s place', async () => {
+  it('? opens it in place of the casting screen', async () => {
     const screen = await helpOverPassingCounts()
     expect(screen.plain()).not.toContain(transcriptionTitle(1, 1))
     expect(screen.plain()).not.toContain(stripText({ strip: 'passes' }))
@@ -208,25 +208,6 @@ describe('opening and closing the help overlay', () => {
     expect(screen.plain()).not.toContain(physicalHelpTitle)
     expect(screen.onHelpReady).not.toHaveBeenCalled()
   })
-
-  it('does not open while a resolved Round is shown', async () => {
-    const screen = await mountPhysicalViewer()
-    screen.stdin.write(query)
-    await waitFor(() => expect(screen.plain()).toContain(query))
-    vi.useFakeTimers({
-      toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
-    })
-    screen.stdin.write(ENTER)
-    await formsReady(screen, 1)
-    await commitRound(screen, xZhiXCounts(1))
-    await waitFor(() => expect(screen.plain()).toContain(roundResolvedLines[0]))
-    await yieldMacrotask()
-    screen.stdin.write('?')
-    await yieldMacrotask()
-    expect(screen.plain()).not.toContain(physicalHelpTitle)
-    expect(screen.plain()).toContain(roundResolvedLines[0])
-    expect(screen.onHelpReady).not.toHaveBeenCalled()
-  })
 })
 
 describe('while the help overlay is open', () => {
@@ -246,12 +227,11 @@ describe('while the help overlay is open', () => {
 
   it('scrolls its own text: G shows its last line, g its first', async () => {
     const screen = await helpOverPassingCounts()
-    const last = physicalHelpLines.at(-1) ?? ''
     screen.stdin.write('G')
-    await waitFor(() => expect(screen.plain()).toContain(last))
+    await waitFor(() => expect(screen.plain()).toContain(helpLast))
     await yieldMacrotask()
     screen.stdin.write('g')
-    await waitFor(() => expect(screen.plain()).toContain(physicalHelpLines[0]))
+    await waitFor(() => expect(screen.plain()).toContain(helpFirst))
   })
 
   it('Ctrl+C asks to abandon the Casting; N goes back to the help, open', async () => {
@@ -276,7 +256,7 @@ describe('while the help overlay is open', () => {
     await waitFor(() => {
       expect(screen.plain()).not.toContain(abandonCasting.title)
       expect(screen.plain()).toContain(physicalHelpTitle)
-      expect(screen.plain()).toContain(physicalHelpLines[0])
+      expect(screen.plain()).toContain(helpFirst)
     })
     expect(screen.onEnd).not.toHaveBeenCalled()
   })

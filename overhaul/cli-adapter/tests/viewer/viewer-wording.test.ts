@@ -18,20 +18,21 @@ import {
   missingStalksValue,
   numberedTabLabel,
   physicalHelpHints,
-  physicalHelpLines,
   physicalHelpTitle,
   physicalKeyHints,
   physicalViewerTitle,
   progressLine,
   queryHint,
   queryPlaceholder,
-  roundResolvedLines,
+  roundResolved,
+  roundResolvedWait,
   sliderHeaps,
   sliderTitle,
   stripText,
   sweepingSliderTitle,
   tabLabels,
   tooShortNotice,
+  transcriptionStep,
   transcriptionTitle,
   typedPickHeading,
   typedRevealHeading,
@@ -117,23 +118,23 @@ describe('the footer', () => {
 describe('the confirmations', () => {
   it('asks before leaving a typed Query', () => {
     expect(leaveQuery).toEqual({
-      title: 'Leave this Query?',
+      title: 'Discard this Query?',
       body: [
         'The Query typed has not been cast.',
-        'Confirming quits and keeps nothing.',
+        'Confirming will discard it and quit.',
       ],
-      prompt: 'Press Y to quit · N to go on typing',
+      prompt: 'Press Y to discard · N to keep typing',
     })
   })
 
   it('asks before abandoning a Casting in progress', () => {
     expect(abandonCasting).toEqual({
-      title: 'Abandon this Casting?',
+      title: 'Discard this Consultation?',
       body: [
-        'The Casting in progress will not be kept.',
-        'Confirming quits and keeps nothing.',
+        'The Casting in progress has not been kept.',
+        'Confirming will discard it and quit.',
       ],
-      prompt: 'Press Y to quit · N to go on',
+      prompt: 'Press Y to discard · N to keep casting',
     })
   })
 
@@ -157,7 +158,7 @@ describe('the Query box', () => {
   })
 
   it('reads the placeholder and the hint in the glossary’s terms', () => {
-    expect(queryPlaceholder).toBe('Enter your Query.')
+    expect(queryPlaceholder).toBe('Enter your Query for the oracle.')
     expect(queryHint).toBe('Type your Query and press Enter.')
   })
 
@@ -201,20 +202,20 @@ describe('the settling slider', () => {
   })
 
   it('shows a turning glyph in each heap while it moves, never a number', () => {
-    expect(sliderHeaps(49, { settled: false, glyph: '⠋' })).toBe(
-      'Stalks: 49 | Left Heap:  ⠋ | Right Heap:  ⠋ | Hung Stalk: 1',
-    )
+    expect(
+      sliderHeaps(49, { settled: false, leftGlyph: '⠋', rightGlyph: '⠋' }),
+    ).toBe('Stalks: 49 | Left Heap:  ⠋ | Right Heap:  ⠋ + 1 Hung Stalk')
   })
 
-  it('shows the Pick’s heaps once settled, the Right Heap holding the Hung Stalk', () => {
+  it('shows the Pick’s heaps once settled, the Right Heap without the Hung Stalk', () => {
     expect(
-      sliderHeaps(49, { settled: true, leftHeap: 24, rightHeap: 25 }),
-    ).toBe('Stalks: 49 | Left Heap: 24 | Right Heap: 25 | Hung Stalk: 1')
+      sliderHeaps(49, { settled: true, leftHeap: 24, rightHeap: 24 }),
+    ).toBe('Stalks: 49 | Left Heap: 24 | Right Heap: 24 + 1 Hung Stalk')
   })
 
   it('pads a one-digit heap to two columns, as a glyph is', () => {
-    expect(sliderHeaps(49, { settled: true, leftHeap: 3, rightHeap: 46 })).toBe(
-      'Stalks: 49 | Left Heap:  3 | Right Heap: 46 | Hung Stalk: 1',
+    expect(sliderHeaps(49, { settled: true, leftHeap: 3, rightHeap: 45 })).toBe(
+      'Stalks: 49 | Left Heap:  3 | Right Heap: 45 + 1 Hung Stalk',
     )
   })
 
@@ -223,7 +224,11 @@ describe('the settling slider', () => {
       textWidth(
         sliderHeaps(44, { settled: true, leftHeap: 20, rightHeap: 24 }),
       ),
-    ).toBe(textWidth(sliderHeaps(44, { settled: false, glyph: '⠙' })))
+    ).toBe(
+      textWidth(
+        sliderHeaps(44, { settled: false, leftGlyph: '⠙', rightGlyph: '⠏' }),
+      ),
+    )
   })
 })
 
@@ -275,36 +280,32 @@ describe('hexagram-manual’s own strings', () => {
     expect(physicalViewerTitle).toBe('Consultation · Physical Division')
   })
 
-  it('titles the Transcription form by the Round and what to do', () => {
-    expect(transcriptionTitle(2, 3)).toBe(
-      'Line 2/6 · Round 3/3 — transcribe the four counts',
-    )
-    expect(transcriptionTitle(1, 1)).toBe(
-      'Line 1/6 · Round 1/3 — transcribe the four counts',
-    )
-    expect(transcriptionTitle(6, 2)).toBe(
-      'Line 6/6 · Round 2/3 — transcribe the four counts',
-    )
+  it('titles the Transcription form by the Round, then the step', () => {
+    expect(transcriptionTitle(2, 3)).toBe('Line 2/6 · Round 3/3')
+    expect(transcriptionTitle(1, 1)).toBe('Line 1/6 · Round 1/3')
+    expect(transcriptionTitle(6, 2)).toBe('Line 6/6 · Round 2/3')
+    expect(transcriptionStep(1)).toBe(' · Step 1/4')
+    expect(transcriptionStep(4)).toBe(' · Step 4/4')
   })
 
-  it('asks for each count in the glossary’s terms', () => {
+  it('asks for each count as the legacy form did, a Remainder by its term', () => {
     expect(countPrompts).toEqual({
-      pilesLeft: 'How many piles of four in the left heap?',
-      remainderLeft: 'What Remainder is left in the left heap?',
-      pilesRight: 'How many piles of four in the right heap?',
-      remainderRight: 'What Remainder is left in the right heap?',
+      pilesLeft: 'How many piles of 4 stalks in the LEFT heap?',
+      remainderLeft: 'What Remainder is left in the LEFT heap?',
+      pilesRight: 'How many piles of 4 stalks in the RIGHT heap?',
+      remainderRight: 'What Remainder is left in the RIGHT heap?',
     })
   })
 
   it.each([
-    ['pilesLeft', 49, '(0 to 12)'],
-    ['pilesRight', 49, '(0 to 12)'],
-    ['pilesLeft', 44, '(0 to 11)'],
-    ['pilesRight', 40, '(0 to 10)'],
-    ['pilesLeft', 36, '(0 to 9)'],
-    ['pilesRight', 32, '(0 to 8)'],
-    ['remainderLeft', 49, '(1 to 4)'],
-    ['remainderRight', 32, '(1 to 4)'],
+    ['pilesLeft', 49, '(valid 0 to 12)'],
+    ['pilesRight', 49, '(valid 0 to 12)'],
+    ['pilesLeft', 44, '(valid 0 to 11)'],
+    ['pilesRight', 40, '(valid 0 to 10)'],
+    ['pilesLeft', 36, '(valid 0 to 9)'],
+    ['pilesRight', 32, '(valid 0 to 8)'],
+    ['remainderLeft', 49, '(valid 1 to 4)'],
+    ['remainderRight', 32, '(valid 1 to 4)'],
   ] as const)(
     'hints the range of %s at %i stalks: %s',
     (count, stalks, hint) => {
@@ -328,11 +329,10 @@ describe('hexagram-manual’s own strings', () => {
     })
   })
 
-  it('reads the lines beside a resolved Round, naming no time', () => {
-    expect(roundResolvedLines).toEqual([
-      'Round resolved.',
-      'Press Enter to go on, or wait.',
-    ])
+  it('reads the lines beside a resolved Round, naming the run’s wait', () => {
+    expect(roundResolved).toBe('Resolved.')
+    expect(roundResolvedWait(2500)).toBe('Enter to advance (or wait 2.5 s)')
+    expect(roundResolvedWait(3000)).toBe('Enter to advance (or wait 3 s)')
   })
 
   it('names the rows a too-short terminal has and the 34 it needs', () => {
@@ -345,25 +345,22 @@ describe('hexagram-manual’s own strings', () => {
     )
   })
 
-  it('titles and hints the help overlay', () => {
-    expect(physicalHelpTitle).toBe('Physical Division · the four counts')
+  it('titles and hints the help', () => {
+    expect(physicalHelpTitle).toBe(
+      'Physical Division · the yarrow-stalk procedure',
+    )
     expect(physicalHelpHints).toBe(
       '↑↓ scroll · PgUp/PgDn page · g/G ends · ? or Esc close',
     )
   })
 
-  it('quotes no classical text in the help overlay, in glossary terms only', () => {
-    for (const line of physicalHelpLines)
-      expect(line).not.toMatch(/[\u3400-\u9FFF\uF900-\uFAFF]/u)
-  })
-
   it('reads the key hints while the user transcribes', () => {
     expect(physicalKeyHints).toEqual({
       transcribing:
-        'Enter: commit   Tab/Shift+Tab: count   ?: help   </>: pan   Esc: quit   Ctrl+C: quit',
+        'Enter: commit   Tab/Shift+Tab: field   Esc: quit   Ctrl+C: quit   · ?: help',
       retractable:
-        'Enter: commit   Tab/Shift+Tab: count   Ctrl+R: retract Line   ?: help   </>: pan   Esc: quit   Ctrl+C: quit',
-      resolved: 'Enter: go on   Esc: quit   Ctrl+C: quit',
+        'Enter: commit   Tab/Shift+Tab: field   Esc: quit   Ctrl+C: quit   · Ctrl+R retract Line   · ?: help',
+      resolved: 'Enter: advance   Esc: quit   Ctrl+C: quit   · ?: help',
       tooShort: 'Esc: quit   Ctrl+C: quit',
     })
   })

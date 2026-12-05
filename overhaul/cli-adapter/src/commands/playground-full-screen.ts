@@ -21,6 +21,7 @@ import {
   type PlaygroundSteps,
 } from '#src/viewer/playground-flow.js'
 import { Playground } from '#src/viewer/playground.js'
+import type { EscapeTo } from '#src/viewer/viewer-wording.js'
 
 /*
  * `hexagram-playground` full-screen (CLI manual, sections 6.1 and 6.6):
@@ -63,12 +64,18 @@ import { Playground } from '#src/viewer/playground.js'
  * again; `hexagram-playground`'s `run` gives back its `exitCode`.
  */
 
-/** `hexagram-playground` full-screen: the opening Readout, the screen, then its ending. */
+/**
+ * `hexagram-playground` full-screen: the opening Readout, the screen, then
+ * its ending. `escapeTo` is where `Escape` goes as its key lines say:
+ * `quit` when not given, as the command's own run has it; Home passes
+ * `Home` (CLI manual, section 6.2).
+ */
 export async function playgroundFullScreenRun(
   io: CommandIo,
   ports: CommandPorts,
   preference: ReadingPreference,
   mode: 'full-screen' | 'full-screen, no colour, typed input',
+  options: { readonly escapeTo?: EscapeTo } = {},
 ): Promise<FullScreenOutcome> {
   const colour = mode === 'full-screen'
   const steps = playgroundSteps(ports, preference, colour)
@@ -119,6 +126,7 @@ export async function playgroundFullScreenRun(
           steps,
           colour,
           wrapWidth: readoutWrapWidth,
+          escapeTo: options.escapeTo,
           signals: io.signals,
           onEnd: (ending) => {
             // The screen failing as it is drawn is the screen gone.

@@ -719,7 +719,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-031: The Record form's footer
 
-- Status: in-progress
+- Status: done
 - Phase: 4c
 - Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
 - Scope: The key line and a bottom line on the last two rows, the "Leave without recording?" box above them, as every other screen; the frame corrupted at 80×24 with the box open is fixed (a defect).
@@ -731,7 +731,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-032: The Query block and the Divined At
 
-- Status: in-progress
+- Status: done
 - Phase: 4c
 - Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
 - Scope: The casting screens draw the legacy four-row Query block from the first frame, so nothing shifts when the last Line completes; the Divined At moves to the title line; the opened and Recorded Readouts likewise (R-642); Physical's minimum height becomes 34 rows (R-642).
@@ -743,7 +743,7 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-033: The Playground in two panes, with the legacy keys
 
-- Status: done-on-matters
+- Status: done
 - Phase: 4c
 - Licensed by: R-618, R-620, R-647, R-648, R-655; `docs/reviews/2026-12-02-ui-parity-audit.md`
 - Scope: The legacy side-by-side Figures as the input in the Lines pane, with arrows to Changed Lines; two bordered panes, `E` and `V`; the legacy Line keys (R-618 (4)) in R-620 (2)'s order, with the digit run, its undo and revert, and `r`; the legacy title `Playground`; the Record form's Line keys follow (§6.8). No pulse (R-648); on a short terminal the Lines pane drops its names first, then a notice (R-648). About 1,050 lines in three slices, slice 3 in four commits (R-655; first estimated 360 to 470).
@@ -756,64 +756,67 @@ of spec holes when Phase 1 lands, together with the caps (R-009).
 
 ### M-034: Home at parity with the legacy menu
 
-- Status: in-progress
+- Status: done-on-matters
 - Phase: 4c
-- Licensed by: R-618, R-620, R-656, R-657; `docs/reviews/2026-12-02-ui-parity-audit.md`
+- Licensed by: R-618, R-620, R-656, R-657, R-658, R-659, R-660, R-661; `docs/reviews/2026-12-02-ui-parity-audit.md`
 - Scope: The legacy title, identity block (R-620 1 A) and centring; a random Hexagram on each opening of Home, each cycle moving on to its Emerging Hexagram, with Line Values, names and red pulsing Moving Lines; the inverse focus bar; the legacy key words; and a blank bottom line (H10). The banner's names come from the Scripture Catalogue, read once before the menu (R-657). About 1,000 to 1,300 lines in three slices.
 - Tier-A surface: manual §6.2, §7's `--banner-interval-ms` row and the preamble's Home bullets; ADR-0014's amendment (R-657).
 - Free to choose: the banner core's module and names, and whether it sits in `home-flow.ts`; how the names are cached and passed in (adapter-internal, no port change); the crypto generator behind `random`; dim red as Ink `dimColor` or SGR `2;91`; whether Home reuses `Footer` or draws its own 2-row footer; how the drop ladder is computed; comment wording; private names and test helpers. No fourth Changed Line copy: the next Standing Hexagram comes from the oracle's resolution, and Home's `becomes` goes (R-656 Q-20).
 - Acceptance: `test -f overhaul/cli-adapter/tests/viewer/home-banner.test.ts && test -f overhaul/cli-adapter/tests/viewer/home-layout.test.tsx && pnpm type:check && pnpm lint:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/viewer/home-banner.test.ts tests/viewer/home-layout.test.tsx tests/viewer/home.test.tsx tests/viewer/home-flow.test.ts tests/viewer/home-handoff.test.tsx tests/viewer/screen-crash.test.tsx tests/commands/root-script-full-screen.test.ts tests/commands/frame.test.ts tests/commands/cutover.test.ts`
 - Slices: (1) the pure banner core and `home-banner.test.ts`; (2) the run: the names read once with their Catalogue failure, `random` and the pace passed in, the `touched` rows, the first-frame harness and the root-script row, §7 and §6.2's ending; (3) the screen: title, identity, centring, banner drawing and pulse, focus bar, key line, blank bottom line, drop ladder, `home-layout.test.tsx`, the `home.test.tsx` rewrites, §6.2, the preamble and ADR-0014's amendment, in commits that each type-check.
 - Open questions: none yet.
-- Commits: none yet
+- Commits: slice 1 0509cbe (the banner core); slice 2 1bc9e74, 0433064, a1e8d52 (the run); slice 3 400a2a3 to f372ede (the screen, §6.2 and the preamble, ADR-0014)
 
 ### M-035: `Esc` named by its destination
 
-- Status: pending
+- Status: done-on-matters
 - Phase: 4c
-- Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
-- Scope: Every screen opened from Home names `Esc` as Home, the abandon box included.
-- Tier-A surface: key-line wording.
-- Free to choose: to be drafted.
-- Acceptance: to be drafted and ratified before it starts.
+- Licensed by: R-618, R-620, R-662, R-663, R-664, R-665, R-666; `docs/reviews/2026-12-02-ui-parity-audit.md` (H12)
+- Scope: Every screen opened from Home names `Esc` as Home wherever `Escape` would quit, the kept Readout and each box `Escape` opens included (by the key that opened it); a screen opened by its own command, and `Esc` back to a parent screen, unchanged. In the boxes only the line saying where `Y` goes, and `Press Y to quit`, change (R-663). The key is `Esc` everywhere, listed in the preamble. About 700 to 1,000 lines in two slices.
+- Tier-A surface: key-line and box wording; manual §6.1, §6.2, §6.6, §6.8 and the preamble.
+- Free to choose: the origin value's name, spelling and default (optional, defaulting to the standalone wording); whether the Home lines are separate constants or built from one destination word, each line still defined once and today's constants keeping their names and bytes; how the opening key becomes drawn state; how `record-screens.tsx` takes the destination; comment wording (including `home-full-screen.ts`'s note that each item keeps its own key hints); private names; test helpers.
+- Acceptance: `test -f overhaul/cli-adapter/tests/viewer/escape-home.test.tsx && pnpm type:check && pnpm lint:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/viewer/escape-home.test.tsx tests/viewer/viewer-wording.test.ts tests/viewer/home-handoff.test.tsx tests/viewer/confirmation.test.tsx tests/viewer/random.test.tsx tests/viewer/interactive.test.tsx tests/viewer/manual-run.test.tsx tests/viewer/physical-short-terminal.test.tsx tests/viewer/browse.test.tsx tests/viewer/record-form.test.tsx tests/viewer/record-footer.test.tsx tests/viewer/record-run.test.tsx tests/viewer/playground.test.tsx tests/viewer/playground-panes.test.tsx tests/viewer/home.test.tsx tests/viewer/screen-crash.test.tsx tests/commands/root-script-full-screen.test.ts tests/commands/frame.test.ts`
+- Slices: (1) the origin value through Home and the three casting runs, the casting key lines and kept Readout, the three casting boxes by opening key, §6.1 and §6.2; (2) the Journal, Record (form, kept Readout, two boxes) and the Playground, §6.6, §6.8 and the preamble.
 - Open questions: none yet.
-- Commits: none yet
+- Commits: slice 1 228abff, ae6d24b, 187ed6c (the casting screens); slice 2 27c0f33, ae0b5fa, 1657d8f (the Journal, Record, the Playground)
 
 ### M-036: The casting screens' details
 
-- Status: pending
+- Status: done-on-matters
 - Phase: 4c
-- Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
-- Scope: The audit's casting rows: placeholder, the leave-Query box, initial scroll, `+ 1 suspended`, spinners, progress count, the typed box, the key line while keeping, abandon wording.
-- Tier-A surface: wording.
-- Free to choose: to be drafted.
-- Acceptance: to be drafted and ratified before it starts.
-- Open questions: none yet.
-- Commits: none yet
+- Licensed by: R-618, R-620, R-556, R-557, R-564, R-569, R-663, R-667, R-668, R-669, R-670; `docs/reviews/2026-12-02-ui-parity-audit.md`
+- Scope: The audit's casting rows, as corrected: the Query placeholder; the leave-Query box's wording (the legacy app asks too, with its playback's box; audit C8 is wrong); the initial scroll; the heaps row's `+ 1 Hung Stalk` (C12: licensed by R-556 Q-18 A, revisited); the spinners; the progress count, the whole ledger waiting with it; the typed box's heading, blank rows and refusal row (C16: the digits are already on the prompt row); the key line while keeping, kept and listed (C18: licensed by R-556 Q-9 and R-564); the abandon wording, keeping the two variants by opening key (R-663); the fold of R-557 into §6.1.
+- Tier-A surface: wording; manual §6.1 and the preamble.
+- Free to choose: R-667 Q-13 and R-668: how the Query stage omits `follow`; how the count is deferred (one rule for Virtual and Physical; the flow functions preferably unchanged); the moving heaps' shape; how the typed box's blank rows give way; whether the Home variants are built from the base constants; private names; comment wording; test helpers. Each line of wording defined once; `ConfirmationWording` keeps its shape; box heights from `confirmationRows`; the Clock read stays at the 18th Pick.
+- Acceptance: `test -f overhaul/cli-adapter/tests/viewer/casting-details.test.tsx && pnpm type:check && pnpm lint:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/viewer/casting-details.test.tsx tests/viewer/viewer-wording.test.ts tests/viewer/escape-home.test.tsx tests/viewer/confirmation.test.tsx tests/viewer/settling-slider.test.tsx tests/viewer/sweeping-slider.test.tsx tests/viewer/typed-pick.test.tsx tests/viewer/query-box.test.tsx tests/viewer/query-block.test.tsx tests/viewer/record-form.test.tsx tests/viewer/automatic-viewer.test.tsx tests/viewer/virtual-viewer.test.tsx tests/viewer/virtual-flow.test.ts tests/viewer/physical-flow.test.ts tests/viewer/manual.test.tsx tests/viewer/line-retraction.test.tsx tests/viewer/physical-help.test.tsx tests/viewer/physical-short-terminal.test.tsx tests/viewer/random.test.tsx tests/viewer/interactive.test.tsx tests/viewer/manual-run.test.tsx tests/viewer/screen-crash.test.tsx`
+- Slices: (1) behaviour: the initial scroll and the Round count (R-667 Q-4, Q-7; R-668); (2) wording and drawing: the placeholder, both boxes, the heaps row, the spinners, the typed box, §6.1 and the preamble.
+- Open questions: none (R-669). The Query cursor's blink is recorded for a later Matter (R-669 Q-10 B).
+- Commits: slice 1 626abb8, a27bd24, fd2a060, 8db43cb (the initial scroll and the Round count); slice 2 58a4a07, db74213, a4f263e, 0baf976 (the wording and drawing)
 
 ### M-037: The Journal browser's details
 
-- Status: pending
+- Status: done-on-matters
 - Phase: 4c
-- Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
-- Scope: The audit's browse rows: blank row, inverse focus bar and colours, scroll status, the filter row and two-step `Esc`, hint words, `Esc back to history`, the centred empty state.
-- Tier-A surface: wording.
-- Free to choose: to be drafted.
-- Acceptance: to be drafted and ratified before it starts.
-- Open questions: none yet.
-- Commits: none yet
+- Licensed by: R-618, R-620, R-671, R-672, R-673, R-674, R-675; `docs/reviews/2026-12-02-ui-parity-audit.md`
+- Scope: The audit's browse rows B2–B4, B7–B11, B18 and B20: no blank row under the title or above the footer, whole rows only; the inverse focus bar and the rows' colours; the scroll status and the key line's and bottom line's leading space; the filter row and two-step `Esc` (revisiting R-589 Q-9 A); the hint words; `Esc back to the Journal` in place of the legacy `Esc back to history` (R-331); the centred empty state; the bold red `Cannot open —` note (R-673). About 1,000 to 1,400 lines in three slices; the clerk stops and reports at 1,400.
+- Tier-A surface: wording; manual §6.7's filter bullet and three preamble lines.
+- Free to choose: R-671 Q-14: how the status reaches the key line; how the coloured segments are drawn; how the rows are windowed to whole rows; how the empty state is centred; whether the filter row is its own component; private names; comment wording; test helpers. Bound by: each line of wording defined once, in `journal-wording.ts`; one status format (`verticalStatus`); `keyHintsEscapingTo` still names `Esc`; the flow pure; `ConfirmationWording` keeps its shape; box heights from `confirmationRows`; `focusMarker` kept for the Record form; the focused Unreadable row's padding ruled (not padded).
+- Acceptance: `test -f overhaul/cli-adapter/tests/viewer/journal-details.test.tsx && pnpm type:check && pnpm lint:check && pnpm format:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/viewer/journal-details.test.tsx tests/viewer/browse.test.tsx tests/viewer/journal-flow.test.ts tests/viewer/escape-home.test.tsx tests/viewer/home-handoff.test.tsx tests/viewer/record-form.test.tsx tests/viewer/record-footer.test.tsx tests/viewer/record-run.test.tsx tests/viewer/query-block.test.tsx tests/viewer/confirmation.test.tsx tests/viewer/readout.test.tsx tests/viewer/screen-crash.test.tsx tests/commands/root-script-full-screen.test.ts`. A revision list goes to the delegate before each slice's implementer.
+- Slices: (1) the filter: R-671 Q-5, Q-6, the filter words, §6.7; (2) the list's drawing: Q-1 to Q-4, Q-10, Q-11 (a), the `Cannot open —` note; (3) the wording: the list words, Q-8, Q-9, the preamble.
+- Open questions: none (R-673). Deferred to a Phase 4c follow-up Matter (R-673 Q-11 A): the bottom line's absolute path; the Unreadable row's form (B6); the no-match line (B12); the delete box's prompt and path line (B13); paging by a viewport (R-589 Q-10); Unreadable rows under a filter (R-592 Q-38). Also deferred: the Query cursor's blink (R-669 Q-10 B); the confirmation title's red (31, legacy 91); the legacy list window and the bright red `cannot be written` note (R-678).
+- Commits: slice 1 a484228, 9b3f45c, 649bb74, 13a333d (the filter); slice 2 d52af35, 4349f64, 509c951 (the list's drawing); slice 3 406235a, d10664c, cea9abc, a572693 (the wording)
 
 ### M-038: Physical Division's form and help
 
-- Status: pending
+- Status: done-on-matters
 - Phase: 4c
-- Licensed by: R-618, R-620; `docs/reviews/2026-12-02-ui-parity-audit.md`
+- Licensed by: R-618, R-620, R-676, R-677, R-678, R-679, R-680, R-681; `docs/reviews/2026-12-02-ui-parity-audit.md`
 - Scope: The legacy form's wording and layout, and a full-screen help.
 - Tier-A surface: wording; the help's 繫辭 quotations from the owner's source.
-- Free to choose: to be drafted.
-- Acceptance: to be drafted and ratified before it starts.
-- Open questions: none yet.
-- Commits: none yet
+- Free to choose: R-676 Q-17 A.
+- Acceptance: `test -f overhaul/cli-adapter/tests/viewer/physical-details.test.tsx && pnpm type:check && pnpm lint:check && pnpm format:check && pnpm --filter @hexagram/cli-adapter exec vitest run tests/viewer/physical-details.test.tsx tests/viewer/manual.test.tsx tests/viewer/manual-run.test.tsx tests/viewer/physical-help.test.tsx tests/viewer/physical-short-terminal.test.tsx tests/viewer/physical-flow.test.ts tests/viewer/line-retraction.test.tsx tests/viewer/viewer-wording.test.ts tests/viewer/escape-home.test.tsx tests/viewer/home-handoff.test.tsx tests/viewer/query-block.test.tsx tests/viewer/casting-details.test.tsx tests/viewer/screen-crash.test.tsx tests/viewer/playground-panes.test.tsx tests/commands/root-script-full-screen.test.ts`. Slices: 1, the form; 2, the help.
+- Open questions: none (R-678: the quotation places left empty for a later Matter; the glossary's terms only, 周易 named, "Hang one"; budget 1,000 to 1,400, stop at 1,400).
+- Commits: slice 1 bb00c2d, b1c6109, d658b62, 5b90dda (the form); slice 2 03915fc, b70accf, c660384, 0bc14a2 (the help)
 
 ### M-039: Direct tests of `processIo` and `journalFolder()`
 

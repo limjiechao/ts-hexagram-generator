@@ -39,7 +39,9 @@ import { useLatest } from '#src/viewer/use-latest.js'
 import {
   horizontalStatus,
   keyHints,
+  keyHintsEscapingTo,
   physicalKeyHints,
+  type EscapeTo,
 } from '#src/viewer/viewer-wording.js'
 
 export interface PlaygroundProps {
@@ -54,6 +56,12 @@ export interface PlaygroundProps {
   readonly colour: boolean
   /** The Readout's wrap width, 120, capped to the terminal's width. */
   readonly wrapWidth: number
+  /**
+   * Where `Escape` goes where it would end the screen, as its key lines
+   * say: `quit` when not given, `Home` when Home opened it (CLI manual,
+   * section 6.6).
+   */
+  readonly escapeTo?: EscapeTo
   /**
    * The run's interrupt: a `SIGINT` from outside the terminal's keys
    * quits as `Ctrl+C` does. The screen removes its listener as it ends.
@@ -393,7 +401,10 @@ function PlaygroundBody(props: PlaygroundProps): ReactElement {
       dimmed={false}
       wrapWidth={props.wrapWidth}
       colour={colour}
-      footer={{ keyHints: footerHints, bottomLine: playgroundNote }}
+      footer={{
+        keyHints: keyHintsEscapingTo(footerHints, props.escapeTo ?? 'quit'),
+        bottomLine: playgroundNote,
+      }}
       keysHeld={ended}
       takesKeys={readoutPaneActive}
       openingTab="standing"

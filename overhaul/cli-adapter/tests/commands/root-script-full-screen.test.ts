@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest'
 
 import { consultationKeptLine } from '#src/commands/plain-casting-wording.js'
 import { paletteFor } from '#src/readout/palette.js'
-import { homeIdentity } from '#src/viewer/home-wording.js'
+import { homeTitle } from '#src/viewer/home-wording.js'
 import { journalTitle } from '#src/viewer/journal-wording.js'
 import { playgroundTitle } from '#src/viewer/playground-wording.js'
 import {
@@ -41,7 +41,7 @@ import {
 // error, the run never hears, and Node exits 13 on the unsettled wait.
 // No port is real, so no row reaches a Journal: the harness writes every
 // port use after the exit code, and the first screen may use none but the
-// empty Journal's listing. The plain path of the two casting
+// empty Journal's listing and the bundled Catalogue. The plain path of the two casting
 // commands runs from the root too, through `plain-from-the-root.ts`, with
 // stdout a pipe and the Query and Picks piped to stdin.
 
@@ -116,15 +116,20 @@ const alternateScreen = '\u001B[?1049h'
 
 /**
  * Each command, what its first screen shows as its title, and the ports
- * that screen may use: only Browse lists the (empty) Journal.
+ * that screen may use: only Browse lists the (empty) Journal; Home reads
+ * its banner's names from the Catalogue before its menu, and the
+ * Playground its opening Readout (CLI manual, sections 6.2 and 6.6).
  */
 const screens: readonly {
   readonly name: string
   readonly titles: readonly string[]
   readonly touched: readonly string[]
 }[] = [
-  // Home has no title line: its banner's identity lines stand for it.
-  { name: 'hexagram', titles: Object.values(homeIdentity), touched: [] },
+  {
+    name: 'hexagram',
+    titles: [homeTitle],
+    touched: ['Scripture Catalogue'],
+  },
   {
     name: 'hexagram-history',
     titles: [journalTitle({ consultations: 0, unreadable: 0 })],
@@ -133,7 +138,11 @@ const screens: readonly {
   { name: 'hexagram-random', titles: [automaticViewerTitle], touched: [] },
   { name: 'hexagram-interactive', titles: [virtualViewerTitle], touched: [] },
   { name: 'hexagram-manual', titles: [physicalViewerTitle], touched: [] },
-  { name: 'hexagram-playground', titles: [playgroundTitle], touched: [] },
+  {
+    name: 'hexagram-playground',
+    titles: [playgroundTitle],
+    touched: ['Scripture Catalogue'],
+  },
 ]
 
 /** The exit line and the JSON list after it, split from what came before. */
@@ -176,7 +185,7 @@ describe('each full-screen command drawn as its root script draws it', () => {
   )
 
   it.each(screens)(
-    '$name touches no port, save the empty Journal listed by hexagram-history; no Journal folder is made',
+    '$name touches no port but those its first screen reads, the empty Journal listed and the bundled Catalogue; no Journal folder is made',
     async ({ name, touched: expected }) => {
       const ended = await fromTheRoot(firstFrame, name)
       const { touched } = lastTwoLines(ended.stdout)
