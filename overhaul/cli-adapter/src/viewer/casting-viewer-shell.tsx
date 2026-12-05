@@ -662,7 +662,10 @@ function ShellBody<Own extends { readonly stage: string }, Event>(
         ...footer,
         keyHints: keyHintsEscapingTo(footer.keyHints, escapeTo),
       }}
-      keysHeld={confirming !== 'none' || boxHoldsKeys}
+      // A Division's own screen hides the Readout, which must hear no key.
+      keysHeld={
+        confirming !== 'none' || boxHoldsKeys || ownScreen !== undefined
+      }
       onQuit={escape}
       onInterrupt={interrupt}
       onReady={props.onReady}

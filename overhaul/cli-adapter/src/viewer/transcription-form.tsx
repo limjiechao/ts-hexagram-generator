@@ -58,8 +58,8 @@ export interface TranscriptionFormProps {
   readonly revealMs: number
   readonly colour: boolean
   /**
-   * Whether the form hears keys: false while a confirmation or the help
-   * overlay is open, and while the terminal is too short.
+   * Whether the form hears keys: false while a confirmation is open and
+   * while the terminal is too short. Under the help it is not drawn.
    */
   readonly active: boolean
   /** An edit of the focused count, applied to the latest draft. */

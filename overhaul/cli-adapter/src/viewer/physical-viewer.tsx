@@ -76,8 +76,8 @@ export interface PhysicalViewerProps {
   /** Called once the screen's key handler is bound (ADR-0012). */
   readonly onReady?: () => void
   /**
-   * Called each time the form has its key handler bound, once for each
-   * Round awaited (ADR-0012).
+   * Called each time the form has its key handler bound: once for each
+   * Round awaited, and again each time the help closes (ADR-0012).
    */
   readonly onRoundReady?: () => void
   /**
@@ -284,7 +284,7 @@ function physicalDivision(
       // and a resolved Round's wait starts again in full.
       if (helpShown(stage)) return
       // The Round's form stays one form from its Transcription to its
-      // resolved showing, so it never draws again from its start.
+      // resolved showing; only the help draws it again from its start.
       const key = String(countedBy(stage))
       const shown = shownOf(stage)
       // A resolved Round's wait is drawn first in each box, the same

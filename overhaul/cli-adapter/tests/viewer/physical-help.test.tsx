@@ -33,8 +33,8 @@ import { typeKeys } from '../support/virtual-viewer-mount.js'
 // `Escape` closes it, the Division claiming `Escape` before the shell
 // would ask to quit. While open it holds every key but `Ctrl+C`, which,
 // like a SIGINT, asks to abandon the Casting. Its text is pinned in
-// physical-details.test.tsx. Tested as the flow's event and in the Viewer over fake steps: no
-// port, no Journal, no bin.
+// physical-details.test.tsx. Tested as the flow's event and in the Viewer
+// over fake steps: no port, no Journal, no bin.
 
 await vi.hoisted(async () => {
   const { env } = await import('node:process')
